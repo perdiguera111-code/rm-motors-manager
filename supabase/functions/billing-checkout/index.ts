@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("BILLING_ALLOWED_ORIGIN") ?? "https://rm-motors-manager.vercel.app",
+  "Access-Control-Allow-Origin": Deno.env.get("BILLING_ALLOWED_ORIGIN") ?? "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -36,8 +36,9 @@ Deno.serve(async (request) => {
   const user = authData.user;
   if (authError || !user) return json({ error: "Sesión inválida." }, 401);
 
-  let body: { modalidad?: unknown };
+  let body: { action?: unknown; modalidad?: unknown };
   try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  const action = body.action ?? "checkout";
   const modalidad = body.modalidad;
   if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
     return json({ error: "Modalidad de pago inválida." }, 400);
@@ -51,6 +52,15 @@ Deno.serve(async (request) => {
     return json({ error: "Sólo el dueño del taller puede gestionar la facturación." }, 403);
   }
   const tallerId = perfil.taller_id;
+
+  if (action === "status") {
+    const [{ data: subscription }, { data: payments }] = await Promise.all([
+      admin.from("suscripciones_taller").select("modalidad,estado,periodo_desde,periodo_hasta,gracia_hasta,licencia_de_por_vida_otorgada_en").eq("taller_id", tallerId).maybeSingle(),
+      admin.from("pagos_plataforma").select("id,modalidad,importe_centavos,moneda,estado,pagado_en,creado_en").eq("taller_id", tallerId).order("creado_en", { ascending: false }).limit(30),
+    ]);
+    return json({ subscription: subscription ?? null, payments: payments ?? [] });
+  }
+  if (action !== "checkout") return json({ error: "Acción desconocida." }, 400);
 
   const { data: config, error: configError } = await admin
     .from("configuracion_comercial").select("*").eq("id", true).single();
@@ -81,7 +91,7 @@ Deno.serve(async (request) => {
   }).select("id").single();
   if (paymentError || !payment) return json({ error: "No se pudo iniciar el registro del pago." }, 500);
 
-  const backUrl = new URL("/cuenta/facturacion", appUrl).toString();
+  const backUrl = new URL("/panel/facturacion", appUrl).toString();
   const externalReference = payment.id;
   let mpResponse: Response;
   let requestBody: Record<string, unknown>;
@@ -100,6 +110,7 @@ Deno.serve(async (request) => {
         currency_id: "ARS",
       },
       back_url: backUrl,
+      notification_url: new URL("/functions/v1/billing-webhook", supabaseUrl).toString(),
     };
   } else {
     endpoint = "https://api.mercadopago.com/checkout/preferences";
