@@ -4,16 +4,21 @@ import { BookOpen, ExternalLink, FileDown, Search, ShieldAlert } from "lucide-re
 import { buscarDocumentosToyota, buscarDocumentosToyotaCompatibles } from "@/lib/biblioteca-toyota";
 
 export const Route = createFileRoute("/_authenticated/panel/biblioteca-tecnica")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    modelo: typeof search.modelo === "string" ? search.modelo : "",
+    anio: typeof search.anio === "string" ? search.anio : "",
+  }),
   head: () => ({ meta: [{ title: "Biblioteca técnica Toyota · R&M Motors" }] }),
   component: BibliotecaToyota,
 });
 
 function BibliotecaToyota() {
+  const search = Route.useSearch();
   const [consulta, setConsulta] = useState("");
   const [idioma, setIdioma] = useState("Todos");
   const [region, setRegion] = useState("Todas");
-  const [modeloVehiculo, setModeloVehiculo] = useState("");
-  const [anioVehiculo, setAnioVehiculo] = useState("");
+  const [modeloVehiculo, setModeloVehiculo] = useState(search.modelo);
+  const [anioVehiculo, setAnioVehiculo] = useState(search.anio);
   const [codigoVehiculo, setCodigoVehiculo] = useState("");
   const [motorVehiculo, setMotorVehiculo] = useState("");
   const compatibles = useMemo(
