@@ -69,23 +69,30 @@ GRANT SELECT ON public.historial_estados_orden TO authenticated;
 GRANT ALL ON public.historial_estados_orden TO service_role;
 CREATE POLICY "Taller consulta historial de órdenes" ON public.historial_estados_orden FOR SELECT TO authenticated USING (taller_id = public.mi_taller_id());
 
+CREATE OR REPLACE FUNCTION public.actualizar_fecha_estado_orden()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.estado IS DISTINCT FROM OLD.estado THEN NEW.estado_actualizado_en := now(); END IF;
+  RETURN NEW;
+END $;
+CREATE TRIGGER ordenes_fecha_estado
+  BEFORE UPDATE OF estado ON public.ordenes_trabajo
+  FOR EACH ROW EXECUTE FUNCTION public.actualizar_fecha_estado_orden();
+
 CREATE OR REPLACE FUNCTION public.registrar_historial_estado_orden()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
 BEGIN
   IF TG_OP = 'INSERT' THEN
     INSERT INTO public.historial_estados_orden(taller_id, orden_id, estado_anterior, estado_nuevo, actor_id)
     VALUES (NEW.taller_id, NEW.id, NULL, NEW.estado, auth.uid());
-    RETURN NEW;
-  END IF;
-  IF NEW.estado IS DISTINCT FROM OLD.estado THEN
-    NEW.estado_actualizado_en := now();
+  ELSIF NEW.estado IS DISTINCT FROM OLD.estado THEN
     INSERT INTO public.historial_estados_orden(taller_id, orden_id, estado_anterior, estado_nuevo, actor_id)
     VALUES (NEW.taller_id, NEW.id, OLD.estado, NEW.estado, auth.uid());
   END IF;
   RETURN NEW;
-END $$;
+END $;
 CREATE TRIGGER ordenes_historial_estado
-  BEFORE INSERT OR UPDATE OF estado ON public.ordenes_trabajo
+  AFTER INSERT OR UPDATE OF estado ON public.ordenes_trabajo
   FOR EACH ROW EXECUTE FUNCTION public.registrar_historial_estado_orden();
 
 CREATE TABLE public.garantias_presets (
@@ -290,6 +297,7 @@ BEGIN
   JOIN public.vehiculos v ON v.id = o.vehiculo_id AND v.taller_id = o.taller_id
   WHERE c.id = _certificado_id AND c.aplica = true AND v.qr_token = _token;
   IF NOT FOUND THEN RAISE EXCEPTION 'No encontramos una garantía válida para este vehículo'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext(_certificado_id::text));
   IF (SELECT count(*) FROM public.reclamos_garantia r WHERE r.certificado_id = _certificado_id AND r.created_at > now() - interval '24 hours') >= 3 THEN
     RAISE EXCEPTION 'Se alcanzó el límite de solicitudes para esta garantía. Probá más tarde.';
   END IF;
@@ -339,7 +347,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
         'fecha_inicio', c.fecha_inicio,
         'fecha_vencimiento', c.fecha_vencimiento,
         'condiciones', c.condiciones,
-        'estado', CASE WHEN NOT c.aplica THEN 'sin_garantia' WHEN current_date <= c.fecha_vencimiento THEN 'vigente' ELSE 'vencida' END,
+        'estado', CASE WHEN NOT c.aplica THEN 'sin_garantia' WHEN (now() AT TIME ZONE 'America/Argentina/Tucuman')::date <= c.fecha_vencimiento THEN 'vigente' ELSE 'vencida' END,
         'evidencias', coalesce((
           SELECT jsonb_agg(jsonb_build_object('fase', e.fase, 'leyenda', e.leyenda, 'storage_path', e.storage_path) ORDER BY e.subido_en)
           FROM public.evidencias_reparacion e WHERE e.certificado_id = c.id AND e.taller_id = c.taller_id AND e.visible_cliente = true
@@ -356,3 +364,24 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
 $$;
 REVOKE ALL ON FUNCTION public.historial_publico(text) FROM public;
 GRANT EXECUTE ON FUNCTION public.historial_publico(text) TO anon, authenticated, service_role;
+
+
+-- Presets iniciales configurables para talleres existentes y futuros.
+INSERT INTO public.garantias_presets(taller_id, nombre, dias, condiciones)
+SELECT t.id, p.nombre, p.dias, 'La cobertura se limita al trabajo y componente expresamente indicados en el certificado. No cubre daños causados por intervenciones de terceros sobre ese mismo componente o sistema cuando exista relación causal.'
+FROM public.talleres t
+CROSS JOIN (VALUES ('30 días',30),('90 días',90),('180 días',180),('365 días',365)) AS p(nombre,dias)
+ON CONFLICT (taller_id, nombre) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.crear_presets_garantia_taller()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  INSERT INTO public.garantias_presets(taller_id, nombre, dias, condiciones)
+  SELECT NEW.id, p.nombre, p.dias, 'La cobertura se limita al trabajo y componente expresamente indicados en el certificado. No cubre daños causados por intervenciones de terceros sobre ese mismo componente o sistema cuando exista relación causal.'
+  FROM (VALUES ('30 días',30),('90 días',90),('180 días',180),('365 días',365)) AS p(nombre,dias)
+  ON CONFLICT (taller_id, nombre) DO NOTHING;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER talleres_presets_garantia
+  AFTER INSERT ON public.talleres
+  FOR EACH ROW EXECUTE FUNCTION public.crear_presets_garantia_taller();
