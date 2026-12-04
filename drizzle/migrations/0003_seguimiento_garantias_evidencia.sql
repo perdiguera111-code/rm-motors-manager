@@ -54,6 +54,37 @@ CREATE TRIGGER trabajos_orden_validar_tenant
   BEFORE INSERT OR UPDATE ON public.trabajos_orden
   FOR EACH ROW EXECUTE FUNCTION public.validar_tenant_trabajo_orden();
 
+CREATE TABLE public.historial_estados_trabajo (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  taller_id uuid NOT NULL REFERENCES public.talleres(id) ON DELETE CASCADE,
+  trabajo_id uuid NOT NULL REFERENCES public.trabajos_orden(id) ON DELETE RESTRICT,
+  estado_anterior text,
+  estado_nuevo text NOT NULL,
+  actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ocurrido_en timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX historial_estados_trabajo_idx ON public.historial_estados_trabajo(taller_id, trabajo_id, ocurrido_en DESC);
+ALTER TABLE public.historial_estados_trabajo ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.historial_estados_trabajo TO authenticated;
+GRANT ALL ON public.historial_estados_trabajo TO service_role;
+CREATE POLICY "Taller consulta historial de reparaciones" ON public.historial_estados_trabajo FOR SELECT TO authenticated USING (taller_id = public.mi_taller_id());
+
+CREATE OR REPLACE FUNCTION public.registrar_historial_estado_trabajo()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO public.historial_estados_trabajo(taller_id, trabajo_id, estado_anterior, estado_nuevo, actor_id)
+    VALUES (NEW.taller_id, NEW.id, NULL, NEW.estado, auth.uid());
+  ELSIF NEW.estado IS DISTINCT FROM OLD.estado THEN
+    INSERT INTO public.historial_estados_trabajo(taller_id, trabajo_id, estado_anterior, estado_nuevo, actor_id)
+    VALUES (NEW.taller_id, NEW.id, OLD.estado, NEW.estado, auth.uid());
+  END IF;
+  RETURN NEW;
+END $;
+CREATE TRIGGER trabajos_orden_historial_estado
+  AFTER INSERT OR UPDATE OF estado ON public.trabajos_orden
+  FOR EACH ROW EXECUTE FUNCTION public.registrar_historial_estado_trabajo();
+
 CREATE TABLE public.historial_estados_orden (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   taller_id uuid NOT NULL REFERENCES public.talleres(id) ON DELETE CASCADE,
