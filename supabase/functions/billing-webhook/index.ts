@@ -1,0 +1,123 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+function response(status: number) {
+  return new Response(status === 200 ? "ok" : "invalid", { status });
+}
+
+async function verifySignature(signature: string, requestId: string, dataId: string, secret: string): Promise<boolean> {
+  const parts = Object.fromEntries(signature.split(",").map((part) => {
+    const [key, ...value] = part.trim().split("=");
+    return [key, value.join("=")];
+  }));
+  if (!parts.ts || !parts.v1 || !requestId || !dataId) return false;
+  const manifest = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${parts.ts};`;
+  const encoder = new TextEncoder();
+  const cryptoKey = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const digest = await crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(manifest));
+  const expected = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (expected.length !== parts.v1.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ parts.v1.charCodeAt(i);
+  return diff === 0;
+}
+
+Deno.serve(async (request) => {
+  if (request.method !== "POST") return response(405);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const mpToken = Deno.env.get("MP_ACCESS_TOKEN");
+  const webhookSecret = Deno.env.get("MP_WEBHOOK_SECRET");
+  if (!supabaseUrl || !serviceKey || !mpToken || !webhookSecret) return response(503);
+
+  const url = new URL(request.url);
+  const body = await request.json().catch(() => null);
+  if (!body) return response(400);
+  const dataId = url.searchParams.get("data.id") ?? body?.data?.id?.toString() ?? "";
+  const signature = request.headers.get("x-signature") ?? "";
+  const requestId = request.headers.get("x-request-id") ?? "";
+  if (!await verifySignature(signature, requestId, dataId, webhookSecret)) return response(401);
+
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const type = String(body.type ?? url.searchParams.get("type") ?? "");
+  if (!dataId) return response(400);
+
+  try {
+    if (type === "payment") {
+      const mpResponse = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${mpToken}` },
+      });
+      if (!mpResponse.ok) return response(502);
+      const payment = await mpResponse.json();
+      const paymentId = String(payment.id);
+      const externalReference = String(payment.external_reference ?? "");
+      const status = payment.status === "approved" ? "aprobado"
+        : payment.status === "refunded" ? "reembolsado"
+        : payment.status === "charged_back" ? "contracargo"
+        : payment.status === "rejected" ? "rechazado" : "pendiente";
+
+      if (externalReference) {
+        const { data: localPayment } = await admin.from("pagos_plataforma")
+          .select("id,taller_id,modalidad").eq("id", externalReference).maybeSingle();
+        if (localPayment) {
+          await admin.from("pagos_plataforma").update({
+            id_pago_proveedor: paymentId,
+            estado: status,
+            pagado_en: status === "aprobado" ? new Date().toISOString() : null,
+            metadata_segura: { payment_status_detail: payment.status_detail ?? null },
+          }).eq("id", localPayment.id);
+
+          if (localPayment.modalidad === "de_por_vida") {
+            if (status === "aprobado") {
+              await admin.from("suscripciones_taller").upsert({
+                taller_id: localPayment.taller_id,
+                modalidad: "de_por_vida",
+                estado: "activa",
+                proveedor: "mercado_pago",
+                licencia_de_por_vida_otorgada_en: new Date().toISOString(),
+                periodo_desde: null,
+                periodo_hasta: null,
+                gracia_hasta: null,
+              }, { onConflict: "taller_id" });
+            } else if (status === "reembolsado" || status === "contracargo") {
+              await admin.from("suscripciones_taller").update({ estado: "revocada" })
+                .eq("taller_id", localPayment.taller_id).eq("modalidad", "de_por_vida");
+            }
+          }
+        }
+      }
+      return response(200);
+    }
+
+    if (type === "subscription_preapproval") {
+      const mpResponse = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${mpToken}` },
+      });
+      if (!mpResponse.ok) return response(502);
+      const subscription = await mpResponse.json();
+      const externalReference = String(subscription.external_reference ?? "");
+      const { data: initialPayment } = await admin.from("pagos_plataforma")
+        .select("taller_id").eq("id", externalReference).eq("modalidad", "mensual").maybeSingle();
+      if (!initialPayment) return response(200);
+      const status = subscription.status === "authorized" ? "activa"
+        : subscription.status === "cancelled" ? "cancelada"
+        : subscription.status === "paused" ? "pago_pendiente" : "pendiente";
+      await admin.from("suscripciones_taller").upsert({
+        taller_id: initialPayment.taller_id,
+        modalidad: "mensual",
+        estado: status,
+        proveedor: "mercado_pago",
+        id_suscripcion_proveedor: String(subscription.id),
+        periodo_desde: subscription.date_created ?? new Date().toISOString(),
+        periodo_hasta: subscription.next_payment_date ?? null,
+        gracia_hasta: null,
+        licencia_de_por_vida_otorgada_en: null,
+      }, { onConflict: "taller_id" });
+      return response(200);
+    }
+
+    // Other notification topics are acknowledged but do not change access.
+    return response(200);
+  } catch {
+    return response(500);
+  }
+});
