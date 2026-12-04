@@ -58,7 +58,7 @@ export const getHistorialPublico = createServerFn({ method: "GET" })
     const garantias = await Promise.all((r.garantias ?? []).map(async (garantia) => {
       const evidencias = await Promise.all((garantia.evidencias ?? []).map(async (evidencia) => {
         const { data: signed } = await supabaseAdmin.storage
-          .from("repair-evidence")
+          .from("repair-evidence-public")
           .createSignedUrl(evidencia.storage_path, 60 * 30);
         return signed?.signedUrl ? { fase: evidencia.fase, leyenda: evidencia.leyenda, url: signed.signedUrl } : null;
       }));
