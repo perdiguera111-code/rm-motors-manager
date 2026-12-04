@@ -26,7 +26,7 @@ CREATE TABLE public.suscripciones_taller (
   taller_id uuid PRIMARY KEY REFERENCES public.talleres(id) ON DELETE CASCADE,
   modalidad text NOT NULL CHECK (modalidad IN ('mensual','de_por_vida')),
   estado text NOT NULL DEFAULT 'pendiente'
-    CHECK (estado IN ('pendiente','activa','pago_pendiente','cancelada','vencida')),
+    CHECK (estado IN ('pendiente','activa','pago_pendiente','cancelada','vencida','revocada')),
   proveedor text NOT NULL DEFAULT 'mercado_pago'
     CHECK (proveedor IN ('mercado_pago','administrador')),
   id_suscripcion_proveedor text UNIQUE,
@@ -40,7 +40,7 @@ CREATE TABLE public.suscripciones_taller (
   actualizado_en timestamptz NOT NULL DEFAULT now(),
   CHECK (
     (modalidad = 'de_por_vida' AND licencia_de_por_vida_otorgada_en IS NOT NULL
-      AND estado = 'activa' AND periodo_hasta IS NULL)
+      AND estado IN ('activa','revocada') AND periodo_hasta IS NULL)
     OR
     (modalidad = 'mensual' AND licencia_de_por_vida_otorgada_en IS NULL)
     OR
