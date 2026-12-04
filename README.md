@@ -61,6 +61,7 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 - Núcleo de inventario: cálculo cronológico de entradas, salidas y ajustes, bloqueo de stock negativo y alertas de reposición.
 - Núcleo de caja: arqueo de efectivo, separación de transferencias/tarjetas y detección de diferencias al cierre.
+- Núcleo de gastos: resumen mensual por categoría, con separación entre importes pagados y pendientes.
 - Núcleo de agenda: detección de superposición por mecánico y vehículo, respetando taller y estados cancelados/finalizados.
 - Pruebas unitarias nuevas para inventario, caja y agenda.
 
@@ -77,7 +78,7 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 ## Pendiente antes de una prueba completa
 
 - Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
-- Conectar los núcleos de inventario, caja y agenda a sus pantallas y tablas protegidas por RLS.
+- Conectar los núcleos de inventario, caja, gastos y agenda a sus pantallas y tablas protegidas por RLS.
 - Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
 - Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
 - No desarrollar ni probar integraciones pagas sin confirmar antes proveedor, costos y credenciales de desarrollo.
