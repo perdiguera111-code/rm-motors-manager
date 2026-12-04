@@ -21,7 +21,12 @@ function Inicio() {
               <s.icon className="size-5" />
             </div>
             <p className="mt-3 font-semibold">{s.label}</p>
-            <p className="text-xs text-muted-foreground">{s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos" : "Próximamente"}</p>
+            <p className="text-xs text-muted-foreground">
+              {s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
+                : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
+                : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
+                : "Próximamente"}
+            </p>
           </Link>
         ))}
       </div>
