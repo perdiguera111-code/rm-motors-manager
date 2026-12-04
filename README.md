@@ -93,3 +93,8 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 R&M Motors Manager tendrá **un solo producto y un solo plan**, con todas las funciones para todos los talleres. Cada taller podrá elegir entre una suscripción mensual recurrente o una licencia de por vida mediante un pago único mayor. Ninguna modalidad bloquea módulos ni crea niveles de servicio.
 
 Las reglas de dominio están en `src/lib/suscripciones.ts`, sus pruebas en `src/test/suscripciones.test.ts`, la migración en `supabase/migrations/0004_suscripcion_unica_y_licencia.sql` y el detalle en [docs/FACTURACION_SAAS.md](docs/FACTURACION_SAAS.md). Los precios quedan sin configurar; no hay cobros reales ni integración activa de Mercado Pago todavía. La migración debe probarse primero en Supabase local/desarrollo.
+
+
+### Facturación de la plataforma
+
+La administración central está en `/plataforma` (requiere `app_metadata.platform_admin=true`) y cada dueño de taller tiene `/panel/facturacion`. Las Edge Functions seguras están en `supabase/functions/billing-*`; sus secretos y despliegue se explican en [supabase/functions/README.md](supabase/functions/README.md). No se habilitaron cobros ni se desplegaron funciones a producción.
