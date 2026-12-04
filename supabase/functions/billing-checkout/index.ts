@@ -24,7 +24,7 @@ Deno.serve(async (request) => {
   const mpToken = Deno.env.get("MP_ACCESS_TOKEN");
   const appUrl = Deno.env.get("APP_BASE_URL");
 
-  if (!supabaseUrl || !serviceKey || !mpToken || !appUrl) {
+  if (!supabaseUrl || !serviceKey) {
     return json({ error: "La facturación todavía no está configurada en el servidor." }, 503);
   }
   if (!token) return json({ error: "Iniciá sesión para continuar." }, 401);
@@ -61,6 +61,9 @@ Deno.serve(async (request) => {
   if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
     return json({ error: "Modalidad de pago inválida." }, 400);
   }
+
+  if (!mpToken || !appUrl) return json({ error: "El cobro todavía no está configurado en el servidor." }, 503);
+  if (!user.email) return json({ error: "La cuenta necesita un email verificado para iniciar la suscripción." }, 400);
 
   const { data: config, error: configError } = await admin
     .from("configuracion_comercial").select("*").eq("id", true).single();
