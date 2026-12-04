@@ -36,4 +36,4 @@ bun run build
 El código fuente y las migraciones existentes se copiaron desde el repositorio anterior. Se excluyeron los archivos .env y la configuración específica de Lovable. Esta rama es de desarrollo; todavía hay que validar el arranque independiente, configurar Supabase de pruebas y completar las funciones nuevas de garantías, evidencia, reclamos y asistencia IA.
 
 **No ejecutar migraciones sobre producción ni cargar datos reales hasta completar la revisión de seguridad y pruebas.**
-CI: GitHub Actions ejecuta tests, lint y build en cada push.
+CI: GitHub Actions ejecuta tests, lint y build en cada push. La validación de fechas de garantías fue corregida y está pendiente de una nueva ejecución completa.
