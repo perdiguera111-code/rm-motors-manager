@@ -39,7 +39,7 @@ type Reparacion = {
 };
 type EventoEstado = {
   id: string; orden_id?: string; trabajo_id?: string;
-  estado_anterior: string | null; estado_nuevo: string; ocurrido_en: string;
+  estado_anterior: string | null; estado_nuevo: string; ocurrido_en: string; actor_id: string | null;
 };
 const LABEL: Record<string, string> = {
   recibido: "Vehículo recibido", diagnostico: "En diagnóstico",
@@ -117,6 +117,15 @@ function OrdenesPage() {
       return (data ?? []) as EventoEstado[];
     },
   });
+  const perfilesQuery = useQuery({
+    queryKey: ["perfiles-taller", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<{ user_id: string; nombre: string | null }[]> => {
+      const { data, error } = await supabase.from("perfiles_usuarios").select("user_id,nombre").eq("taller_id", taller!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const historialReparacionesQuery = useQuery({
     queryKey: ["historial-estados-reparacion", taller?.id],
     enabled: Boolean(taller?.id),
@@ -128,6 +137,10 @@ function OrdenesPage() {
   });
 
   const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);
+  const nombresUsuarios = useMemo(
+    () => new Map((perfilesQuery.data ?? []).map((perfil) => [perfil.user_id, perfil.nombre || "Usuario del taller"])),
+    [perfilesQuery.data],
+  );
   const reparacionesPorOrden = useMemo(() => {
     const agrupadas = new Map<string, Reparacion[]>();
     for (const trabajo of reparacionesQuery.data ?? []) {
@@ -284,7 +297,7 @@ function OrdenesPage() {
               <details className="text-xs">
                 <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de esta reparación</summary>
                 <ol className="mt-2 space-y-1 pl-5">
-                  {historialLinea.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} · {evento.estado_anterior ? ETIQUETAS_ESTADO_REPARACION[evento.estado_anterior as EstadoReparacion] ?? evento.estado_anterior : "Creada"} → {ETIQUETAS_ESTADO_REPARACION[evento.estado_nuevo as EstadoReparacion] ?? evento.estado_nuevo}</li>)}
+                  {historialLinea.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} · {evento.actor_id ? nombresUsuarios.get(evento.actor_id) ?? "Usuario del taller" : "Sistema"} · {evento.estado_anterior ? ETIQUETAS_ESTADO_REPARACION[evento.estado_anterior as EstadoReparacion] ?? evento.estado_anterior : "Creada"} → {ETIQUETAS_ESTADO_REPARACION[evento.estado_nuevo as EstadoReparacion] ?? evento.estado_nuevo}</li>)}
                   {historialLinea.length === 0 && <li>Sin movimientos registrados.</li>}
                 </ol>
               </details>
@@ -297,7 +310,7 @@ function OrdenesPage() {
         <details className="border-t pt-2 text-xs">
           <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de estados de la orden</summary>
           <ol className="mt-2 space-y-1 pl-5">
-            {historialOrden.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} · {evento.estado_anterior ? LABEL[evento.estado_anterior] ?? evento.estado_anterior : "Orden creada"} → {LABEL[evento.estado_nuevo] ?? evento.estado_nuevo}</li>)}
+            {historialOrden.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} · {evento.actor_id ? nombresUsuarios.get(evento.actor_id) ?? "Usuario del taller" : "Sistema"} · {evento.estado_anterior ? LABEL[evento.estado_anterior] ?? evento.estado_anterior : "Orden creada"} → {LABEL[evento.estado_nuevo] ?? evento.estado_nuevo}</li>)}
             {historialOrden.length === 0 && <li>Sin movimientos registrados.</li>}
           </ol>
         </details>
