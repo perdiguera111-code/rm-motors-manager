@@ -136,7 +136,7 @@ export function crearSnapshotCertificadoGarantia(input: {
 
   let dias: number;
   let fechaVencimiento: string;
-  if (input.opcion.fechaVencimiento) {
+  if (input.opcion.tipo === "personalizada" && input.opcion.fechaVencimiento) {
     const vencimiento = parseFecha(input.opcion.fechaVencimiento, "La fecha de vencimiento");
     const inicio = parseFecha(input.fechaInicio, "La fecha de inicio");
     if (vencimiento < inicio) throw new Error("La fecha de vencimiento no puede ser anterior al inicio");
