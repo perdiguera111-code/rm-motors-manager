@@ -20,7 +20,7 @@ export interface GarantiaPublica extends GarantiaReparacion {
 }
 
 function parseFecha(fecha: string, nombre: string): Date {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
     throw new Error(`${nombre} debe tener formato AAAA-MM-DD`);
   }
   const date = new Date(`${fecha}T00:00:00.000Z`);
