@@ -37,3 +37,5 @@ El código fuente y las migraciones existentes se copiaron desde el repositorio 
 
 **No ejecutar migraciones sobre producción ni cargar datos reales hasta completar la revisión de seguridad y pruebas.**
 CI: GitHub Actions ejecuta tests, lint y build en cada push. La validación de fechas de garantías fue corregida y está pendiente de una nueva ejecución completa.
+
+El chequeo de lint aplica reglas estáticas; el formateo Prettier del código histórico queda como tarea de limpieza separada.
