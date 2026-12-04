@@ -185,11 +185,11 @@ CREATE POLICY "Dueño elimina presets de garantía" ON public.garantias_presets 
   USING (taller_id = public.mi_taller_id() AND public.has_role(auth.uid(), taller_id, 'dueno'));
 
 CREATE OR REPLACE FUNCTION public.tocar_preset_garantia()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   NEW.updated_at := now();
   RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER garantias_presets_updated_at
   BEFORE UPDATE ON public.garantias_presets
   FOR EACH ROW EXECUTE FUNCTION public.tocar_preset_garantia();
