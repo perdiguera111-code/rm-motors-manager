@@ -119,8 +119,6 @@ export interface FileRoutesByFullPath {
   '/historial/$token': typeof HistorialTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
-  '/plataforma': typeof PlataformaRoute
-  '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -154,6 +152,7 @@ export interface FileRoutesById {
   '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
   '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
+  '/plataforma': typeof PlataformaRoute
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -206,6 +205,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configurar'
     | '/_authenticated/panel'
     | '/historial/$token'
+    | '/plataforma'
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
