@@ -49,7 +49,7 @@ describe("inventario", () => {
 
   it("ordena alertas de reposición y excluye productos inactivos", () => {
     const result = listarReposicion([
-      producto,
+      { ...producto, stockMinimo: 5 },
       { id: "bujia", nombre: "Bujía", stockInicial: 0, stockMinimo: 1 },
       { id: "inactivo", nombre: "Inactivo", stockInicial: 0, stockMinimo: 1, activo: false },
     ], []);
