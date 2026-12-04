@@ -25,6 +25,7 @@ function Inicio() {
               {s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
                 : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
                 : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
+                : s.to === "/panel/biblioteca-tecnica" ? "Manuales Toyota por modelo, motor y chasis"
                 : "Próximamente"}
             </p>
           </Link>
