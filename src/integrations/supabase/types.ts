@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      trabajos_orden: {
+        Row: {
+          id: string; taller_id: string; orden_id: string; descripcion: string;
+          descripcion_publica: string; notas_internas: string | null; estado: string;
+          posicion: number; mecanico_id: string | null; creado_por: string | null;
+          created_at: string; updated_at: string;
+        }
+        Insert: {
+          id?: string; taller_id?: string; orden_id: string; descripcion: string;
+          descripcion_publica: string; notas_internas?: string | null; estado?: string;
+          posicion?: number; mecanico_id?: string | null; creado_por?: string | null;
+          created_at?: string; updated_at?: string;
+        }
+        Update: {
+          id?: string; taller_id?: string; orden_id?: string; descripcion?: string;
+          descripcion_publica?: string; notas_internas?: string | null; estado?: string;
+          posicion?: number; mecanico_id?: string | null; creado_por?: string | null;
+          created_at?: string; updated_at?: string;
+        }
+        Relationships: []
+      }
+      historial_estados_orden: {
+        Row: {
+          id: string; taller_id: string; orden_id: string; estado_anterior: string | null;
+          estado_nuevo: string; actor_id: string | null; ocurrido_en: string;
+        }
+        Insert: {
+          id?: string; taller_id: string; orden_id: string; estado_anterior?: string | null;
+          estado_nuevo: string; actor_id?: string | null; ocurrido_en?: string;
+        }
+        Update: {
+          id?: string; taller_id?: string; orden_id?: string; estado_anterior?: string | null;
+          estado_nuevo?: string; actor_id?: string | null; ocurrido_en?: string;
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -180,6 +216,8 @@ export type Database = {
           descripcion: string | null
           estado: string
           fecha_entrega: string | null
+          fecha_estimada_entrega: string | null
+          estado_actualizado_en: string
           fecha_ingreso: string
           id: string
           km_ingreso: number | null
@@ -196,6 +234,8 @@ export type Database = {
           descripcion?: string | null
           estado?: string
           fecha_entrega?: string | null
+          fecha_estimada_entrega?: string | null
+          estado_actualizado_en?: string
           fecha_ingreso?: string
           id?: string
           km_ingreso?: number | null
@@ -211,6 +251,8 @@ export type Database = {
           descripcion?: string | null
           estado?: string
           fecha_entrega?: string | null
+          fecha_estimada_entrega?: string | null
+          estado_actualizado_en?: string
           fecha_ingreso?: string
           id?: string
           km_ingreso?: number | null
