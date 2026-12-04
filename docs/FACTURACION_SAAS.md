@@ -63,11 +63,11 @@ La administración de facturación pertenece a la plataforma, no a cada taller. 
 - [x] Cálculo de acceso por período pagado, gracia y licencia permanente.
 - [x] Migración de configuración, suscripciones y pagos.
 - [x] Pruebas unitarias de las reglas de dominio.
-- [ ] Panel de administración de plataforma.
-- [ ] Pantalla de compra y estado de cuenta del taller.
-- [ ] Integración real de Mercado Pago en sandbox.
-- [ ] Webhooks verificados, idempotencia y conciliación.
+- [x] Panel de administración de plataforma (ruta privada `/plataforma`, protegida por `app_metadata.platform_admin`).
+- [x] Pantalla de compra y estado de cuenta del taller (`/panel/facturacion`).
+- [x] Primer backend de checkout Mercado Pago y webhooks verificados, listo para configurar y probar en sandbox.
+- [ ] Pruebas integrales de webhooks, idempotencia, conciliación y eventos fuera de orden.
 - [ ] Pruebas end-to-end y revisión de seguridad.
 - [ ] Configuración de precios y activación en producción.
 
-La migración sólo debe probarse primero en Supabase local/desarrollo. No se aplicó a producción y no hay cobros reales activos.
+La migración y las Edge Functions sólo deben probarse primero en Supabase local/desarrollo. No se aplicó a producción y no hay cobros reales activos. Para configurar secretos y asignar el administrador central, seguir `supabase/functions/README.md`. La integración de renovación requiere pruebas de extremo a extremo con las credenciales sandbox antes de habilitar ventas.
