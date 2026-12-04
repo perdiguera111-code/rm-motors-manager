@@ -1,3 +1,11 @@
+# Archivo histórico: handoff original de Lovable
+
+> **Este documento quedó archivado y fue reemplazado.** El repositorio ya tiene desarrollo independiente; Lovable no es necesario para editar, ejecutar ni compilar la aplicación. La guía vigente es `README.md` y el estado real de funciones está en la rama `feat/qr-tracking-warranties`.
+
+El contenido que sigue se conserva como registro de los requisitos originales y de las decisiones de producto que se habían preparado para el entorno Lovable. No debe tomarse como una lista de tareas que todavía dependan de Lovable ni como confirmación de que todas las funciones estén terminadas.
+
+---
+
 # Lovable handoff — R&M Motors Manager
 
 This document is the execution checklist for the Lovable workspace. The feature branch contains the product specification and framework-agnostic domain logic, but the database-backed workflows below are not complete until implemented and verified in the connected Supabase/Lovable environment.
@@ -25,7 +33,7 @@ This document is the execution checklist for the Lovable workspace. The feature 
 - Existing public QR server function and page remain in place: `src/lib/historial.functions.ts` and `src/routes/historial.$token.tsx`.
 - The current work-order route was repaired for literal escaped newline characters; still run lint/build/tests before merging.
 
-## Required Lovable implementation
+## Checklist original de implementación (referencia histórica)
 
 ### A. Database schema and generated types
 
