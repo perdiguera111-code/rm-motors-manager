@@ -149,6 +149,7 @@ export interface FileRoutesByTo {
   '/historial/$token': typeof HistorialTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
@@ -207,6 +208,7 @@ export interface FileRouteTypes {
     | '/historial/$token'
     | '/plataforma'
     | '/panel/facturacion'
+    | '/panel/biblioteca-tecnica'
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
