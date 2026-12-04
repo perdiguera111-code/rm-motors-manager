@@ -123,13 +123,14 @@ Deno.serve(async (request) => {
           estado: "activa", periodo_desde: invoice.date_created ?? new Date().toISOString(),
           periodo_hasta: nextPayment, gracia_hasta: null,
         }).eq("taller_id", subscription.taller_id);
-      } else {
+      } else if (paymentStatus === "rechazado") {
         const { data: config } = await admin.from("configuracion_comercial").select("dias_gracia").eq("id", true).single();
-        const grace = new Date(invoice.last_modified ?? new Date().toISOString());
+        const grace = new Date(invoice.debit_date ?? invoice.date_created ?? new Date().toISOString());
         grace.setUTCDate(grace.getUTCDate() + Number(config?.dias_gracia ?? 0));
         await admin.from("suscripciones_taller").update({ estado: "pago_pendiente", gracia_hasta: grace.toISOString() })
           .eq("taller_id", subscription.taller_id);
       }
+      // Una factura programada/en proceso no es un impago y no debe alterar el acceso.
       return response(200);
     }
 
