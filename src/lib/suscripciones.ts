@@ -20,7 +20,8 @@ export type EstadoSuscripcion =
   | "activa"
   | "pago_pendiente"
   | "cancelada"
-  | "vencida";
+  | "vencida"
+  | "revocada";
 
 export interface ConfiguracionComercial {
   moneda: "ARS";
@@ -94,6 +95,9 @@ export function evaluarAccesoTaller(
     funciones: "ninguna",
   };
   if (!suscripcion) return denegado;
+  if (suscripcion.estado === "revocada") {
+    return { permitido: false, motivo: "vencido", funciones: "ninguna" };
+  }
 
   if (
     suscripcion.modalidad === "de_por_vida" &&
