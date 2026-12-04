@@ -81,7 +81,7 @@ GRANT ALL ON public.historial_estados_trabajo TO service_role;
 CREATE POLICY "Taller consulta historial de reparaciones" ON public.historial_estados_trabajo FOR SELECT TO authenticated USING (taller_id = public.mi_taller_id());
 
 CREATE OR REPLACE FUNCTION public.registrar_historial_estado_trabajo()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     INSERT INTO public.historial_estados_trabajo(taller_id, trabajo_id, estado_anterior, estado_nuevo, actor_id)
@@ -91,7 +91,7 @@ BEGIN
     VALUES (NEW.taller_id, NEW.id, OLD.estado, NEW.estado, auth.uid());
   END IF;
   RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER trabajos_orden_historial_estado
   AFTER INSERT OR UPDATE OF estado ON public.trabajos_orden
   FOR EACH ROW EXECUTE FUNCTION public.registrar_historial_estado_trabajo();
@@ -112,17 +112,40 @@ GRANT ALL ON public.historial_estados_orden TO service_role;
 CREATE POLICY "Taller consulta historial de órdenes" ON public.historial_estados_orden FOR SELECT TO authenticated USING (taller_id = public.mi_taller_id());
 
 CREATE OR REPLACE FUNCTION public.actualizar_fecha_estado_orden()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE _pendientes integer;
 BEGIN
-  IF NEW.estado IS DISTINCT FROM OLD.estado THEN NEW.estado_actualizado_en := now(); END IF;
+  IF NEW.estado IS DISTINCT FROM OLD.estado THEN
+    IF NOT (
+      (OLD.estado = 'pendiente' AND NEW.estado IN ('recibido','diagnostico','cancelado')) OR
+      (OLD.estado = 'recibido' AND NEW.estado IN ('diagnostico','cancelado')) OR
+      (OLD.estado = 'diagnostico' AND NEW.estado IN ('esperando_autorizacion','reparacion','esperando_repuestos','cancelado')) OR
+      (OLD.estado = 'esperando_autorizacion' AND NEW.estado IN ('diagnostico','reparacion','esperando_repuestos','cancelado')) OR
+      (OLD.estado = 'esperando_repuestos' AND NEW.estado IN ('diagnostico','reparacion','cancelado')) OR
+      (OLD.estado = 'reparacion' AND NEW.estado IN ('diagnostico','esperando_autorizacion','esperando_repuestos','pruebas','cancelado')) OR
+      (OLD.estado = 'pruebas' AND NEW.estado IN ('reparacion','listo_para_retirar')) OR
+      (OLD.estado = 'listo_para_retirar' AND NEW.estado IN ('reparacion','entregado')) OR
+      (OLD.estado = 'completado' AND NEW.estado IN ('reparacion','entregado'))
+    ) THEN RAISE EXCEPTION 'Transición de estado de orden no permitida'; END IF;
+    IF NEW.estado IN ('listo_para_retirar','entregado') THEN
+      SELECT count(*) INTO _pendientes FROM public.trabajos_orden
+      WHERE orden_id = NEW.id AND taller_id = NEW.taller_id
+        AND NOT (
+          (NEW.estado = 'listo_para_retirar' AND estado IN ('listo_para_retirar','entregado','no_realizado')) OR
+          (NEW.estado = 'entregado' AND estado IN ('entregado','no_realizado'))
+        );
+      IF _pendientes > 0 THEN RAISE EXCEPTION 'No se puede avanzar: hay reparaciones individuales pendientes'; END IF;
+    END IF;
+    NEW.estado_actualizado_en := now();
+  END IF;
   RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER ordenes_fecha_estado
   BEFORE UPDATE OF estado ON public.ordenes_trabajo
   FOR EACH ROW EXECUTE FUNCTION public.actualizar_fecha_estado_orden();
 
 CREATE OR REPLACE FUNCTION public.registrar_historial_estado_orden()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     INSERT INTO public.historial_estados_orden(taller_id, orden_id, estado_anterior, estado_nuevo, actor_id)
@@ -132,7 +155,7 @@ BEGIN
     VALUES (NEW.taller_id, NEW.id, OLD.estado, NEW.estado, auth.uid());
   END IF;
   RETURN NEW;
-END $;
+END $$;
 CREATE TRIGGER ordenes_historial_estado
   AFTER INSERT OR UPDATE OF estado ON public.ordenes_trabajo
   FOR EACH ROW EXECUTE FUNCTION public.registrar_historial_estado_orden();
