@@ -1,0 +1,167 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": Deno.env.get("BILLING_ALLOWED_ORIGIN") ?? "https://rm-motors-manager.vercel.app",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return json({ error: "Método no permitido" }, 405);
+
+  const authorization = request.headers.get("Authorization") ?? "";
+  const token = authorization.replace(/^Bearer\s+/i, "");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const mpToken = Deno.env.get("MP_ACCESS_TOKEN");
+  const appUrl = Deno.env.get("APP_BASE_URL");
+
+  if (!supabaseUrl || !serviceKey || !mpToken || !appUrl) {
+    return json({ error: "La facturación todavía no está configurada en el servidor." }, 503);
+  }
+  if (!token) return json({ error: "Iniciá sesión para continuar." }, 401);
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await admin.auth.getUser(token);
+  const user = authData.user;
+  if (authError || !user) return json({ error: "Sesión inválida." }, 401);
+
+  let body: { modalidad?: unknown };
+  try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
+  const modalidad = body.modalidad;
+  if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
+    return json({ error: "Modalidad de pago inválida." }, 400);
+  }
+
+  const [{ data: perfil, error: perfilError }, { data: rol, error: rolError }] = await Promise.all([
+    admin.from("perfiles_usuarios").select("taller_id").eq("user_id", user.id).maybeSingle(),
+    admin.from("user_roles").select("role").eq("user_id", user.id).eq("role", "dueno").maybeSingle(),
+  ]);
+  if (perfilError || rolError || !perfil || !rol) {
+    return json({ error: "Sólo el dueño del taller puede gestionar la facturación." }, 403);
+  }
+  const tallerId = perfil.taller_id;
+
+  const { data: config, error: configError } = await admin
+    .from("configuracion_comercial").select("*").eq("id", true).single();
+  if (configError || !config) return json({ error: "No se pudo consultar la configuración comercial." }, 503);
+
+  const cents = modalidad === "mensual" ? config.precio_mensual_centavos : config.precio_de_por_vida_centavos;
+  if (!Number.isSafeInteger(Number(cents)) || Number(cents) <= 0) {
+    return json({ error: "El precio de esta modalidad todavía no fue configurado." }, 409);
+  }
+  const amount = Number(cents) / 100;
+  if (!Number.isFinite(amount) || amount <= 0) return json({ error: "Precio inválido." }, 409);
+
+  const { data: existing } = await admin.from("suscripciones_taller").select("*").eq("taller_id", tallerId).maybeSingle();
+  if (existing?.modalidad === "de_por_vida" && existing.estado === "activa" && existing.licencia_de_por_vida_otorgada_en) {
+    return json({ error: "Este taller ya tiene una licencia de por vida activa." }, 409);
+  }
+  if (existing?.modalidad === "mensual" && existing.estado === "activa" && existing.periodo_hasta && new Date(existing.periodo_hasta) > new Date() && modalidad === "mensual") {
+    return json({ error: "Ya existe una suscripción mensual activa para este taller." }, 409);
+  }
+
+  const { data: payment, error: paymentError } = await admin.from("pagos_plataforma").insert({
+    taller_id: tallerId,
+    proveedor: "mercado_pago",
+    modalidad,
+    importe_centavos: Number(cents),
+    moneda: "ARS",
+    estado: "pendiente",
+  }).select("id").single();
+  if (paymentError || !payment) return json({ error: "No se pudo iniciar el registro del pago." }, 500);
+
+  const backUrl = new URL("/cuenta/facturacion", appUrl).toString();
+  const externalReference = payment.id;
+  let mpResponse: Response;
+  let requestBody: Record<string, unknown>;
+  let endpoint: string;
+
+  if (modalidad === "mensual") {
+    endpoint = "https://api.mercadopago.com/preapproval";
+    requestBody = {
+      reason: "R&M Motors Manager — suscripción mensual única",
+      external_reference: externalReference,
+      payer_email: user.email,
+      auto_recurring: {
+        frequency: 1,
+        frequency_type: "months",
+        transaction_amount: amount,
+        currency_id: "ARS",
+      },
+      back_url: backUrl,
+    };
+  } else {
+    endpoint = "https://api.mercadopago.com/checkout/preferences";
+    requestBody = {
+      items: [{
+        id: "rm-motors-manager-lifetime",
+        title: "R&M Motors Manager — licencia de por vida",
+        description: "Licencia permanente del producto único R&M Motors Manager.",
+        quantity: 1,
+        currency_id: "ARS",
+        unit_price: amount,
+      }],
+      external_reference: externalReference,
+      back_urls: {
+        success: backUrl + "?resultado=aprobado",
+        pending: backUrl + "?resultado=pendiente",
+        failure: backUrl + "?resultado=rechazado",
+      },
+      auto_return: "approved",
+      notification_url: new URL("/functions/v1/billing-webhook", supabaseUrl).toString(),
+    };
+  }
+
+  try {
+    mpResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${mpToken}`,
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": payment.id,
+      },
+      body: JSON.stringify(requestBody),
+    });
+  } catch {
+    await admin.from("pagos_plataforma").update({ estado: "rechazado" }).eq("id", payment.id);
+    return json({ error: "No pudimos conectar con Mercado Pago. Intentá nuevamente." }, 502);
+  }
+
+  const mp = await mpResponse.json().catch(() => ({}));
+  if (!mpResponse.ok) {
+    await admin.from("pagos_plataforma").update({
+      estado: "rechazado",
+      metadata_segura: { error_code: mp?.error ?? "mercado_pago_error" },
+    }).eq("id", payment.id);
+    return json({ error: "Mercado Pago no pudo crear el checkout. Revisá las credenciales y la cuenta de prueba." }, 502);
+  }
+
+  if (modalidad === "mensual") {
+    const { error: subscriptionError } = await admin.from("suscripciones_taller").upsert({
+      taller_id: tallerId,
+      modalidad: "mensual",
+      estado: "pendiente",
+      proveedor: "mercado_pago",
+      id_suscripcion_proveedor: mp.id,
+    }, { onConflict: "taller_id" });
+    if (subscriptionError) {
+      return json({ error: "Se creó el checkout, pero no pudimos registrar la suscripción. Contactá soporte con el comprobante." }, 500);
+    }
+    await admin.from("pagos_plataforma").update({ referencia_externa: mp.id }).eq("id", payment.id);
+    return json({ checkout_url: mp.init_point, payment_id: payment.id });
+  }
+
+  await admin.from("pagos_plataforma").update({ referencia_externa: mp.id }).eq("id", payment.id);
+  return json({ checkout_url: mp.init_point, payment_id: payment.id });
+});
