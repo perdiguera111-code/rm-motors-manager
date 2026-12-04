@@ -1,26 +1,40 @@
 # R&M Motors Manager
 
-Sistema de gestión para talleres mecánicos, con órdenes de trabajo, clientes, vehículos, presupuestos, caja, historial público por QR y garantías.
+Sistema de gestión multi-taller para mecánica automotriz. Incluye clientes, vehículos, órdenes, stock, caja, historial público por QR y módulos de seguimiento y garantía por reparación.
 
-## Desarrollo local
+## Puesta en marcha local
 
-Requisitos: Bun (recomendado) o Node.js reciente.
+Requisitos:
+- Bun o Node.js reciente.
+- Docker Desktop si vas a levantar Supabase local.
+- Supabase CLI instalado.
 
-```bash
-cp .env.example .env
-bun install
-bun run dev
-```
+1. Instalar dependencias:
+   ```bash
+   bun install
+   ```
+2. Levantar Supabase local y aplicar las migraciones versionadas:
+   ```bash
+   supabase start
+   supabase db reset
+   supabase status
+   ```
+   `supabase db reset` crea la base local desde cero y ejecuta los archivos de `supabase/migrations`. No lo ejecutes contra producción.
+3. Copiar `.env.example` a `.env` y completar URL, publishable/anon key y service role key con los valores que muestra `supabase status`.
+4. Iniciar la aplicación:
+   ```bash
+   bun run dev
+   ```
 
-La aplicación necesita un proyecto Supabase de desarrollo. Cargá en .env los valores de ese proyecto. No uses claves de producción para pruebas.
+Si usás un proyecto Supabase remoto, tiene que ser uno de desarrollo separado. Revisá el proyecto seleccionado antes de usar `supabase link` o `supabase db push`. Nunca uses las claves de producción para estas pruebas.
 
 ## Variables de entorno
 
-- VITE_SUPABASE_URL: URL pública del proyecto Supabase.
-- VITE_SUPABASE_PUBLISHABLE_KEY: clave pública/publishable del proyecto.
-- SUPABASE_URL: URL del proyecto para el servidor.
-- SUPABASE_PUBLISHABLE_KEY: clave pública/publishable para el servidor.
-- SUPABASE_SERVICE_ROLE_KEY: opcional, exclusivamente servidor; nunca usar en el navegador ni subirla a Git.
+- `VITE_SUPABASE_URL`: URL pública de Supabase.
+- `VITE_SUPABASE_PUBLISHABLE_KEY`: clave publishable/anon para el navegador.
+- `SUPABASE_URL`: URL del backend para el servidor.
+- `SUPABASE_PUBLISHABLE_KEY`: clave publishable/anon para llamadas server-side con sesión.
+- `SUPABASE_SERVICE_ROLE_KEY`: clave de servicio, sólo servidor. Nunca usar prefijo `VITE_` ni subirla a Git.
 
 ## Comandos
 
@@ -31,11 +45,24 @@ bun run lint
 bun run build
 ```
 
-## Estado de la migración
+GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-development` y ramas `feat/**`.
 
-El código fuente y las migraciones existentes se copiaron desde el repositorio anterior. Se excluyeron los archivos .env y la configuración específica de Lovable. Esta rama es de desarrollo; todavía hay que validar el arranque independiente, configurar Supabase de pruebas y completar las funciones nuevas de garantías, evidencia, reclamos y asistencia IA.
+## Implementado en esta etapa
 
-**No ejecutar migraciones sobre producción ni cargar datos reales hasta completar la revisión de seguridad y pruebas.**
-CI: GitHub Actions ejecuta tests, lint y build en cada push. La validación de fechas de garantías fue corregida y está pendiente de una nueva ejecución completa.
+- Seguimiento individual por reparación y validación de transiciones.
+- Fecha estimada opcional; si queda vacía no se muestra en el QR.
+- Historial automático de cambios de estado de órdenes y reparaciones.
+- Presets de garantía por taller y snapshots inmutables por reparación.
+- Evidencia fotográfica privada por defecto, con publicación sólo cuando el taller la selecciona.
+- Solicitud pública de revisión de garantía por QR, con límite de frecuencia y decisión humana.
+- QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 
-El chequeo de lint aplica reglas estáticas; el formateo Prettier del código histórico queda como tarea de limpieza separada.
+## Pendiente antes de una prueba completa
+
+- Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
+- Completar la interfaz privada de emisión de certificados y carga/selección de fotografías.
+- Completar la bandeja interna para revisar reclamos.
+- Integrar el asistente IA con un proveedor server-side y credenciales configuradas.
+- Verificar el flujo completo con una cuenta y datos ficticios.
+
+**No aplicar migraciones a producción ni cargar datos reales hasta completar revisión y pruebas.**
