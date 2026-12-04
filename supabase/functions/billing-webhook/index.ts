@@ -88,6 +88,47 @@ Deno.serve(async (request) => {
       return response(200);
     }
 
+    if (type === "subscription_authorized_payment") {
+      const invoiceResponse = await fetch("https://api.mercadopago.com/authorized_payments/" + encodeURIComponent(dataId), {
+        headers: { Authorization: "Bearer " + mpToken },
+      });
+      if (!invoiceResponse.ok) return response(502);
+      const invoice = await invoiceResponse.json();
+      const preapprovalId = String(invoice.preapproval_id ?? "");
+      const { data: subscription } = await admin.from("suscripciones_taller")
+        .select("taller_id").eq("id_suscripcion_proveedor", preapprovalId).maybeSingle();
+      if (!subscription) return response(200);
+      const paymentId = invoice.payment?.id ? String(invoice.payment.id) : String(invoice.id);
+      const paymentStatus = invoice.payment?.status === "approved" || invoice.status === "processed" ? "aprobado"
+        : invoice.payment?.status === "rejected" || invoice.status === "recycling" ? "rechazado" : "pendiente";
+      const cents = Math.round(Number(invoice.transaction_amount ?? 0) * 100);
+      if (cents > 0) {
+        await admin.from("pagos_plataforma").upsert({
+          taller_id: subscription.taller_id, proveedor: "mercado_pago", id_pago_proveedor: paymentId,
+          modalidad: "mensual", importe_centavos: cents, moneda: invoice.currency_id ?? "ARS",
+          estado: paymentStatus, pagado_en: paymentStatus === "aprobado" ? (invoice.last_modified ?? new Date().toISOString()) : null,
+          referencia_externa: preapprovalId, metadata_segura: { invoice_id: String(invoice.id), invoice_status: invoice.status ?? null },
+        }, { onConflict: "proveedor,id_pago_proveedor" });
+      }
+      if (paymentStatus === "aprobado") {
+        const mpSubResponse = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(preapprovalId), {
+          headers: { Authorization: "Bearer " + mpToken },
+        });
+        const mpSub = mpSubResponse.ok ? await mpSubResponse.json() : null;
+        const nextPayment = mpSub?.next_payment_date ?? invoice.debit_date ?? null;
+        await admin.from("suscripciones_taller").update({
+          estado: "activa", periodo_desde: invoice.date_created ?? new Date().toISOString(),
+          periodo_hasta: nextPayment, gracia_hasta: null,
+        }).eq("taller_id", subscription.taller_id);
+      } else {
+        const { data: config } = await admin.from("configuracion_comercial").select("dias_gracia").eq("id", true).single();
+        const grace = new Date(); grace.setUTCDate(grace.getUTCDate() + Number(config?.dias_gracia ?? 0));
+        await admin.from("suscripciones_taller").update({ estado: "pago_pendiente", gracia_hasta: grace.toISOString() })
+          .eq("taller_id", subscription.taller_id);
+      }
+      return response(200);
+    }
+
     if (type === "subscription_preapproval") {
       const mpResponse = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(dataId)}`, {
         headers: { Authorization: `Bearer ${mpToken}` },
