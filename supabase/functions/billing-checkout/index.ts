@@ -107,7 +107,7 @@ Deno.serve(async (request) => {
   }
   const recentPendingSince = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   const { data: pendingPayment } = await admin.from("pagos_plataforma").select("id")
-    .eq("taller_id", tallerId).eq("modalidad", modalidad).eq("estado", "pendiente")
+    .eq("taller_id", tallerId).eq("estado", "pendiente")
     .gte("creado_en", recentPendingSince).limit(1).maybeSingle();
   if (pendingPayment) return json({ error: "Ya hay un pago pendiente reciente para esta modalidad. Esperá la confirmación o contactá soporte." }, 409);
 
