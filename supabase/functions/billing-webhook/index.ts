@@ -139,20 +139,14 @@ Deno.serve(async (request) => {
       const { data: initialPayment } = await admin.from("pagos_plataforma")
         .select("taller_id").eq("id", externalReference).eq("modalidad", "mensual").maybeSingle();
       if (!initialPayment) return response(200);
-      const status = subscription.status === "authorized" ? "activa"
-        : subscription.status === "cancelled" ? "cancelada"
+      const status = subscription.status === "cancelled" ? "cancelada"
         : subscription.status === "paused" ? "pago_pendiente" : "pendiente";
-      await admin.from("suscripciones_taller").upsert({
-        taller_id: initialPayment.taller_id,
-        modalidad: "mensual",
+      // La autorización de la suscripción no equivale a una cuota cobrada.
+      // El acceso mensual se habilita únicamente con el webhook de factura aprobada.
+      await admin.from("suscripciones_taller").update({
         estado: status,
-        proveedor: "mercado_pago",
         id_suscripcion_proveedor: String(subscription.id),
-        periodo_desde: subscription.date_created ?? new Date().toISOString(),
-        periodo_hasta: subscription.next_payment_date ?? null,
-        gracia_hasta: null,
-        licencia_de_por_vida_otorgada_en: null,
-      }, { onConflict: "taller_id" });
+      }).eq("taller_id", initialPayment.taller_id);
       return response(200);
     }
 
