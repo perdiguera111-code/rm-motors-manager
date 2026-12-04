@@ -53,7 +53,7 @@ function PanelLayout() {
           {!colapsado && <span className="truncate">R&M Motors</span>}
         </div>
         <nav className="flex-1 space-y-1 px-3">
-          {SECCIONES.map((s) => (
+          {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").map((s) => (
             <Link key={s.to} to={s.to} activeOptions={{ exact: true }} title={s.label}
               className={linkCls}
               activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground" }}>
@@ -100,7 +100,7 @@ function PanelLayout() {
 
       {/* Menú inferior (celular) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
-        {SECCIONES.slice(0, 4).map((s) => (
+        {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(0, 4).map((s) => (
           <Link key={s.to} to={s.to} activeOptions={{ exact: true }}
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
             activeProps={{ className: "text-primary" }}>
@@ -116,7 +116,7 @@ function PanelLayout() {
         <SheetContent side="bottom" className="rounded-t-2xl">
           <SheetHeader><SheetTitle className="flex items-center gap-2"><Menu className="size-4" /> Más secciones</SheetTitle></SheetHeader>
           <div className="grid gap-1 px-4 pb-6">
-            {SECCIONES.slice(4).map((s) => (
+            {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(4).map((s) => (
               <Link key={s.to} to={s.to} onClick={() => setMasAbierto(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-muted"
                 activeProps={{ className: "bg-accent text-accent-foreground" }}>
