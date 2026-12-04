@@ -58,12 +58,15 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Solicitud pública de revisión de garantía por QR, con límite de frecuencia y decisión humana.
 - Fotos originales privadas y copias rasterizadas sin EXIF/GPS para el cliente.
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
+- Apartado independiente R&M AI en el menú del taller; la pantalla informa que el proveedor todavía no está conectado.
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 - Núcleo de inventario: cálculo cronológico de entradas, salidas y ajustes, bloqueo de stock negativo y alertas de reposición.
 - Núcleo de caja: arqueo de efectivo, separación de transferencias/tarjetas y detección de diferencias al cierre.
 - Núcleo de gastos: resumen mensual por categoría, con separación entre importes pagados y pendientes.
 - Núcleo de agenda: detección de superposición por mecánico y vehículo, respetando taller y estados cancelados/finalizados.
 - Pruebas unitarias nuevas para inventario, caja y agenda.
+
+**Regla de garantías:** el responsable del taller evalúa personalmente cada reclamo y decide si se acepta o rechaza, dejando un fundamento registrado. R&M AI está en un apartado independiente y no interviene en garantías. Ver [docs/RM_AI_Y_GARANTIAS.md](docs/RM_AI_Y_GARANTIAS.md).
 
 **Alcance de los tres últimos puntos:** por ahora son reglas de dominio puras y pruebas unitarias; todavía no equivalen a pantallas conectadas, persistencia Supabase, políticas RLS ni sincronización entre dispositivos. La disponibilidad de turnos también debe verificarse en servidor/base de datos para evitar reservas simultáneas.
 
@@ -87,13 +90,11 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 
 - Base de dominio para identificación vehicular por patente con normalización y mapeo de la respuesta pública de DATACAR; el transporte HTTP real queda pendiente de credenciales y confirmación del endpoint/contrato técnico.
 
-
 ## Modelo comercial SaaS
 
 R&M Motors Manager tendrá **un solo producto y un solo plan**, con todas las funciones para todos los talleres. Cada taller podrá elegir entre una suscripción mensual recurrente o una licencia de por vida mediante un pago único mayor. Ninguna modalidad bloquea módulos ni crea niveles de servicio.
 
 Las reglas de dominio están en `src/lib/suscripciones.ts`, sus pruebas en `src/test/suscripciones.test.ts`, la migración en `supabase/migrations/0004_suscripcion_unica_y_licencia.sql` y el detalle en [docs/FACTURACION_SAAS.md](docs/FACTURACION_SAAS.md). Los precios quedan sin configurar; no hay cobros reales ni integración activa de Mercado Pago todavía. La migración debe probarse primero en Supabase local/desarrollo.
-
 
 ### Facturación de la plataforma
 
