@@ -57,6 +57,25 @@ Deno.serve(async (request) => {
     ]);
     return json({ subscription: subscription ?? null, payments: payments ?? [] });
   }
+
+  if (action === "cancel") {
+    if (!mpToken) return json({ error: "Mercado Pago todavía no está configurado." }, 503);
+    const { data: current } = await admin.from("suscripciones_taller")
+      .select("modalidad,estado,id_suscripcion_proveedor,periodo_hasta")
+      .eq("taller_id", tallerId).maybeSingle();
+    if (!current || current.modalidad !== "mensual" || !current.id_suscripcion_proveedor) {
+      return json({ error: "No hay una suscripción mensual de Mercado Pago para cancelar." }, 409);
+    }
+    if (current.estado === "cancelada") return json({ ok: true, periodo_hasta: current.periodo_hasta });
+    const cancelResponse = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(current.id_suscripcion_proveedor), {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "canceled" }),
+    });
+    if (!cancelResponse.ok) return json({ error: "Mercado Pago no pudo cancelar la renovación. Intentá nuevamente." }, 502);
+    await admin.from("suscripciones_taller").update({ estado: "cancelada" }).eq("taller_id", tallerId);
+    return json({ ok: true, periodo_hasta: current.periodo_hasta });
+  }
   if (action !== "checkout") return json({ error: "Acción desconocida." }, 400);
   if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
     return json({ error: "Modalidad de pago inválida." }, 400);
