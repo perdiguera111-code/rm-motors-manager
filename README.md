@@ -86,3 +86,10 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 **No aplicar migraciones a producción ni cargar datos reales hasta completar revisión y pruebas.**
 
 - Base de dominio para identificación vehicular por patente con normalización y mapeo de la respuesta pública de DATACAR; el transporte HTTP real queda pendiente de credenciales y confirmación del endpoint/contrato técnico.
+
+
+## Modelo comercial SaaS
+
+R&M Motors Manager tendrá **un solo producto y un solo plan**, con todas las funciones para todos los talleres. Cada taller podrá elegir entre una suscripción mensual recurrente o una licencia de por vida mediante un pago único mayor. Ninguna modalidad bloquea módulos ni crea niveles de servicio.
+
+Las reglas de dominio están en `src/lib/suscripciones.ts`, sus pruebas en `src/test/suscripciones.test.ts`, la migración en `supabase/migrations/0004_suscripcion_unica_y_licencia.sql` y el detalle en [docs/FACTURACION_SAAS.md](docs/FACTURACION_SAAS.md). Los precios quedan sin configurar; no hay cobros reales ni integración activa de Mercado Pago todavía. La migración debe probarse primero en Supabase local/desarrollo.
