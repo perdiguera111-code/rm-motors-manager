@@ -361,9 +361,12 @@ CREATE POLICY "Taller consulta historial de reclamos" ON public.historial_reclam
 CREATE OR REPLACE FUNCTION public.registrar_historial_reclamo()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
-  IF TG_OP = 'INSERT' OR NEW.estado IS DISTINCT FROM OLD.estado OR NEW.decision IS DISTINCT FROM OLD.decision THEN
+  IF TG_OP = 'INSERT' THEN
     INSERT INTO public.historial_reclamos_garantia(taller_id, reclamo_id, estado_anterior, estado_nuevo, decision, actor_id)
-    VALUES (NEW.taller_id, NEW.id, CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE OLD.estado END, NEW.estado, NEW.decision, auth.uid());
+    VALUES (NEW.taller_id, NEW.id, NULL, NEW.estado, NEW.decision, auth.uid());
+  ELSIF NEW.estado IS DISTINCT FROM OLD.estado OR NEW.decision IS DISTINCT FROM OLD.decision THEN
+    INSERT INTO public.historial_reclamos_garantia(taller_id, reclamo_id, estado_anterior, estado_nuevo, decision, actor_id)
+    VALUES (NEW.taller_id, NEW.id, OLD.estado, NEW.estado, NEW.decision, auth.uid());
   END IF;
   RETURN NEW;
 END $$;
