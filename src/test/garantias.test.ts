@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularFechaVencimientoGarantia,
+  crearSnapshotCertificadoGarantia,
   obtenerEstadoGarantia,
   type GarantiaReparacion,
 } from "../lib/garantias";
@@ -39,5 +40,48 @@ describe("garantías por reparación", () => {
     expect(() => calcularFechaVencimientoGarantia("2026-12-04", -1)).toThrow(RangeError);
     expect(() => obtenerEstadoGarantia({ ...garantia, fechaVencimiento: "2026-12-03" }, "2026-12-04"))
       .toThrow(/anterior/);
+  });
+});
+
+describe("snapshot de certificados de garantía", () => {
+  const base = {
+    id: "cert-1",
+    tallerId: "taller-1",
+    trabajoId: "trabajo-1",
+    descripcionPublica: "Cambio de bomba de agua",
+    fechaInicio: "2026-12-04",
+  };
+
+  it("congela el nombre, duración y condiciones del preset al emitir", () => {
+    const certificado = crearSnapshotCertificadoGarantia({
+      ...base,
+      opcion: { tipo: "preset", nombre: "90 días", dias: 90, condiciones: "Cubre la bomba instalada." },
+    });
+    expect(certificado).toMatchObject({
+      aplica: true, presetNombre: "90 días", dias: 90,
+      fechaVencimiento: "2027-03-04", condiciones: "Cubre la bomba instalada.",
+    });
+  });
+
+  it("acepta fecha de vencimiento personalizada", () => {
+    expect(crearSnapshotCertificadoGarantia({
+      ...base,
+      opcion: { tipo: "personalizada", fechaVencimiento: "2026-12-20", condiciones: "Cobertura limitada." },
+    }).dias).toBe(16);
+  });
+
+  it("registra expresamente la ausencia de garantía", () => {
+    expect(crearSnapshotCertificadoGarantia({
+      ...base, opcion: { tipo: "sin_garantia" },
+    })).toMatchObject({ aplica: false, fechaVencimiento: null, dias: null });
+  });
+
+  it("rechaza términos incompletos o fechas anteriores", () => {
+    expect(() => crearSnapshotCertificadoGarantia({
+      ...base, opcion: { tipo: "preset", nombre: "90 días", dias: 90, condiciones: " " },
+    })).toThrow(/condiciones/);
+    expect(() => crearSnapshotCertificadoGarantia({
+      ...base, opcion: { tipo: "personalizada", fechaVencimiento: "2026-12-03", condiciones: "Cobertura" },
+    })).toThrow(/anterior/);
   });
 });
