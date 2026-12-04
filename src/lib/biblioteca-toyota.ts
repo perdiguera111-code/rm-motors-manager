@@ -197,21 +197,6 @@ export const DOCUMENTOS_TOYOTA: DocumentoToyota[] = [
     urlDescarga: "https://gitlab.com/ToyotaManuals/n00349/-/archive/main/n00349-main.zip",
     observaciones: "La ficha no lista Sudamérica. No tratar como manual confirmado para una unidad argentina sin validar el mercado.",
   },
-  {
-    id: "hilux-2016-sudamerica",
-    modelo: "Hilux",
-    codigos: ["GUN125", "GUN126", "GUN135", "KUN122", "KUN125", "KUN126", "KUN135", "KUN136", "TGN121", "TGN126", "TGN136"],
-    motores: ["1GD-FTV", "2GD-FTV", "1KD-FTV", "2KD-FTV", "2TR-FE", "2TR-FBE"],
-    periodo: "Desde 10/2016 (fin no indicado en el índice)",
-    regiones: ["Europa", "General", "Centroamérica", "Sudamérica"],
-    idioma: "Inglés",
-    referencia: "N00149",
-    formato: "Web",
-    urlCatalogo: "https://toyotamanuals.gitlab.io/toyotamanuals/",
-    urlDescarga: "https://gitlab.com/ToyotaManuals/n00149/-/archive/main/n00149-main.zip",
-    observaciones: "Incluye Sudamérica en el alcance regional listado por la fuente. Verificar versión y motor exactos.",
-  },
-
 ];
 
 export function buscarDocumentosToyota(
