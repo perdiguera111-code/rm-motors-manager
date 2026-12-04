@@ -39,6 +39,7 @@ function Facturacion() {
   const [data, setData] = useState<BillingData | null>(null);
   const [cargando, setCargando] = useState(true);
   const [comprando, setComprando] = useState<"mensual" | "de_por_vida" | null>(null);
+  const [cancelando, setCancelando] = useState(false);
 
   async function cargar() {
     setCargando(true);
@@ -55,6 +56,22 @@ function Facturacion() {
   }
 
   useEffect(() => { void cargar(); }, []);
+
+  async function cancelarRenovacion() {
+    if (!window.confirm("¿Querés cancelar la renovación mensual? Vas a conservar el acceso hasta el final del período ya abonado.")) return;
+    setCancelando(true);
+    try {
+      const { data: result, error } = await supabase.functions.invoke("billing-checkout", { body: { action: "cancel" } });
+      if (error) throw error;
+      if (result?.error) throw new Error(result.error);
+      toast.success("Renovación cancelada. Conservás el acceso hasta el final del período abonado.");
+      await cargar();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo cancelar la renovación.");
+    } finally {
+      setCancelando(false);
+    }
+  }
 
   async function comprar(modalidad: "mensual" | "de_por_vida") {
     setComprando(modalidad);
@@ -92,6 +109,8 @@ function Facturacion() {
             <p className="mt-1 text-lg font-bold">{permanente ? "Licencia de por vida activa" : subscription.modalidad === "mensual" ? "Suscripción mensual" : "Compra de por vida pendiente"} · {subscription.estado}</p>
             {permanente ? <p className="mt-1 text-sm text-muted-foreground">Licencia permanente registrada.</p> : subscription.periodo_hasta ? <p className="mt-1 text-sm text-muted-foreground">Acceso abonado hasta {new Date(subscription.periodo_hasta).toLocaleDateString("es-AR")}.</p> : null}
             {subscription.gracia_hasta && <p className="mt-1 text-sm text-muted-foreground">Período de gracia hasta {new Date(subscription.gracia_hasta).toLocaleDateString("es-AR")}.</p>}
+            {subscription.modalidad === "mensual" && subscription.estado === "activa" && <Button variant="outline" size="sm" className="mt-3" onClick={() => void cancelarRenovacion()} disabled={cancelando}>{cancelando && <Loader2 className="mr-2 size-4 animate-spin" />}Cancelar renovación mensual</Button>}
+            {subscription.modalidad === "mensual" && subscription.estado === "cancelada" && <p className="mt-2 text-sm font-medium">La renovación está cancelada.</p>}
           </div>
         ) : <p className="mt-5 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Todavía no hay una suscripción ni licencia asociada a este taller.</p>}
       </section>
