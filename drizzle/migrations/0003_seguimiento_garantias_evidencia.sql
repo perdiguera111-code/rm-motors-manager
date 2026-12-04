@@ -47,6 +47,17 @@ BEGIN
   IF TG_OP = 'UPDATE' AND (NEW.taller_id <> OLD.taller_id OR NEW.orden_id <> OLD.orden_id) THEN
     RAISE EXCEPTION 'No se puede mover un trabajo a otra orden o taller';
   END IF;
+  IF TG_OP = 'UPDATE' AND NEW.estado IS DISTINCT FROM OLD.estado AND NOT (
+    (OLD.estado = 'recibido' AND NEW.estado IN ('diagnostico','no_realizado')) OR
+    (OLD.estado = 'diagnostico' AND NEW.estado IN ('esperando_autorizacion','esperando_repuestos','reparacion','no_realizado')) OR
+    (OLD.estado = 'esperando_autorizacion' AND NEW.estado IN ('diagnostico','esperando_repuestos','reparacion','no_realizado')) OR
+    (OLD.estado = 'esperando_repuestos' AND NEW.estado IN ('diagnostico','reparacion','no_realizado')) OR
+    (OLD.estado = 'reparacion' AND NEW.estado IN ('diagnostico','esperando_autorizacion','esperando_repuestos','pruebas','no_realizado')) OR
+    (OLD.estado = 'pruebas' AND NEW.estado IN ('reparacion','listo_para_retirar')) OR
+    (OLD.estado = 'listo_para_retirar' AND NEW.estado IN ('reparacion','entregado'))
+  ) THEN
+    RAISE EXCEPTION 'Transición de estado de reparación no permitida';
+  END IF;
   NEW.updated_at := now();
   RETURN NEW;
 END $$;
@@ -157,7 +168,7 @@ CREATE TABLE public.certificados_garantia (
   emitido_por uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   emitido_en timestamptz NOT NULL DEFAULT now(),
   CHECK (
-    (aplica = true AND fecha_vencimiento IS NOT NULL AND dias BETWEEN 0 AND 3650 AND fecha_vencimiento >= fecha_inicio)
+    (aplica = true AND fecha_vencimiento IS NOT NULL AND dias IS NOT NULL AND dias BETWEEN 0 AND 3650 AND fecha_vencimiento >= fecha_inicio)
     OR (aplica = false AND fecha_vencimiento IS NULL AND dias IS NULL)
   )
 );
@@ -286,6 +297,12 @@ BEGIN
     IF NEW.taller_id <> OLD.taller_id OR NEW.certificado_id <> OLD.certificado_id OR NEW.descripcion_cliente <> OLD.descripcion_cliente THEN
       RAISE EXCEPTION 'El reclamo original es inmutable';
     END IF;
+    IF OLD.estado IN ('aceptado','rechazado') AND NEW.estado IS DISTINCT FROM OLD.estado THEN
+      RAISE EXCEPTION 'Una decisión final no puede reabrirse ni sobrescribirse';
+    END IF;
+    IF NEW.estado IS DISTINCT FROM OLD.estado AND NEW.estado NOT IN ('evaluando','aceptado','rechazado') THEN
+      RAISE EXCEPTION 'Transición de reclamo no permitida';
+    END IF;
     IF NEW.estado IN ('aceptado','rechazado') THEN
       NEW.revisado_por := auth.uid();
       NEW.revisado_en := now();
@@ -377,8 +394,12 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     'trabajos', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'numero', o.numero, 'fecha', o.fecha_ingreso, 'fecha_entrega', o.fecha_entrega,
-        'estado', o.estado, 'descripcion', o.descripcion, 'km', o.km_ingreso,
-        'items', coalesce((SELECT jsonb_agg(i.descripcion ORDER BY i.created_at) FROM public.orden_items i WHERE i.orden_id = o.id AND i.taller_id = o.taller_id), '[]'::jsonb)
+        'estado', o.estado, 'descripcion', NULL, 'km', o.km_ingreso,
+        'items', coalesce(
+          (SELECT jsonb_agg(tr.descripcion_publica ORDER BY tr.posicion, tr.created_at) FROM public.trabajos_orden tr WHERE tr.orden_id = o.id AND tr.taller_id = o.taller_id),
+          (SELECT jsonb_agg(i.descripcion ORDER BY i.created_at) FROM public.orden_items i WHERE i.orden_id = o.id AND i.taller_id = o.taller_id),
+          '[]'::jsonb
+        )
       ) ORDER BY o.fecha_ingreso DESC)
       FROM public.ordenes_trabajo o WHERE o.vehiculo_id = v.id AND o.taller_id = v.taller_id
     ), '[]'::jsonb),
