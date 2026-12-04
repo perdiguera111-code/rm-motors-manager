@@ -7,8 +7,11 @@
 export type EstadoOrden =
   | "recibido"
   | "diagnostico"
+  | "esperando_autorizacion"
   | "reparacion"
   | "esperando_repuestos"
+  | "pruebas"
+  | "listo_para_retirar"
   | "completado"
   | "entregado"
   | "cancelado";
@@ -28,9 +31,12 @@ export interface TrabajoOrden {
 
 const TRANSICIONES: Record<EstadoOrden, readonly EstadoOrden[]> = {
   recibido: ["diagnostico", "cancelado"],
-  diagnostico: ["reparacion", "esperando_repuestos", "completado", "cancelado"],
-  reparacion: ["diagnostico", "esperando_repuestos", "completado", "cancelado"],
+  diagnostico: ["esperando_autorizacion", "reparacion", "esperando_repuestos", "cancelado"],
+  esperando_autorizacion: ["diagnostico", "reparacion", "esperando_repuestos", "cancelado"],
+  reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "cancelado"],
   esperando_repuestos: ["diagnostico", "reparacion", "cancelado"],
+  pruebas: ["reparacion", "listo_para_retirar"],
+  listo_para_retirar: ["reparacion", "entregado"],
   completado: ["reparacion", "entregado"],
   entregado: [],
   cancelado: [],
@@ -68,8 +74,8 @@ export function calcularAvanceTrabajos(trabajos: TrabajoOrden[]): {
 
 /** Impide marcar como entregada una orden con trabajos pendientes. */
 export function validarEntregaOrden(estado: EstadoOrden, trabajos: TrabajoOrden[]): void {
-  if (estado !== "completado") {
-    throw new Error("La orden debe estar completada antes de entregarse");
+  if (estado !== "completado" && estado !== "listo_para_retirar") {
+    throw new Error("La orden debe estar lista para retirar antes de entregarse");
   }
   const avance = calcularAvanceTrabajos(trabajos);
   if (avance.pendientes > 0) {
