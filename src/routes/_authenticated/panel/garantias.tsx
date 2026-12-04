@@ -50,6 +50,10 @@ function GarantiasPage() {
   const [presetNombre, setPresetNombre] = useState("");
   const [presetDias, setPresetDias] = useState("90");
   const [presetCondiciones, setPresetCondiciones] = useState(CONDICIONES_BASE);
+  const [presetEditando, setPresetEditando] = useState<Preset | null>(null);
+  const [presetEditNombre, setPresetEditNombre] = useState("");
+  const [presetEditDias, setPresetEditDias] = useState("90");
+  const [presetEditCondiciones, setPresetEditCondiciones] = useState(CONDICIONES_BASE);
   const [trabajoId, setTrabajoId] = useState("");
   const [opcion, setOpcion] = useState("preset");
   const [presetId, setPresetId] = useState("");
@@ -145,6 +149,26 @@ function GarantiasPage() {
       setPresetNombre(""); toast.success("Preset de garantía creado");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo crear el preset"),
+  });
+  const editarPreset = useMutation({
+    mutationFn: async () => {
+      if (!presetEditando) throw new Error("No hay un plazo seleccionado");
+      const nombre = presetEditNombre.trim();
+      const dias = Number(presetEditDias);
+      if (!nombre || !Number.isInteger(dias) || dias < 0 || dias > 3650 || !presetEditCondiciones.trim()) {
+        throw new Error("Revisá nombre, duración y condiciones");
+      }
+      const { error } = await supabase.from("garantias_presets").update({
+        nombre, dias, condiciones: presetEditCondiciones.trim(),
+      }).eq("id", presetEditando.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["garantias-presets", taller?.id] });
+      setPresetEditando(null);
+      toast.success("Plazo actualizado. Los certificados anteriores no cambian.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo editar el plazo"),
   });
   const cambiarPreset = useMutation({
     mutationFn: async ({ preset, activo }: { preset: Preset; activo: boolean }) => {
@@ -253,9 +277,19 @@ function GarantiasPage() {
       <div className="grid gap-2 sm:grid-cols-2">
         {presets.map((preset) => <div key={preset.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
           <div><p className="font-medium">{preset.nombre}</p><p className="text-xs text-muted-foreground">{preset.dias} días · {preset.activo ? "Habilitado" : "Deshabilitado"}</p></div>
-          <Button size="sm" variant="outline" disabled={cambiarPreset.isPending} onClick={() => cambiarPreset.mutate({ preset, activo: !preset.activo })}>{preset.activo ? "Desactivar" : "Activar"}</Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setPresetEditando(preset); setPresetEditNombre(preset.nombre); setPresetEditDias(String(preset.dias)); setPresetEditCondiciones(preset.condiciones); }}>Editar</Button>
+            <Button size="sm" variant="outline" disabled={cambiarPreset.isPending} onClick={() => cambiarPreset.mutate({ preset, activo: !preset.activo })}>{preset.activo ? "Desactivar" : "Activar"}</Button>
+          </div>
         </div>)}
       </div>
+      {presetEditando && <form className="grid gap-3 rounded-lg border border-primary/30 p-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); editarPreset.mutate(); }}>
+        <p className="font-semibold sm:col-span-2">Editar plazo: {presetEditando.nombre}</p>
+        <div className="space-y-1"><Label htmlFor="preset-edit-nombre">Nombre</Label><Input id="preset-edit-nombre" value={presetEditNombre} onChange={(event) => setPresetEditNombre(event.target.value)} required /></div>
+        <div className="space-y-1"><Label htmlFor="preset-edit-dias">Duración en días</Label><Input id="preset-edit-dias" type="number" min={0} max={3650} value={presetEditDias} onChange={(event) => setPresetEditDias(event.target.value)} required /></div>
+        <div className="space-y-1 sm:col-span-2"><Label htmlFor="preset-edit-condiciones">Condiciones</Label><Textarea id="preset-edit-condiciones" rows={3} value={presetEditCondiciones} onChange={(event) => setPresetEditCondiciones(event.target.value)} required /></div>
+        <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={editarPreset.isPending}>Guardar cambios</Button><Button type="button" variant="outline" onClick={() => setPresetEditando(null)}>Cancelar</Button></div>
+      </form>}
       <form className="grid gap-3 border-t pt-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); crearPreset.mutate(); }}>
         <div className="space-y-1"><Label htmlFor="preset-nombre">Nombre del nuevo plazo</Label><Input id="preset-nombre" value={presetNombre} onChange={(event) => setPresetNombre(event.target.value)} placeholder="Ej.: Garantía especial" required /></div>
         <div className="space-y-1"><Label htmlFor="preset-dias">Duración en días</Label><Input id="preset-dias" type="number" min={0} max={3650} value={presetDias} onChange={(event) => setPresetDias(event.target.value)} required /></div>
