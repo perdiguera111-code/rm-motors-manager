@@ -1,6 +1,6 @@
 # R&M Motors Manager
 
-Sistema de gestión multi-taller para mecánica automotriz. Incluye clientes, vehículos, órdenes, stock, caja, historial público por QR y módulos de seguimiento y garantía por reparación.
+Sistema de gestión multi-taller para mecánica automotriz. El objetivo es usarlo primero en R&M Motors y preparar una plataforma SaaS para otros talleres.
 
 ## Puesta en marcha local
 
@@ -60,11 +60,19 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 
+## Hoja de ruta completa
+
+El alcance solicitado está documentado en [docs/ALCANCE_PRODUCTO_Y_HOJA_DE_RUTA.md](docs/ALCANCE_PRODUCTO_Y_HOJA_DE_RUTA.md). Incluye inventario, agenda, alertas, gastos, panel financiero, WhatsApp, R&M AI, usuarios/roles, multi-taller, copias de seguridad, auditoría y funciones futuras.
+
+El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBAS_PC.md).
+
+**Importante:** la hoja de ruta registra funcionalidades previstas; no significa que todos esos módulos estén implementados. Cada módulo se considerará terminado cuando tenga código integrado, migraciones versionadas cuando correspondan, pruebas y validación funcional.
+
 ## Pendiente antes de una prueba completa
 
 - Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
-- Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
 - Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
 - Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
+- No desarrollar ni probar integraciones pagas sin confirmar antes proveedor, costos y credenciales de desarrollo.
 
 **No aplicar migraciones a producción ni cargar datos reales hasta completar revisión y pruebas.**
