@@ -59,6 +59,7 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Fotos originales privadas y copias rasterizadas sin EXIF/GPS para el cliente.
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
 - Apartado independiente R&M AI en el menú del taller; la pantalla informa que el proveedor todavía no está conectado.
+- Guía interactiva de primer ingreso, una sola vez por usuario y taller, con opción de omitir y acceso permanente desde el botón «Guía»; progreso guardado en metadatos del usuario. Ver [docs/GUIA_PRIMER_INGRESO.md](docs/GUIA_PRIMER_INGRESO.md).
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 - Núcleo de inventario: cálculo cronológico de entradas, salidas y ajustes, bloqueo de stock negativo y alertas de reposición.
 - Núcleo de caja: arqueo de efectivo, separación de transferencias/tarjetas y detección de diferencias al cierre.
