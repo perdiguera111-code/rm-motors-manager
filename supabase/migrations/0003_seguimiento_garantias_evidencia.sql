@@ -174,8 +174,25 @@ CREATE TABLE public.garantias_presets (
 ALTER TABLE public.garantias_presets ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.garantias_presets TO authenticated;
 GRANT ALL ON public.garantias_presets TO service_role;
-CREATE POLICY "Taller gestiona presets de garantía" ON public.garantias_presets FOR ALL TO authenticated
-  USING (taller_id = public.mi_taller_id()) WITH CHECK (taller_id = public.mi_taller_id());
+CREATE POLICY "Taller consulta presets de garantía" ON public.garantias_presets FOR SELECT TO authenticated
+  USING (taller_id = public.mi_taller_id());
+CREATE POLICY "Dueño crea presets de garantía" ON public.garantias_presets FOR INSERT TO authenticated
+  WITH CHECK (taller_id = public.mi_taller_id() AND public.has_role(auth.uid(), taller_id, 'dueno'));
+CREATE POLICY "Dueño edita presets de garantía" ON public.garantias_presets FOR UPDATE TO authenticated
+  USING (taller_id = public.mi_taller_id() AND public.has_role(auth.uid(), taller_id, 'dueno'))
+  WITH CHECK (taller_id = public.mi_taller_id() AND public.has_role(auth.uid(), taller_id, 'dueno'));
+CREATE POLICY "Dueño elimina presets de garantía" ON public.garantias_presets FOR DELETE TO authenticated
+  USING (taller_id = public.mi_taller_id() AND public.has_role(auth.uid(), taller_id, 'dueno'));
+
+CREATE OR REPLACE FUNCTION public.tocar_preset_garantia()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END $;
+CREATE TRIGGER garantias_presets_updated_at
+  BEFORE UPDATE ON public.garantias_presets
+  FOR EACH ROW EXECUTE FUNCTION public.tocar_preset_garantia();
 
 CREATE TABLE public.certificados_garantia (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
