@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      garantias_presets: {
+        Row: { id: string; taller_id: string; nombre: string; dias: number; condiciones: string; activo: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; taller_id?: string; nombre: string; dias: number; condiciones: string; activo?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; taller_id?: string; nombre?: string; dias?: number; condiciones?: string; activo?: boolean; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      certificados_garantia: {
+        Row: { id: string; taller_id: string; trabajo_id: string; aplica: boolean; descripcion_publica: string; fecha_inicio: string; fecha_vencimiento: string | null; dias: number | null; condiciones: string; preset_nombre: string | null; emitido_por: string | null; emitido_en: string }
+        Insert: { id?: string; taller_id: string; trabajo_id: string; aplica: boolean; descripcion_publica: string; fecha_inicio: string; fecha_vencimiento?: string | null; dias?: number | null; condiciones: string; preset_nombre?: string | null; emitido_por?: string | null; emitido_en?: string }
+        Update: { id?: string; taller_id?: string; trabajo_id?: string; aplica?: boolean; descripcion_publica?: string; fecha_inicio?: string; fecha_vencimiento?: string | null; dias?: number | null; condiciones?: string; preset_nombre?: string | null; emitido_por?: string | null; emitido_en?: string }
+        Relationships: []
+      }
+      evidencias_reparacion: {
+        Row: { id: string; taller_id: string; trabajo_id: string; certificado_id: string | null; storage_path: string; public_storage_path: string | null; fase: string; leyenda: string; visible_cliente: boolean; subido_por: string | null; subido_en: string }
+        Insert: { id?: string; taller_id: string; trabajo_id: string; certificado_id?: string | null; storage_path: string; public_storage_path?: string | null; fase: string; leyenda: string; visible_cliente?: boolean; subido_por?: string | null; subido_en?: string }
+        Update: { id?: string; taller_id?: string; trabajo_id?: string; certificado_id?: string | null; storage_path?: string; public_storage_path?: string | null; fase?: string; leyenda?: string; visible_cliente?: boolean; subido_por?: string | null; subido_en?: string }
+        Relationships: []
+      }
+      reclamos_garantia: {
+        Row: { id: string; taller_id: string; certificado_id: string; descripcion_cliente: string; estado: string; revisado_por: string | null; revisado_en: string | null; decision: string | null; created_at: string }
+        Insert: { id?: string; taller_id: string; certificado_id: string; descripcion_cliente: string; estado?: string; revisado_por?: string | null; revisado_en?: string | null; decision?: string | null; created_at?: string }
+        Update: { id?: string; taller_id?: string; certificado_id?: string; descripcion_cliente?: string; estado?: string; revisado_por?: string | null; revisado_en?: string | null; decision?: string | null; created_at?: string }
+        Relationships: []
+      }
+      historial_reclamos_garantia: {
+        Row: { id: string; taller_id: string; reclamo_id: string; estado_anterior: string | null; estado_nuevo: string; decision: string | null; actor_id: string | null; ocurrido_en: string }
+        Insert: { id?: string; taller_id: string; reclamo_id: string; estado_anterior?: string | null; estado_nuevo: string; decision?: string | null; actor_id?: string | null; ocurrido_en?: string }
+        Update: { id?: string; taller_id?: string; reclamo_id?: string; estado_anterior?: string | null; estado_nuevo?: string; decision?: string | null; actor_id?: string | null; ocurrido_en?: string }
+        Relationships: []
+      }
+
       trabajos_orden: {
         Row: {
           id: string; taller_id: string; orden_id: string; descripcion: string;
@@ -578,6 +609,7 @@ export type Database = {
       }
       historial_publico: { Args: { _token: string }; Returns: Json }
       mi_taller_id: { Args: Record<PropertyKey, never>; Returns: string }
+      solicitar_revision_garantia: { Args: { _token: string; _certificado_id: string; _descripcion: string }; Returns: string }
     }
     Enums: {
       rol_taller: "dueno" | "mecanico"
