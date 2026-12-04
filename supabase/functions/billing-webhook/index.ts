@@ -143,7 +143,7 @@ Deno.serve(async (request) => {
       const { data: initialPayment } = await admin.from("pagos_plataforma")
         .select("taller_id").eq("id", externalReference).eq("modalidad", "mensual").maybeSingle();
       if (!initialPayment) return response(200);
-      const status = subscription.status === "cancelled" ? "cancelada"
+      const status = (subscription.status === "cancelled" || subscription.status === "canceled") ? "cancelada"
         : subscription.status === "paused" ? "pago_pendiente" : "pendiente";
       // La autorización de la suscripción no equivale a una cuota cobrada.
       // El acceso mensual se habilita únicamente con el webhook de factura aprobada.
