@@ -197,11 +197,13 @@ CREATE TABLE public.evidencias_reparacion (
   trabajo_id uuid NOT NULL REFERENCES public.trabajos_orden(id) ON DELETE RESTRICT,
   certificado_id uuid REFERENCES public.certificados_garantia(id) ON DELETE RESTRICT,
   storage_path text NOT NULL UNIQUE,
+  public_storage_path text UNIQUE,
   fase text NOT NULL CHECK (fase IN ('antes','durante','despues')),
   leyenda text NOT NULL,
   visible_cliente boolean NOT NULL DEFAULT false,
   subido_por uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  subido_en timestamptz NOT NULL DEFAULT now()
+  subido_en timestamptz NOT NULL DEFAULT now(),
+  CHECK (visible_cliente = false OR public_storage_path IS NOT NULL)
 );
 CREATE INDEX evidencias_reparacion_trabajo_idx ON public.evidencias_reparacion(taller_id, trabajo_id, subido_en);
 ALTER TABLE public.evidencias_reparacion ENABLE ROW LEVEL SECURITY;
@@ -224,7 +226,8 @@ BEGIN
   IF auth.uid() IS NOT NULL AND NEW.taller_id <> public.mi_taller_id() THEN RAISE EXCEPTION 'No autorizado'; END IF;
   IF TG_OP = 'INSERT' THEN NEW.subido_por := auth.uid(); RETURN NEW; END IF;
   IF NEW.taller_id <> OLD.taller_id OR NEW.trabajo_id <> OLD.trabajo_id OR NEW.certificado_id IS DISTINCT FROM OLD.certificado_id
-    OR NEW.storage_path <> OLD.storage_path OR NEW.fase <> OLD.fase OR NEW.leyenda <> OLD.leyenda
+    OR NEW.storage_path <> OLD.storage_path OR NEW.public_storage_path IS DISTINCT FROM OLD.public_storage_path
+    OR NEW.fase <> OLD.fase OR NEW.leyenda <> OLD.leyenda
     OR NEW.subido_por IS DISTINCT FROM OLD.subido_por OR NEW.subido_en <> OLD.subido_en THEN
     RAISE EXCEPTION 'La evidencia es inmutable; agregá otra foto para corregirla';
   END IF;
@@ -235,7 +238,9 @@ CREATE TRIGGER evidencias_reparacion_validar
   FOR EACH ROW EXECUTE FUNCTION public.validar_evidencia_reparacion();
 
 INSERT INTO storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('repair-evidence', 'repair-evidence', false, 8388608, ARRAY['image/jpeg','image/png','image/webp'])
+VALUES
+  ('repair-evidence', 'repair-evidence', false, 8388608, ARRAY['image/jpeg','image/png','image/webp']),
+  ('repair-evidence-public', 'repair-evidence-public', false, 8388608, ARRAY['image/jpeg','image/png','image/webp'])
 ON CONFLICT (id) DO NOTHING;
 CREATE POLICY "Taller lee evidencia privada" ON storage.objects FOR SELECT TO authenticated
   USING (bucket_id = 'repair-evidence' AND (storage.foldername(name))[1] = public.mi_taller_id()::text);
@@ -244,6 +249,13 @@ CREATE POLICY "Taller sube evidencia privada" ON storage.objects FOR INSERT TO a
 CREATE POLICY "Taller actualiza evidencia privada" ON storage.objects FOR UPDATE TO authenticated
   USING (bucket_id = 'repair-evidence' AND (storage.foldername(name))[1] = public.mi_taller_id()::text)
   WITH CHECK (bucket_id = 'repair-evidence' AND (storage.foldername(name))[1] = public.mi_taller_id()::text);
+CREATE POLICY "Taller sube copia pública de evidencia" ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (bucket_id = 'repair-evidence-public' AND (storage.foldername(name))[1] = public.mi_taller_id()::text);
+CREATE POLICY "Taller lee copia pública de evidencia" ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'repair-evidence-public' AND (storage.foldername(name))[1] = public.mi_taller_id()::text);
+CREATE POLICY "Taller actualiza copia pública de evidencia" ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'repair-evidence-public' AND (storage.foldername(name))[1] = public.mi_taller_id()::text)
+  WITH CHECK (bucket_id = 'repair-evidence-public' AND (storage.foldername(name))[1] = public.mi_taller_id()::text);
 
 CREATE TABLE public.reclamos_garantia (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -380,8 +392,8 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
         'condiciones', c.condiciones,
         'estado', CASE WHEN NOT c.aplica THEN 'sin_garantia' WHEN (now() AT TIME ZONE 'America/Argentina/Tucuman')::date <= c.fecha_vencimiento THEN 'vigente' ELSE 'vencida' END,
         'evidencias', coalesce((
-          SELECT jsonb_agg(jsonb_build_object('fase', e.fase, 'leyenda', e.leyenda, 'storage_path', e.storage_path) ORDER BY e.subido_en)
-          FROM public.evidencias_reparacion e WHERE e.certificado_id = c.id AND e.taller_id = c.taller_id AND e.visible_cliente = true
+          SELECT jsonb_agg(jsonb_build_object('fase', e.fase, 'leyenda', e.leyenda, 'storage_path', e.public_storage_path) ORDER BY e.subido_en)
+          FROM public.evidencias_reparacion e WHERE e.certificado_id = c.id AND e.taller_id = c.taller_id AND e.visible_cliente = true AND e.public_storage_path IS NOT NULL
         ), '[]'::jsonb)
       ) ORDER BY c.emitido_en DESC)
       FROM public.certificados_garantia c
