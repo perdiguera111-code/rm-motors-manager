@@ -63,7 +63,7 @@ Deno.serve(async (request) => {
   }
 
   if (!mpToken || !appUrl) return json({ error: "El cobro todavía no está configurado en el servidor." }, 503);
-  if (!user.email) return json({ error: "La cuenta necesita un email verificado para iniciar la suscripción." }, 400);
+  if (!user.email || !user.email_confirmed_at) return json({ error: "La cuenta necesita un email confirmado para iniciar la suscripción." }, 400);
 
   const { data: config, error: configError } = await admin
     .from("configuracion_comercial").select("*").eq("id", true).single();
@@ -86,6 +86,11 @@ Deno.serve(async (request) => {
   if (existing?.modalidad === "mensual" && existing.estado === "activa" && existing.periodo_hasta && new Date(existing.periodo_hasta) > new Date()) {
     return json({ error: "Ya existe una suscripción mensual vigente. No generamos otro cobro para evitar duplicados." }, 409);
   }
+  const recentPendingSince = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data: pendingPayment } = await admin.from("pagos_plataforma").select("id")
+    .eq("taller_id", tallerId).eq("modalidad", modalidad).eq("estado", "pendiente")
+    .gte("creado_en", recentPendingSince).limit(1).maybeSingle();
+  if (pendingPayment) return json({ error: "Ya hay un pago pendiente reciente para esta modalidad. Esperá la confirmación o contactá soporte." }, 409);
 
   const { data: payment, error: paymentError } = await admin.from("pagos_plataforma").insert({
     taller_id: tallerId,
