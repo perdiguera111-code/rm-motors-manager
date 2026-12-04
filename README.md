@@ -1,29 +1,38 @@
-# Taller Rodante
+# R&M Motors Manager
 
-"Quiero crear un sistema SaaS multi-taller de gestión para talleres mecánicos en español (Argentina), estilo moderno, limpio y optimizado para usarse tanto en celular como en computadora.
+Sistema de gestión para talleres mecánicos, con órdenes de trabajo, clientes, vehículos, presupuestos, caja, historial público por QR y garantías.
 
-En esta primera etapa construí únicamente:
-1. Un sistema de registro e inicio de sesión donde el dueño de un taller crea su cuenta y configura los datos de su taller (nombre del taller, teléfono, dirección y logo).
-2. La estructura de base de datos en Supabase con aislamiento estricto por taller (taller_id y políticas RLS) para las tablas: talleres, perfiles_usuarios (roles: dueño, mecánico), clientes, vehiculos (con campo patente y qr_token único), ordenes_trabajo, orden_items, stock_productos, movimientos_caja y turnos.
-3. Un panel principal (Dashboard) con menú lateral/inferior colapsable para celular que muestre por ahora las secciones vacías (Inicio, Órdenes de Trabajo, Clientes y Autos, Turnos, Caja, Stock, Configuración del Taller) y los datos del taller logueado arriba."
+## Desarrollo local
 
-This project was built with [Lovable](https://lovable.dev).
+Requisitos: Bun (recomendado) o Node.js reciente.
 
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/5124cb67-7359-44da-9a17-f5dc80ec54b9).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+cp .env.example .env
+bun install
+bun run dev
 ```
+
+La aplicación necesita un proyecto Supabase de desarrollo. Cargá en .env los valores de ese proyecto. No uses claves de producción para pruebas.
+
+## Variables de entorno
+
+- VITE_SUPABASE_URL: URL pública del proyecto Supabase.
+- VITE_SUPABASE_PUBLISHABLE_KEY: clave pública/publishable del proyecto.
+- SUPABASE_URL: URL del proyecto para el servidor.
+- SUPABASE_PUBLISHABLE_KEY: clave pública/publishable para el servidor.
+- SUPABASE_SERVICE_ROLE_KEY: opcional, exclusivamente servidor; nunca usar en el navegador ni subirla a Git.
+
+## Comandos
+
+```bash
+bun run dev
+bun test
+bun run lint
+bun run build
+```
+
+## Estado de la migración
+
+El código fuente y las migraciones existentes se copiaron desde el repositorio anterior. Se excluyeron los archivos .env y la configuración específica de Lovable. Esta rama es de desarrollo; todavía hay que validar el arranque independiente, configurar Supabase de pruebas y completar las funciones nuevas de garantías, evidencia, reclamos y asistencia IA.
+
+**No ejecutar migraciones sobre producción ni cargar datos reales hasta completar la revisión de seguridad y pruebas.**
