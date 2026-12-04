@@ -17,7 +17,7 @@ Nunca usar prefijo `VITE_` para secretos.
 
 ## Funciones
 
-- `billing-checkout`: requiere JWT válido. Obtiene el taller y el rol dueño desde la base, ignora IDs de taller enviados por el cliente y crea el checkout de Mercado Pago.
+- `billing-checkout`: requiere JWT válido. Obtiene el taller y el rol dueño desde la base, ignora IDs de taller enviados por el cliente, consulta estado/historial, crea checkouts y permite cancelar la renovación mensual.
 - `billing-admin`: requiere JWT válido y `app_metadata.platform_admin === true`; muestra la cartera y permite cambiar precios/días de gracia.
 - `billing-webhook`: endpoint público, verifica HMAC-SHA256 con `x-signature` y consulta el recurso directamente en Mercado Pago antes de cambiar estados.
 
