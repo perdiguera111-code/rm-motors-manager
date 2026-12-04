@@ -84,3 +84,5 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 - No desarrollar ni probar integraciones pagas sin confirmar antes proveedor, costos y credenciales de desarrollo.
 
 **No aplicar migraciones a producción ni cargar datos reales hasta completar revisión y pruebas.**
+
+- Base de dominio para identificación vehicular por patente con normalización y mapeo de la respuesta pública de DATACAR; el transporte HTTP real queda pendiente de credenciales y confirmación del endpoint/contrato técnico.
