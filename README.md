@@ -100,3 +100,9 @@ Las reglas de dominio están en `src/lib/suscripciones.ts`, sus pruebas en `src/
 ### Facturación de la plataforma
 
 La administración central está en `/plataforma` (requiere `app_metadata.platform_admin=true`) y cada dueño de taller tiene `/panel/facturacion`. Las Edge Functions seguras están en `supabase/functions/billing-*`; sus secretos y despliegue se explican en [supabase/functions/README.md](supabase/functions/README.md). No se habilitaron cobros ni se desplegaron funciones a producción.
+
+## Biblioteca técnica multimarca
+
+Se incorporó al alcance de producto la biblioteca técnica multimarca: catálogo inicial Toyota Manuals, futura revisión de la carpeta ATF INSTRUCTIVOS, búsqueda por modelo/año/región/código de chasis y motor, documentos autorizados y consulta contextual desde R&M AI con fuente y página. La especificación está en [docs/BIBLIOTECA_TECNICA_MULTIMARCA.md](docs/BIBLIOTECA_TECNICA_MULTIMARCA.md).
+
+**Estado:** especificación y fuentes iniciales registradas; todavía no existe interfaz, indexación persistente ni conexión de R&M AI a la biblioteca. El catálogo Toyota se tratará inicialmente como fuente enlazada y sus manuales no se copiarán ni redistribuirán sin verificar autorización. La carpeta de Drive aún requiere inspección de sus archivos mediante acceso autorizado.
