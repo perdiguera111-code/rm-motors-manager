@@ -35,6 +35,21 @@ export type Database = {
         }
         Relationships: []
       }
+      historial_estados_trabajo: {
+        Row: {
+          id: string; taller_id: string; trabajo_id: string; estado_anterior: string | null;
+          estado_nuevo: string; actor_id: string | null; ocurrido_en: string;
+        }
+        Insert: {
+          id?: string; taller_id: string; trabajo_id: string; estado_anterior?: string | null;
+          estado_nuevo: string; actor_id?: string | null; ocurrido_en?: string;
+        }
+        Update: {
+          id?: string; taller_id?: string; trabajo_id?: string; estado_anterior?: string | null;
+          estado_nuevo?: string; actor_id?: string | null; ocurrido_en?: string;
+        }
+        Relationships: []
+      }
       historial_estados_orden: {
         Row: {
           id: string; taller_id: string; orden_id: string; estado_anterior: string | null;
