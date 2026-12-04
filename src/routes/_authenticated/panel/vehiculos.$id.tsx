@@ -57,6 +57,17 @@ function FichaVehiculo() {
               {wa && <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#25D366] px-4 font-medium text-white"><MessageCircle className="size-5" /><span className="hidden sm:inline">WhatsApp</span></a>}
             </section>
           )}
+          <section className="rounded-xl border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold">Documentación técnica</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Buscar manuales Toyota candidatos para este modelo y año.</p>
+              </div>
+              <Link to="/panel/biblioteca-tecnica" search={{ modelo: v.modelo ?? "", anio: v.anio ? String(v.anio) : "" }} className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">
+                Buscar en biblioteca
+              </Link>
+            </div>
+          </section>
           <section className="rounded-xl border bg-card p-5">
             <h2 className="mb-3 flex items-center gap-2 font-semibold"><ClipboardList className="size-4" /> Historial de órdenes</h2>
             {ordenes.length === 0 ? (
