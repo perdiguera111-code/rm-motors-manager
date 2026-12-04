@@ -43,6 +43,6 @@ describe("reglas de órdenes de trabajo", () => {
   });
 
   it("no permite entregar una orden que no esté completada", () => {
-    expect(() => validarEntregaOrden("reparacion", [])).toThrow(/debe estar completada/);
+    expect(() => validarEntregaOrden("reparacion", [])).toThrow(/lista para retirar/);
   });
 });
