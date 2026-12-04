@@ -64,6 +64,13 @@ describe("producto único y suscripciones", () => {
     expect(evaluarAccesoTaller(suscripcion, new Date("2026-12-10T00:00:00.000Z")).permitido).toBe(false);
   });
 
+  it("no mantiene acceso a una licencia revocada tras reembolso o contracargo confirmado", () => {
+    expect(evaluarAccesoTaller({
+      modalidad: "de_por_vida", estado: "revocada",
+      licenciaDePorVidaOtorgadaEn: "2026-12-01T12:00:00.000Z",
+    }).permitido).toBe(false);
+  });
+
   it("calcula el período de gracia en UTC", () => {
     expect(calcularFinDeGracia(new Date("2026-12-04T12:00:00.000Z"), 5))
       .toBe("2026-12-09T12:00:00.000Z");
