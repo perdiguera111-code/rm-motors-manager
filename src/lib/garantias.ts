@@ -73,3 +73,91 @@ export function obtenerEstadoGarantia(
     mensaje: `Garantía vencida el ${garantia.fechaVencimiento}.`,
   };
 }
+
+export interface CertificadoGarantiaSnapshot {
+  id: string;
+  tallerId: string;
+  trabajoId: string;
+  aplica: boolean;
+  descripcionPublica: string;
+  fechaInicio: string;
+  fechaVencimiento: string | null;
+  dias: number | null;
+  condiciones: string;
+  presetNombre: string | null;
+}
+
+export type OpcionGarantia =
+  | { tipo: "sin_garantia"; condiciones?: string }
+  | { tipo: "preset"; nombre: string; dias: number; condiciones: string }
+  | { tipo: "personalizada"; dias?: number; fechaVencimiento?: string; condiciones: string };
+
+/**
+ * Congela los términos elegidos al emitir el certificado. No conserva una
+ * referencia viva al preset: editarlo después no modifica este snapshot.
+ */
+export function crearSnapshotCertificadoGarantia(input: {
+  id: string;
+  tallerId: string;
+  trabajoId: string;
+  descripcionPublica: string;
+  fechaInicio: string;
+  opcion: OpcionGarantia;
+}): CertificadoGarantiaSnapshot {
+  for (const [nombre, valor] of [
+    ["Identificador", input.id],
+    ["Taller", input.tallerId],
+    ["Trabajo", input.trabajoId],
+    ["Descripción pública", input.descripcionPublica],
+  ] as const) {
+    if (!valor.trim()) throw new Error(`${nombre} es obligatorio`);
+  }
+  parseFecha(input.fechaInicio, "La fecha de inicio");
+
+  if (input.opcion.tipo === "sin_garantia") {
+    return {
+      id: input.id,
+      tallerId: input.tallerId,
+      trabajoId: input.trabajoId,
+      aplica: false,
+      descripcionPublica: input.descripcionPublica.trim(),
+      fechaInicio: input.fechaInicio,
+      fechaVencimiento: null,
+      dias: null,
+      condiciones: input.opcion.condiciones?.trim() || "Sin garantía pactada para esta reparación.",
+      presetNombre: null,
+    };
+  }
+
+  const nombre = input.opcion.tipo === "preset" ? input.opcion.nombre.trim() : null;
+  if (input.opcion.tipo === "preset" && !nombre) throw new Error("El nombre del preset es obligatorio");
+  const condiciones = input.opcion.condiciones.trim();
+  if (!condiciones) throw new Error("Las condiciones de garantía son obligatorias");
+
+  let dias: number;
+  let fechaVencimiento: string;
+  if (input.opcion.fechaVencimiento) {
+    const vencimiento = parseFecha(input.opcion.fechaVencimiento, "La fecha de vencimiento");
+    const inicio = parseFecha(input.fechaInicio, "La fecha de inicio");
+    if (vencimiento < inicio) throw new Error("La fecha de vencimiento no puede ser anterior al inicio");
+    dias = Math.round((vencimiento.getTime() - inicio.getTime()) / 86_400_000);
+    fechaVencimiento = input.opcion.fechaVencimiento;
+  } else {
+    if (input.opcion.dias === undefined) throw new Error("Indicá los días o la fecha de vencimiento");
+    dias = input.opcion.dias;
+    fechaVencimiento = calcularFechaVencimientoGarantia(input.fechaInicio, dias);
+  }
+
+  return {
+    id: input.id,
+    tallerId: input.tallerId,
+    trabajoId: input.trabajoId,
+    aplica: true,
+    descripcionPublica: input.descripcionPublica.trim(),
+    fechaInicio: input.fechaInicio,
+    fechaVencimiento,
+    dias,
+    condiciones,
+    presetNombre: nombre,
+  };
+}
