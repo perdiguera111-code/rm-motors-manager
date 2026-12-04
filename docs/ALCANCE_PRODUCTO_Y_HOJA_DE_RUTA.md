@@ -244,3 +244,18 @@ Ambas modalidades incluyen el mismo producto, funciones y actualizaciones. La ca
 La administración y los pagos pertenecen a la plataforma central, no a cada taller. Mercado Pago es el proveedor previsto para Argentina; la integración deberá ser server-side, con webhooks verificados, idempotencia y sin exponer credenciales. Ver [docs/FACTURACION_SAAS.md](FACTURACION_SAAS.md).
 
 **Estado:** reglas de dominio, pruebas y migración inicial incorporadas. Panel central, interfaz de compra, sandbox de Mercado Pago, webhooks y pruebas integrales siguen pendientes. No hay cobros activos ni migraciones aplicadas a producción.
+
+
+## P2 — Centro de ideas y recomendaciones de talleres
+
+**Estado: requisito aprobado y especificado; implementación de interfaz, migración, RLS y notificaciones pendiente.** Ver [docs/CENTRO_IDEAS_Y_RECOMENDACIONES.md](CENTRO_IDEAS_Y_RECOMENDACIONES.md).
+
+- Cada taller podrá enviar propuestas de nuevas funciones, mejoras, errores y experiencia de uso, con imágenes opcionales.
+- Cada taller verá únicamente sus propias propuestas, respuestas y estados.
+- La administración central tendrá una bandeja privada global para clasificar, filtrar, responder, priorizar y cambiar estados.
+- Estados: recibida, en evaluación, planificada, en desarrollo, implementada y no planificada.
+- Notas internas no visibles al taller; respuestas públicas y notificaciones cuando haya novedades.
+- Auditoría completa y archivos privados aislados por taller.
+- La administración decide qué se desarrolla; ninguna sugerencia genera cambios de código automáticamente.
+
+**Aceptación:** pruebas con dos talleres y una cuenta sin privilegios demuestran que no existe lectura cruzada ni acceso a la consola central; los adjuntos permanecen privados.
