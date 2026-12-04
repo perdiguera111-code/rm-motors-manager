@@ -99,7 +99,7 @@ Deno.serve(async (request) => {
         .select("taller_id").eq("id_suscripcion_proveedor", preapprovalId).maybeSingle();
       if (!subscription) return response(200);
       const paymentId = invoice.payment?.id ? String(invoice.payment.id) : String(invoice.id);
-      const paymentStatus = invoice.payment?.status === "approved" || invoice.status === "processed" ? "aprobado"
+      const paymentStatus = invoice.payment?.status === "approved" ? "aprobado"
         : invoice.payment?.status === "rejected" || invoice.status === "recycling" ? "rechazado" : "pendiente";
       const cents = Math.round(Number(invoice.transaction_amount ?? 0) * 100);
       if (cents > 0) {
