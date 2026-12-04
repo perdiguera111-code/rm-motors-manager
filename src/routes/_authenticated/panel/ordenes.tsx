@@ -163,8 +163,12 @@ function OrdenesPage() {
     mutationFn: async ({ orden, estado }: { orden: Orden; estado: EstadoOrden }) => {
       const actual = ESTADOS.includes(orden.estado as EstadoOrden) ? orden.estado as EstadoOrden : orden.estado === "pendiente" ? "recibido" : null;
       if (!actual || !puedeCambiarEstadoOrden(actual, estado)) throw new Error("Cambio de estado no permitido");
+      const lineas = reparacionesPorOrden.get(orden.id) ?? [];
+      if (estado === "listo_para_retirar") {
+        const pendientes = lineas.filter((linea) => !["listo_para_retirar", "entregado", "no_realizado"].includes(linea.estado));
+        if (pendientes.length > 0) throw new Error("No se puede marcar lista: quedan reparaciones sin probar o finalizar");
+      }
       if (estado === "entregado") {
-        const lineas = reparacionesPorOrden.get(orden.id) ?? [];
         const pendientes = lineas.filter((linea) => linea.estado !== "entregado" && linea.estado !== "no_realizado");
         if (pendientes.length > 0) throw new Error("No se puede entregar: quedan reparaciones sin finalizar");
       }
