@@ -59,6 +59,12 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Fotos originales privadas y copias rasterizadas sin EXIF/GPS para el cliente.
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
+- Núcleo de inventario: cálculo cronológico de entradas, salidas y ajustes, bloqueo de stock negativo y alertas de reposición.
+- Núcleo de caja: arqueo de efectivo, separación de transferencias/tarjetas y detección de diferencias al cierre.
+- Núcleo de agenda: detección de superposición por mecánico y vehículo, respetando taller y estados cancelados/finalizados.
+- Pruebas unitarias nuevas para inventario, caja y agenda.
+
+**Alcance de los tres últimos puntos:** por ahora son reglas de dominio puras y pruebas unitarias; todavía no equivalen a pantallas conectadas, persistencia Supabase, políticas RLS ni sincronización entre dispositivos. La disponibilidad de turnos también debe verificarse en servidor/base de datos para evitar reservas simultáneas.
 
 ## Hoja de ruta completa
 
@@ -71,6 +77,7 @@ El plan de validación en PC está en [docs/PLAN_PRUEBAS_PC.md](docs/PLAN_PRUEBA
 ## Pendiente antes de una prueba completa
 
 - Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
+- Conectar los núcleos de inventario, caja y agenda a sus pantallas y tablas protegidas por RLS.
 - Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
 - Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
 - No desarrollar ni probar integraciones pagas sin confirmar antes proveedor, costos y credenciales de desarrollo.
