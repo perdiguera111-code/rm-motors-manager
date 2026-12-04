@@ -159,7 +159,7 @@ R&M Motors Manager debe funcionar primero en R&M Motors y poder convertirse en u
 - Invitación de empleados, activación/desactivación y permisos por rol.
 - Aislamiento estricto de datos entre talleres en consultas, archivos, funciones y reportes.
 - Registro de accesos y cambios de permisos.
-- Preparar planes/límites por taller (usuarios, almacenamiento, órdenes) sin bloquear datos ni borrar información automáticamente.
+- Mantener un único producto y un único plan para todos los talleres; no crear niveles ni bloquear módulos por precio. La modalidad mensual o de por vida sólo define cómo se paga, nunca qué funciones se habilitan.
 - Panel de soporte con acceso excepcional controlado, justificado, temporal y auditado.
 
 **Aceptación:** pruebas de seguridad con dos talleres confirman que no hay lectura ni escritura cruzada, incluso manipulando IDs.
@@ -229,3 +229,18 @@ Este documento registra el alcance solicitado, no certifica que todo esté imple
 - La identificación no equivale a un informe de titularidad, deuda, multas, VTV ni historial mecánico. Esos datos sólo se incorporarán con productos/fuentes autorizados y campos expresamente disponibles.
 
 **Criterio de aceptación:** al escribir una patente válida y pulsar identificar, el servidor devuelve una ficha normalizada; la interfaz permite revisar y guardar, y si DATACAR no responde el alta manual sigue disponible. Pruebas cubren patentes, respuesta incompleta, error del proveedor y campos opcionales.
+
+
+## Facturación y comercialización SaaS — decisión cerrada
+
+R&M Motors Manager se venderá como un producto único, con todas las funciones incluidas para todos los talleres. No habrá planes Básico/Pro/Premium ni límites funcionales diferenciados por precio.
+
+Modalidades:
+- **Mensual:** suscripción recurrente.
+- **De por vida:** pago único mayor que el valor de un mes, con licencia permanente.
+
+Ambas modalidades incluyen el mismo producto, funciones y actualizaciones. La cancelación mensual detiene renovaciones, pero conserva acceso hasta el fin del período pagado. Los impagos tienen un período de gracia configurable. La licencia permanente se concede sólo tras confirmar el pago. Los precios se configuran centralmente en ARS y no se codifican como constantes.
+
+La administración y los pagos pertenecen a la plataforma central, no a cada taller. Mercado Pago es el proveedor previsto para Argentina; la integración deberá ser server-side, con webhooks verificados, idempotencia y sin exponer credenciales. Ver [docs/FACTURACION_SAAS.md](FACTURACION_SAAS.md).
+
+**Estado:** reglas de dominio, pruebas y migración inicial incorporadas. Panel central, interfaz de compra, sandbox de Mercado Pago, webhooks y pruebas integrales siguen pendientes. No hay cobros activos ni migraciones aplicadas a producción.
