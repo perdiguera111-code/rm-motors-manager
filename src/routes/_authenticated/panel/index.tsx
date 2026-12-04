@@ -15,7 +15,7 @@ function Inicio() {
       <p className="text-sm text-muted-foreground">¡Hola!</p>
       <h1 className="font-display text-2xl font-bold sm:text-3xl">Bienvenido a {taller?.nombre}</h1>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {SECCIONES.slice(1).map((s) => (
+        {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno").slice(1).map((s) => (
           <Link key={s.to} to={s.to} className="group rounded-2xl border bg-card p-4 transition hover:border-primary hover:shadow-md sm:p-5">
             <div className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground">
               <s.icon className="size-5" />
