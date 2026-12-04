@@ -259,3 +259,19 @@ La administración y los pagos pertenecen a la plataforma central, no a cada tal
 - La administración decide qué se desarrolla; ninguna sugerencia genera cambios de código automáticamente.
 
 **Aceptación:** pruebas con dos talleres y una cuenta sin privilegios demuestran que no existe lectura cruzada ni acceso a la consola central; los adjuntos permanecen privados.
+
+
+## P2 — Biblioteca técnica multimarca y consulta contextual
+
+**Estado: alcance aprobado y documentado; interfaz, modelo de datos, permisos, indexación y conexión con R&M AI pendientes.** Ver [docs/BIBLIOTECA_TECNICA_MULTIMARCA.md](BIBLIOTECA_TECNICA_MULTIMARCA.md).
+
+- Incorporar como primera fuente el catálogo Toyota Manuals aportado por el usuario: https://toyotamanuals.gitlab.io/toyotamanuals/.
+- Incorporar como segunda fuente la carpeta Google Drive ATF INSTRUCTIVOS aportada por el usuario: https://drive.google.com/drive/folders/1ST9VE89VSvEnKPxJsU3Au4lLOVhkKWGE. Su contenido todavía debe inspeccionarse con acceso autorizado.
+- Biblioteca independiente de marca, con búsqueda por marca, modelo, año, región, idioma, código de chasis/modelo y código de motor.
+- Diferenciar enlaces externos de documentos propios o autorizados para almacenamiento y procesamiento.
+- Conectar la búsqueda con la ficha del vehículo y la identificación por patente, siempre con confirmación/corrección humana de los datos.
+- R&M AI consulta documentos aplicables y muestra fuente, edición y sección/página; no inventa especificaciones ni extrapola valores entre motores o mercados.
+- Mantener aislamiento multi-taller, archivos privados, permisos server-side y auditoría.
+- Incorporar nuevas marcas usando el mismo modelo de datos, sin desarrollar un sistema separado para cada fabricante.
+
+**Aceptación:** se localiza documentación por código de motor/modelo; los resultados indican su aplicabilidad; la IA cita la fuente y reconoce la falta de información; no se redistribuye documentación protegida sin autorización.
