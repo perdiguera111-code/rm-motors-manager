@@ -1,4 +1,4 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard } from "lucide-react";
 
 export const SECCIONES = [
   { to: "/panel", label: "Inicio", icon: Home },
@@ -9,4 +9,5 @@ export const SECCIONES = [
   { to: "/panel/caja", label: "Caja", icon: Wallet },
   { to: "/panel/stock", label: "Stock", icon: Package },
   { to: "/panel/configuracion", label: "Configuración del Taller", corto: "Ajustes", icon: Settings },
+  { to: "/panel/facturacion", label: "Mi plan y pagos", corto: "Mi plan", icon: CreditCard },
 ] as const;
