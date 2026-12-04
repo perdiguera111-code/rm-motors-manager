@@ -54,15 +54,17 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Historial automático de cambios de estado de órdenes y reparaciones.
 - Presets de garantía por taller y snapshots inmutables por reparación.
 - Evidencia fotográfica privada por defecto, con publicación sólo cuando el taller la selecciona.
+- Panel privado para configurar presets, emitir certificados por reparación, subir evidencias y revisar reclamos.
 - Solicitud pública de revisión de garantía por QR, con límite de frecuencia y decisión humana.
+- Fotos originales privadas y copias rasterizadas sin EXIF/GPS para el cliente.
+- Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 
 ## Pendiente antes de una prueba completa
 
 - Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
-- Completar la interfaz privada de emisión de certificados y carga/selección de fotografías.
-- Completar la bandeja interna para revisar reclamos.
-- Integrar el asistente IA con un proveedor server-side y credenciales configuradas.
-- Verificar el flujo completo con una cuenta y datos ficticios.
+- Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
+- Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
+- Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
 
 **No aplicar migraciones a producción ni cargar datos reales hasta completar revisión y pruebas.**
