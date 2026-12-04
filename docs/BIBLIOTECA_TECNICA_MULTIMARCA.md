@@ -96,3 +96,16 @@ El esquema debe ser independiente de la marca desde el inicio. Toyota es la prim
 - Pruebas con dos talleres confirman aislamiento de archivos privados.
 - No se importa ni redistribuye material protegido sin autorización documentada.
 - Si una fuente deja de estar disponible, el registro se marca como enlace no disponible sin inventar una copia.
+
+
+## Primera implementación — catálogo Toyota
+
+**Estado: primera pantalla funcional y búsqueda local implementadas en el repositorio.** La ruta es `/panel/biblioteca-tecnica` y aparece en el menú del taller.
+
+- Índice inicial de referencias Toyota con modelos Hilux, Fortuner/Hilux SR5 y Corolla.
+- Búsqueda por nombre de modelo, código de chasis/modelo, motor y referencia de manual.
+- Filtros por idioma y región.
+- Enlaces a los archivos de origen cuando se verificó el enlace directo, más acceso al catálogo original.
+- Pruebas unitarias de búsqueda, filtros y ausencia de coincidencias falsas.
+
+**Límite de esta entrega:** el índice inicial contiene cinco fichas seleccionadas del catálogo; no es todavía una importación completa de las aproximadamente 325 referencias que presenta el índice externo. No se copian manuales al sistema. La integración con patente, la consulta documental de R&M AI, la carga privada de archivos y la indexación completa quedan para etapas posteriores. La búsqueda por patente no se simula.
