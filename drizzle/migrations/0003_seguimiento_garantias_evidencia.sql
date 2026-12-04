@@ -214,7 +214,7 @@ CREATE TABLE public.evidencias_reparacion (
   visible_cliente boolean NOT NULL DEFAULT false,
   subido_por uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   subido_en timestamptz NOT NULL DEFAULT now(),
-  CHECK (visible_cliente = false OR public_storage_path IS NOT NULL)
+  CHECK (visible_cliente = false OR (public_storage_path IS NOT NULL AND certificado_id IS NOT NULL))
 );
 CREATE INDEX evidencias_reparacion_trabajo_idx ON public.evidencias_reparacion(taller_id, trabajo_id, subido_en);
 ALTER TABLE public.evidencias_reparacion ENABLE ROW LEVEL SECURITY;
@@ -233,6 +233,12 @@ BEGIN
   IF NEW.certificado_id IS NOT NULL THEN
     SELECT taller_id INTO _cert_taller FROM public.certificados_garantia WHERE id = NEW.certificado_id AND trabajo_id = NEW.trabajo_id;
     IF _cert_taller IS NULL OR _cert_taller <> NEW.taller_id THEN RAISE EXCEPTION 'El certificado no corresponde a esta reparación'; END IF;
+  END IF;
+  IF split_part(NEW.storage_path, '/', 1) <> NEW.taller_id::text THEN
+    RAISE EXCEPTION 'La ruta de la evidencia no pertenece al taller';
+  END IF;
+  IF NEW.public_storage_path IS NOT NULL AND split_part(NEW.public_storage_path, '/', 1) <> NEW.taller_id::text THEN
+    RAISE EXCEPTION 'La copia para el cliente no pertenece al taller';
   END IF;
   IF auth.uid() IS NOT NULL AND NEW.taller_id <> public.mi_taller_id() THEN RAISE EXCEPTION 'No autorizado'; END IF;
   IF TG_OP = 'INSERT' THEN NEW.subido_por := auth.uid(); RETURN NEW; END IF;
@@ -297,7 +303,7 @@ BEGIN
     IF NEW.taller_id <> OLD.taller_id OR NEW.certificado_id <> OLD.certificado_id OR NEW.descripcion_cliente <> OLD.descripcion_cliente THEN
       RAISE EXCEPTION 'El reclamo original es inmutable';
     END IF;
-    IF OLD.estado IN ('aceptado','rechazado') AND NEW.estado IS DISTINCT FROM OLD.estado THEN
+    IF OLD.estado IN ('aceptado','rechazado') THEN
       RAISE EXCEPTION 'Una decisión final no puede reabrirse ni sobrescribirse';
     END IF;
     IF NEW.estado IS DISTINCT FROM OLD.estado AND NEW.estado NOT IN ('evaluando','aceptado','rechazado') THEN
