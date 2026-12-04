@@ -212,3 +212,20 @@ R&M Motors Manager debe funcionar primero en R&M Motors y poder convertirse en u
 ## Estado de desarrollo
 
 Este documento registra el alcance solicitado, no certifica que todo esté implementado. Cada módulo debe cambiar a “implementado” sólo cuando tenga código integrado, migración si corresponde, pruebas que pasen y validación funcional en navegador/móvil.
+
+
+### Integración DATACAR — identificación automática por patente
+
+**Estado: base de dominio incorporada; conexión HTTP real pendiente de credenciales y confirmación del contrato técnico del proveedor.**
+
+- En alta/edición de vehículo, el usuario ingresa la patente y solicita identificar. R&M normaliza la patente, consulta DATACAR desde servidor y presenta una ficha preliminar editable antes de guardar.
+- Mapear los campos disponibles: marca, modelo, año, tipo, origen/fabricante y, sólo si el proveedor los devuelve, versión, motor y combustible. Los campos ausentes quedan vacíos; nunca se inventan.
+- La respuesta debe mostrar proveedor y fecha de consulta. El usuario confirma/corrige antes de persistir; conservar patente ingresada y datos corregidos.
+- Si no hay resultado, se agotan créditos o el proveedor falla, permitir continuar con carga manual y mostrar un error comprensible.
+- Guardar la última consulta por taller/patente y aplicar una ventana de caché configurable para evitar consumir créditos al abrir repetidamente la ficha. No compartir caché ni historial entre talleres.
+- API key y endpoint sólo en secretos del servidor; nunca en variables frontend, bundle del navegador, logs ni respuestas públicas del QR.
+- No usar scraping del sitio web. La integración debe usar el servicio API contratado y respetar sus límites/condiciones.
+- Antes de activar HTTP: obtener API key de prueba, endpoint/método/parámetros definitivos, esquema de errores y política de consumo de DATACAR. La documentación pública muestra REST/HTTPS, API Key o Bearer Token y un JSON con success, data.id.brand, model, year, type y balance; no publica en la página consultada el endpoint ni el formato exacto de la solicitud.
+- La identificación no equivale a un informe de titularidad, deuda, multas, VTV ni historial mecánico. Esos datos sólo se incorporarán con productos/fuentes autorizados y campos expresamente disponibles.
+
+**Criterio de aceptación:** al escribir una patente válida y pulsar identificar, el servidor devuelve una ficha normalizada; la interfaz permite revisar y guardar, y si DATACAR no responde el alta manual sigue disponible. Pruebas cubren patentes, respuesta incompleta, error del proveedor y campos opcionales.
