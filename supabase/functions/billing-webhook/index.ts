@@ -115,14 +115,18 @@ Deno.serve(async (request) => {
           headers: { Authorization: "Bearer " + mpToken },
         });
         const mpSub = mpSubResponse.ok ? await mpSubResponse.json() : null;
-        const nextPayment = mpSub?.next_payment_date ?? invoice.debit_date ?? null;
+        const periodStart = new Date(invoice.date_created ?? new Date().toISOString());
+        const fallbackEnd = new Date(periodStart);
+        fallbackEnd.setUTCMonth(fallbackEnd.getUTCMonth() + 1);
+        const nextPayment = mpSub?.next_payment_date ?? fallbackEnd.toISOString();
         await admin.from("suscripciones_taller").update({
           estado: "activa", periodo_desde: invoice.date_created ?? new Date().toISOString(),
           periodo_hasta: nextPayment, gracia_hasta: null,
         }).eq("taller_id", subscription.taller_id);
       } else {
         const { data: config } = await admin.from("configuracion_comercial").select("dias_gracia").eq("id", true).single();
-        const grace = new Date(); grace.setUTCDate(grace.getUTCDate() + Number(config?.dias_gracia ?? 0));
+        const grace = new Date(invoice.last_modified ?? new Date().toISOString());
+        grace.setUTCDate(grace.getUTCDate() + Number(config?.dias_gracia ?? 0));
         await admin.from("suscripciones_taller").update({ estado: "pago_pendiente", gracia_hasta: grace.toISOString() })
           .eq("taller_id", subscription.taller_id);
       }
