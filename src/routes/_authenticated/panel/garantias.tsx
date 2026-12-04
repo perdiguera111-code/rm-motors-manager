@@ -346,7 +346,7 @@ function GarantiasPage() {
     </section>
 
     <section className="space-y-3 rounded-xl border bg-card p-4">
-      <div><h2 className="flex items-center gap-2 font-semibold"><Clock3 className="size-5" /> Solicitudes de revisión de garantía</h2><p className="text-xs text-muted-foreground">Cada solicitud requiere evaluación humana. La IA no acepta ni rechaza garantías.</p></div>
+      <div><h2 className="flex items-center gap-2 font-semibold"><Clock3 className="size-5" /> Solicitudes de revisión de garantía</h2><p className="text-xs text-muted-foreground">Cada solicitud la evaluás vos como responsable del taller. Vos decidís si se acepta o se rechaza y registrás el fundamento; R&M AI no participa de esta evaluación.</p></div>
       {(reclamosQuery.data ?? []).map((reclamo) => {
         const certificado = certificados.find((c) => c.id === reclamo.certificado_id);
         return <article key={reclamo.id} className="space-y-2 rounded-lg border p-3">
