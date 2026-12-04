@@ -40,9 +40,6 @@ Deno.serve(async (request) => {
   try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
   const action = body.action ?? "checkout";
   const modalidad = body.modalidad;
-  if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
-    return json({ error: "Modalidad de pago inválida." }, 400);
-  }
 
   const [{ data: perfil, error: perfilError }, { data: rol, error: rolError }] = await Promise.all([
     admin.from("perfiles_usuarios").select("taller_id").eq("user_id", user.id).maybeSingle(),
@@ -61,6 +58,9 @@ Deno.serve(async (request) => {
     return json({ subscription: subscription ?? null, payments: payments ?? [] });
   }
   if (action !== "checkout") return json({ error: "Acción desconocida." }, 400);
+  if (modalidad !== "mensual" && modalidad !== "de_por_vida") {
+    return json({ error: "Modalidad de pago inválida." }, 400);
+  }
 
   const { data: config, error: configError } = await admin
     .from("configuracion_comercial").select("*").eq("id", true).single();
@@ -77,8 +77,11 @@ Deno.serve(async (request) => {
   if (existing?.modalidad === "de_por_vida" && existing.estado === "activa" && existing.licencia_de_por_vida_otorgada_en) {
     return json({ error: "Este taller ya tiene una licencia de por vida activa." }, 409);
   }
-  if (existing?.modalidad === "mensual" && existing.estado === "activa" && existing.periodo_hasta && new Date(existing.periodo_hasta) > new Date() && modalidad === "mensual") {
-    return json({ error: "Ya existe una suscripción mensual activa para este taller." }, 409);
+  if (existing?.estado === "pendiente" && (existing.id_suscripcion_proveedor || existing.modalidad === "de_por_vida")) {
+    return json({ error: "Ya hay una compra pendiente para este taller. Revisá el checkout o contactá soporte." }, 409);
+  }
+  if (existing?.modalidad === "mensual" && existing.estado === "activa" && existing.periodo_hasta && new Date(existing.periodo_hasta) > new Date()) {
+    return json({ error: "Ya existe una suscripción mensual vigente. No generamos otro cobro para evitar duplicados." }, 409);
   }
 
   const { data: payment, error: paymentError } = await admin.from("pagos_plataforma").insert({
