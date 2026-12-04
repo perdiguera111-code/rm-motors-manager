@@ -54,6 +54,8 @@ function GarantiasPage() {
   const [opcion, setOpcion] = useState("preset");
   const [presetId, setPresetId] = useState("");
   const [diasPersonalizados, setDiasPersonalizados] = useState("90");
+  const [modoPersonalizado, setModoPersonalizado] = useState("dias");
+  const [fechaVencimientoPersonalizada, setFechaVencimientoPersonalizada] = useState("");
   const [fechaInicio, setFechaInicio] = useState(fechaLocal());
   const [condiciones, setCondiciones] = useState(CONDICIONES_BASE);
   const [trabajoEvidencia, setTrabajoEvidencia] = useState("");
@@ -158,11 +160,14 @@ function GarantiasPage() {
       let seleccion:
         | { tipo: "sin_garantia" }
         | { tipo: "preset"; nombre: string; dias: number; condiciones: string }
-        | { tipo: "personalizada"; dias: number; condiciones: string };
+        | { tipo: "personalizada"; dias?: number; fechaVencimiento?: string; condiciones: string };
       if (opcion === "sin_garantia") seleccion = { tipo: "sin_garantia" };
       else if (opcion === "preset") {
         if (!presetSeleccionado || !presetSeleccionado.activo) throw new Error("Elegí un preset habilitado");
         seleccion = { tipo: "preset", nombre: presetSeleccionado.nombre, dias: presetSeleccionado.dias, condiciones: presetSeleccionado.condiciones };
+      } else if (modoPersonalizado === "fecha") {
+        if (!fechaVencimientoPersonalizada) throw new Error("Elegí una fecha de vencimiento");
+        seleccion = { tipo: "personalizada", fechaVencimiento: fechaVencimientoPersonalizada, condiciones };
       } else {
         seleccion = { tipo: "personalizada", dias: Number(diasPersonalizados), condiciones };
       }
@@ -268,7 +273,12 @@ function GarantiasPage() {
           <div className="space-y-1"><Label htmlFor="cert-inicio">Inicio de cobertura / emisión</Label><Input id="cert-inicio" type="date" value={fechaInicio} onChange={(event) => setFechaInicio(event.target.value)} required /></div>
         </div>
         {opcion === "preset" && <div className="space-y-1"><Label htmlFor="cert-preset">Plazo habilitado</Label><select id="cert-preset" className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={presetId} onChange={(event) => { setPresetId(event.target.value); const selected = presets.find((p) => p.id === event.target.value); if (selected) setCondiciones(selected.condiciones); }} required><option value="">Seleccionar plazo…</option>{presets.filter((p) => p.activo).map((p) => <option key={p.id} value={p.id}>{p.nombre} ({p.dias} días)</option>)}</select></div>}
-        {opcion === "personalizada" && <div className="space-y-1"><Label htmlFor="cert-dias">Duración personalizada (días)</Label><Input id="cert-dias" type="number" min={0} max={3650} value={diasPersonalizados} onChange={(event) => setDiasPersonalizados(event.target.value)} required /></div>}
+        {opcion === "personalizada" && <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1"><Label htmlFor="cert-modo-personalizado">Definir vencimiento por</Label><select id="cert-modo-personalizado" className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={modoPersonalizado} onChange={(event) => setModoPersonalizado(event.target.value)}><option value="dias">Cantidad de días</option><option value="fecha">Fecha exacta</option></select></div>
+          {modoPersonalizado === "dias"
+            ? <div className="space-y-1"><Label htmlFor="cert-dias">Duración personalizada (días)</Label><Input id="cert-dias" type="number" min={0} max={3650} value={diasPersonalizados} onChange={(event) => setDiasPersonalizados(event.target.value)} required /></div>
+            : <div className="space-y-1"><Label htmlFor="cert-fecha-vencimiento">Fecha exacta de vencimiento</Label><Input id="cert-fecha-vencimiento" type="date" min={fechaInicio} value={fechaVencimientoPersonalizada} onChange={(event) => setFechaVencimientoPersonalizada(event.target.value)} required /></div>}
+        </div>}
         {opcion !== "sin_garantia" && <div className="space-y-1"><Label htmlFor="cert-condiciones">Condiciones que quedarán congeladas en el certificado</Label><Textarea id="cert-condiciones" rows={4} value={condiciones} onChange={(event) => setCondiciones(event.target.value)} required /></div>}
         <Button type="submit" disabled={emitirCertificado.isPending || !trabajoId}><FileCheck2 className="size-4" /> {emitirCertificado.isPending ? "Emitiendo…" : "Emitir certificado"}</Button>
       </form>
