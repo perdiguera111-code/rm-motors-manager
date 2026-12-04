@@ -100,12 +100,14 @@ El esquema debe ser independiente de la marca desde el inicio. Toyota es la prim
 
 ## Primera implementación — catálogo Toyota
 
-**Estado: primera pantalla funcional y búsqueda local implementadas en el repositorio.** La ruta es `/panel/biblioteca-tecnica` y aparece en el menú del taller.
+**Estado: implementado en `main`; 13 fichas curadas y enlazadas al catálogo externo.** La ruta es `/panel/biblioteca-tecnica` y aparece en el menú del taller.
 
-- Índice inicial de referencias Toyota con modelos Hilux, Fortuner/Hilux SR5 y Corolla.
-- Búsqueda por nombre de modelo, código de chasis/modelo, motor y referencia de manual.
+- Referencias de Hilux, Fortuner/Hilux SR5, Corolla y Hiace.
+- Incluye fichas que el catálogo identifica para Sudamérica y una referencia que menciona expresamente Argentina.
+- Búsqueda libre por modelo, código de chasis/modelo, motor y referencia.
 - Filtros por idioma y región.
-- Enlaces a los archivos de origen cuando se verificó el enlace directo, más acceso al catálogo original.
-- Pruebas unitarias de búsqueda, filtros y ausencia de coincidencias falsas.
+- Buscador de candidatos por modelo, año, código de chasis y motor; prioriza coincidencias por código de motor/chasis y explica los motivos.
+- Las coincidencias se presentan como candidatas, nunca como compatibilidad confirmada automática.
+- Enlaces a archivos de origen verificados y al catálogo Toyota.
 
-**Límite de esta entrega:** el índice inicial contiene cinco fichas seleccionadas del catálogo; no es todavía una importación completa de las aproximadamente 325 referencias que presenta el índice externo. No se copian manuales al sistema. La integración con patente, la consulta documental de R&M AI, la carga privada de archivos y la indexación completa quedan para etapas posteriores. La búsqueda por patente no se simula.
+**Límites:** el catálogo externo completo contiene aproximadamente 325 referencias; esta entrega no lo importa por completo. No se copian ni alojan manuales. La búsqueda no está todavía conectada automáticamente a la ficha del vehículo ni a DATACAR; R&M AI no recupera aún contenido de manuales. Persistencia, documentos privados y carga autorizada de Drive quedan pendientes.
