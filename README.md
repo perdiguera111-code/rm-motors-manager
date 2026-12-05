@@ -60,6 +60,13 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
 - QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
 
+## Nueva especificación: QR reutilizables
+
+- Diseño de dos pegatinas: una de activación que abre el flujo autenticado y otra de historial con un QR individual preimpreso.
+- Inventario por taller, generación de tandas y PDF imprimible, vinculación autorizada a vehículo/orden, bloqueo, desvinculación y auditoría.
+- Roles y controles en servidor/RLS; el QR nunca concede permisos administrativos y el portal público sólo muestra campos permitidos.
+- Requisitos, modelo de datos y pruebas de aceptación: `docs/QR_REUTILIZABLES_Y_SEGURIDAD.md`.
+
 ## Pendiente antes de una prueba completa
 
 - Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
