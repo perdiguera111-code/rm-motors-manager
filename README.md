@@ -20,7 +20,7 @@ Requisitos:
    supabase status
    ```
    `supabase db reset` crea la base local desde cero y ejecuta los archivos de `supabase/migrations`. No lo ejecutes contra producción.
-3. Copiar `.env.example` a `.env` y completar URL, publishable/anon key y service role key con los valores que muestra `supabase status`.
+3. Copiar `.env.example` a `.env` y completar URL y publishable key. La clave de servicio es opcional y sólo debe configurarse si una función de servidor confiable la necesita; nunca se expone al navegador.
 4. Iniciar la aplicación:
    ```bash
    bun run dev
@@ -40,7 +40,7 @@ Si usás un proyecto Supabase remoto, tiene que ser uno de desarrollo separado. 
 
 ```bash
 bun run dev
-bun test
+bun run test
 bun run lint
 bun run build
 ```
@@ -69,8 +69,7 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 
 ## Pendiente antes de una prueba completa
 
-- Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
-- Aplicar las migraciones en Supabase local/de desarrollo y regenerar `src/integrations/supabase/types.ts` con el esquema real.
+- Verificar que `src/integrations/supabase/types.ts` coincida con el esquema actual de Supabase.
 - Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
 - Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
 
