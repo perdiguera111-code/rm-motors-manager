@@ -17,6 +17,7 @@ import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/
 import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
 import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
 import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
+import { Route as AuthenticatedPanelCodigosQrRouteImport } from './routes/_authenticated/panel/codigos-qr'
 import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
 import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_authenticated/panel/configuracion'
 import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
@@ -63,6 +64,11 @@ const AuthenticatedPanelCajaRoute = AuthenticatedPanelCajaRouteImport.update({
   path: '/caja',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
+const AuthenticatedPanelCodigosQrRoute = AuthenticatedPanelCodigosQrRouteImport.update({
+  id: '/codigos-qr',
+  path: '/codigos-qr',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelClientesRoute =
   AuthenticatedPanelClientesRouteImport.update({
     id: '/clientes',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/historial/$token': typeof HistorialTokenRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/_authenticated/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/_authenticated/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/panel'
     | '/historial/$token'
     | '/panel/caja'
+    | '/panel/codigos-qr'
     | '/panel/clientes'
     | '/panel/configuracion'
     | '/panel/ordenes'
@@ -168,6 +178,7 @@ export interface FileRouteTypes {
     | '/configurar'
     | '/historial/$token'
     | '/panel/caja'
+    | '/panel/codigos-qr'
     | '/panel/clientes'
     | '/panel/configuracion'
     | '/panel/ordenes'
@@ -184,6 +195,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel'
     | '/historial/$token'
     | '/_authenticated/panel/caja'
+    | '/_authenticated/panel/codigos-qr'
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
     | '/_authenticated/panel/ordenes'
@@ -251,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelIndexRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/codigos-qr': {
+      id: '/_authenticated/panel/codigos-qr'
+      path: '/codigos-qr'
+      fullPath: '/panel/codigos-qr'
+      preLoaderRoute: typeof AuthenticatedPanelCodigosQrRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/caja': {
       id: '/_authenticated/panel/caja'
       path: '/caja'
@@ -305,6 +324,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelCajaRoute: typeof AuthenticatedPanelCajaRoute
+  AuthenticatedPanelCodigosQrRoute: typeof AuthenticatedPanelCodigosQrRoute
   AuthenticatedPanelClientesRoute: typeof AuthenticatedPanelClientesRoute
   AuthenticatedPanelConfiguracionRoute: typeof AuthenticatedPanelConfiguracionRoute
   AuthenticatedPanelOrdenesRoute: typeof AuthenticatedPanelOrdenesRoute
@@ -316,6 +336,7 @@ interface AuthenticatedPanelRouteChildren {
 
 const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelCajaRoute: AuthenticatedPanelCajaRoute,
+  AuthenticatedPanelCodigosQrRoute: AuthenticatedPanelCodigosQrRoute,
   AuthenticatedPanelClientesRoute: AuthenticatedPanelClientesRoute,
   AuthenticatedPanelConfiguracionRoute: AuthenticatedPanelConfiguracionRoute,
   AuthenticatedPanelOrdenesRoute: AuthenticatedPanelOrdenesRoute,
