@@ -14,6 +14,15 @@ export type Database = {
   }
   public: {
     Tables: {
+      codigos_qr: {
+        Row: { id: string; taller_id: string; codigo: string; etiqueta: string | null; estado: string; vehiculo_id: string | null; creado_por: string | null; asignado_en: string | null; created_at: string }
+        Insert: { id?: string; taller_id?: string; codigo: string; etiqueta?: string | null; estado?: string; vehiculo_id?: string | null; creado_por?: string | null; asignado_en?: string | null; created_at?: string }
+        Update: { id?: string; taller_id?: string; codigo?: string; etiqueta?: string | null; estado?: string; vehiculo_id?: string | null; creado_por?: string | null; asignado_en?: string | null; created_at?: string }
+        Relationships: [
+          { foreignKeyName: "codigos_qr_taller_id_fkey"; columns: ["taller_id"]; isOneToOne: false; referencedRelation: "talleres"; referencedColumns: ["id"] },
+          { foreignKeyName: "codigos_qr_vehiculo_id_fkey"; columns: ["vehiculo_id"]; isOneToOne: false; referencedRelation: "vehiculos"; referencedColumns: ["id"] },
+        ]
+      }
       garantias_presets: {
         Row: { id: string; taller_id: string; nombre: string; dias: number; condiciones: string; activo: boolean; created_at: string; updated_at: string }
         Insert: { id?: string; taller_id?: string; nombre: string; dias: number; condiciones: string; activo?: boolean; created_at?: string; updated_at?: string }
