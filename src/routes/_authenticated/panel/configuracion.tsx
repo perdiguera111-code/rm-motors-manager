@@ -30,6 +30,7 @@ function ConfiguracionPage() {
   const guardar = useMutation({
     mutationFn: async () => {
       if (!taller) throw new Error("No encontramos el taller.");
+      if (taller.rol !== "dueno") throw new Error("Solo el dueño del taller puede modificar estos datos.");
       if (!nombre.trim()) throw new Error("El nombre del taller es obligatorio.");
       let logoPath: string | null | undefined;
       if (logo) {
