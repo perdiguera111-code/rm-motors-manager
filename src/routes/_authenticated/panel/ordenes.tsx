@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock,
+  Clock3, History, Wrench, Save, CalendarClock, Receipt, Printer, Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +33,7 @@ type Orden = {
   estado_actualizado_en: string; km_ingreso: number | null; total: number;
   vehiculo_id: string | null; cliente_id: string | null;
 };
+type PresupuestoItem = { id: string; orden_id: string; tipo: string; descripcion: string; cantidad: number; precio_unitario: number };
 type Reparacion = {
   id: string; orden_id: string; descripcion: string; descripcion_publica: string;
   notas_internas: string | null; estado: EstadoReparacion; posicion: number;
@@ -80,6 +81,11 @@ function OrdenesPage() {
   const [descripcionTrabajo, setDescripcionTrabajo] = useState("");
   const [descripcionPublica, setDescripcionPublica] = useState("");
   const [notasInternas, setNotasInternas] = useState("");
+  const [ordenParaPresupuesto, setOrdenParaPresupuesto] = useState<Orden | null>(null);
+  const [itemTipo, setItemTipo] = useState("mano_obra");
+  const [itemDescripcion, setItemDescripcion] = useState("");
+  const [itemCantidad, setItemCantidad] = useState("1");
+  const [itemPrecio, setItemPrecio] = useState("");
 
   const ordenesQuery = useQuery({
     queryKey: ["ordenes-trabajo", taller?.id],
@@ -106,6 +112,15 @@ function OrdenesPage() {
       const { data, error } = await supabase.from("trabajos_orden").select("*").eq("taller_id", taller!.id).order("posicion");
       if (error) throw error;
       return (data ?? []) as Reparacion[];
+    },
+  });
+  const itemsQuery = useQuery({
+    queryKey: ["orden-items", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<PresupuestoItem[]> => {
+      const { data, error } = await supabase.from("orden_items").select("id,orden_id,tipo,descripcion,cantidad,precio_unitario").eq("taller_id", taller!.id).order("created_at");
+      if (error) throw error;
+      return (data ?? []) as PresupuestoItem[];
     },
   });
   const historialOrdenesQuery = useQuery({
@@ -141,6 +156,15 @@ function OrdenesPage() {
     () => new Map((perfilesQuery.data ?? []).map((perfil) => [perfil.user_id, perfil.nombre || "Usuario del taller"])),
     [perfilesQuery.data],
   );
+  const itemsPorOrden = useMemo(() => {
+    const agrupados = new Map<string, PresupuestoItem[]>();
+    for (const item of itemsQuery.data ?? []) {
+      const lista = agrupados.get(item.orden_id) ?? [];
+      lista.push(item);
+      agrupados.set(item.orden_id, lista);
+    }
+    return agrupados;
+  }, [itemsQuery.data]);
   const reparacionesPorOrden = useMemo(() => {
     const agrupadas = new Map<string, Reparacion[]>();
     for (const trabajo of reparacionesQuery.data ?? []) {
@@ -236,6 +260,51 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo agregar la reparación"),
   });
 
+  const guardarItemPresupuesto = useMutation({
+    mutationFn: async () => {
+      if (!ordenParaPresupuesto) throw new Error("Seleccioná una orden.");
+      const descripcion = itemDescripcion.trim();
+      const cantidad = Number(itemCantidad);
+      const precio = Number(itemPrecio);
+      if (!descripcion) throw new Error("Ingresá la descripción del concepto.");
+      if (!Number.isFinite(cantidad) || cantidad <= 0 || !Number.isFinite(precio) || precio < 0) throw new Error("Revisá la cantidad y el precio unitario.");
+      const { error } = await supabase.from("orden_items").insert({
+        taller_id: taller!.id, orden_id: ordenParaPresupuesto.id, tipo: itemTipo,
+        descripcion, cantidad, precio_unitario: precio,
+      });
+      if (error) throw error;
+      const { data: items, error: readError } = await supabase.from("orden_items").select("cantidad,precio_unitario").eq("orden_id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
+      if (readError) throw new Error("El concepto se guardó, pero no se pudo recalcular el total. Actualizá la pantalla para revisar el presupuesto.");
+      const total = (items ?? []).reduce((sum, item) => sum + Number(item.cantidad) * Number(item.precio_unitario), 0);
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total }).eq("id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
+      if (totalError) throw new Error("El concepto se guardó, pero no se pudo actualizar el total de la orden.");
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      setOrdenParaPresupuesto(null); setItemDescripcion(""); setItemCantidad("1"); setItemPrecio("");
+      toast.success("Concepto agregado al presupuesto.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar el concepto."),
+  });
+
+  const eliminarItemPresupuesto = useMutation({
+    mutationFn: async ({ item, orden }: { item: PresupuestoItem; orden: Orden }) => {
+      const { error } = await supabase.from("orden_items").delete().eq("id", item.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+      const remaining = (itemsPorOrden.get(orden.id) ?? []).filter((row) => row.id !== item.id);
+      const total = remaining.reduce((sum, row) => sum + Number(row.cantidad) * Number(row.precio_unitario), 0);
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total }).eq("id", orden.id).eq("taller_id", taller!.id);
+      if (totalError) throw new Error("El concepto se eliminó, pero no se pudo actualizar el total.");
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      toast.success("Concepto eliminado del presupuesto.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar el concepto."),
+  });
+
   const cambiarEstadoReparacion = useMutation({
     mutationFn: async ({ reparacion, estado }: { reparacion: Reparacion; estado: EstadoReparacion }) => {
       if (!puedeCambiarEstadoReparacion(reparacion.estado, estado)) throw new Error("Cambio de estado no permitido");
@@ -274,6 +343,12 @@ function OrdenesPage() {
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span></div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
+
+        <section className="space-y-2 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Receipt className="size-4" /> Presupuesto</h3><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setOrdenParaPresupuesto(o)}><Plus className="size-3.5" /> Concepto</Button><Button size="sm" variant="ghost" onClick={() => window.print()}><Printer className="size-3.5" /> Imprimir</Button></div></div>
+          {(itemsPorOrden.get(o.id) ?? []).length === 0 ? <p className="text-xs text-muted-foreground">Todavía no hay conceptos cargados. Agregá mano de obra, repuestos u otros cargos.</p> : <div className="space-y-2">{(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 text-sm"><div className="min-w-0"><p className="truncate">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.tipo} · {Number(item.cantidad)} × {Number(item.precio_unitario).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</p></div><div className="flex shrink-0 items-center gap-2"><strong>{(Number(item.cantidad) * Number(item.precio_unitario)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong><Button size="icon" variant="ghost" className="size-7 text-destructive" aria-label="Eliminar concepto" onClick={() => eliminarItemPresupuesto.mutate({ item, orden: o })} disabled={eliminarItemPresupuesto.isPending}><Trash2 className="size-3.5" /></Button></div></div>)}</div>}
+          <div className="flex justify-between border-t pt-2 text-sm font-bold"><span>Total del presupuesto</span><span>{Number(o.total).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</span></div>
+        </section>
 
         <section className="space-y-2 rounded-lg bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Fecha estimada de entrega</div>
@@ -324,6 +399,18 @@ function OrdenesPage() {
           <div className="space-y-1.5"><Label htmlFor="orden-km">Kilometraje de ingreso</Label><Input id="orden-km" type="number" min={0} inputMode="numeric" value={km} onChange={(event) => setKm(event.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="orden-descripcion">Motivo de ingreso / trabajo solicitado</Label><Textarea id="orden-descripcion" rows={4} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Describí el problema o los trabajos solicitados…" /></div>
           <Button type="submit" className="h-11 w-full" disabled={crear.isPending || !vehiculoId}>{crear.isPending ? "Guardando…" : "Crear orden de trabajo"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={Boolean(ordenParaPresupuesto)} onOpenChange={(open) => { if (!open) setOrdenParaPresupuesto(null); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Agregar concepto al presupuesto · Orden #{ordenParaPresupuesto?.numero}</DialogTitle></DialogHeader>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemPresupuesto.mutate(); }}>
+          <div className="space-y-1.5"><Label htmlFor="presupuesto-tipo">Tipo</Label><select id="presupuesto-tipo" value={itemTipo} onChange={(event) => setItemTipo(event.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="mano_obra">Mano de obra</option><option value="repuesto">Repuesto</option><option value="insumo">Insumo</option><option value="tercerizado">Trabajo tercerizado</option><option value="otro">Otro</option></select></div>
+          <div className="space-y-1.5"><Label htmlFor="presupuesto-descripcion">Descripción *</Label><Input id="presupuesto-descripcion" required maxLength={180} value={itemDescripcion} onChange={(event) => setItemDescripcion(event.target.value)} placeholder="Ej. Reemplazo de correa de distribución" /></div>
+          <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label htmlFor="presupuesto-cantidad">Cantidad</Label><Input id="presupuesto-cantidad" required type="number" min="0.01" step="0.01" value={itemCantidad} onChange={(event) => setItemCantidad(event.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="presupuesto-precio">Precio unitario ($)</Label><Input id="presupuesto-precio" required type="number" min="0" step="0.01" value={itemPrecio} onChange={(event) => setItemPrecio(event.target.value)} /></div></div>
+          <p className="rounded-lg bg-muted p-3 text-sm">Subtotal: <strong>{(Math.max(0, Number(itemCantidad) || 0) * Math.max(0, Number(itemPrecio) || 0)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong></p>
+          <Button type="submit" className="w-full" disabled={guardarItemPresupuesto.isPending}>{guardarItemPresupuesto.isPending ? "Guardando…" : "Agregar al presupuesto"}</Button>
         </form>
       </DialogContent>
     </Dialog>
