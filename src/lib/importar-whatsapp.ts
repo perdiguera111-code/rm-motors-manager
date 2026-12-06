@@ -26,7 +26,7 @@ function limpiarLinea(linea: string): string {
 
 function esEncabezado(linea: string): boolean {
   const s = limpiarLinea(linea).replace(/[:：]+$/, "").trim();
-  if (!s || s.length > 55) return false;
+  if (!s || s.length > 55 || /[0-9$]/.test(s)) return false;
   return encabezados.some(([regex]) => regex.test(s)) ||
     (/^[A-ZÁÉÍÓÚÜÑ\s]{3,}$/.test(s) && !/\d/.test(s));
 }
@@ -60,8 +60,8 @@ function parsearImporte(raw: string): number | null {
 
 function inferirTipo(texto: string, actual: TipoImportadoWhatsApp): TipoImportadoWhatsApp {
   if (/mano\s*(de\s*)?obra|reparaci[oó]n|diagn[oó]stico|service|cambio de|reemplazo de/i.test(texto)) return "mano_obra";
-  if (/kit|correa|bomba|filtro|buj[ií]a|pastilla|disco|rulem[aá]n|embrague|amortiguador|repuesto/i.test(texto)) return "repuesto";
   if (/aceite|refrigerante|l[ií]quido|grasa|sellador|silicona|limpiador/i.test(texto)) return "insumo";
+  if (/kit|correa|bomba|filtro|buj[ií]a|pastilla|disco|rulem[aá]n|embrague|amortiguador|repuesto/i.test(texto)) return "repuesto";
   return actual;
 }
 
