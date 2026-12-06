@@ -7,6 +7,7 @@ import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { GuiaInicial } from "@/components/GuiaInicial";
 
 export const Route = createFileRoute("/_authenticated/panel")({
   head: () => ({ meta: [{ title: "Panel · R&M Motors" }] }),
@@ -88,9 +89,12 @@ function PanelLayout() {
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-              {taller.rol === "mecanico" ? "Mecánico" : "Dueño"}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <GuiaInicial tallerId={taller.id} />
+              <span className="hidden rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground sm:inline-flex">
+                {taller.rol === "mecanico" ? "Mecánico" : "Dueño"}
+              </span>
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
