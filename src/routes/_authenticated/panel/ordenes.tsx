@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock, Receipt, Printer, Trash2,
+  Clock3, History, Wrench, Save, CalendarClock, Receipt, Printer, Trash2, MessageCircle, ClipboardPaste,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { puedeCambiarEstadoOrden, type EstadoOrden } from "@/lib/ordenes-trabajo";
+import { interpretarMensajeWhatsApp } from "@/lib/importar-whatsapp";
 import {
   ETIQUETAS_ESTADO_REPARACION,
   puedeCambiarEstadoReparacion,
@@ -86,6 +87,9 @@ function OrdenesPage() {
   const [itemDescripcion, setItemDescripcion] = useState("");
   const [itemCantidad, setItemCantidad] = useState("1");
   const [itemPrecio, setItemPrecio] = useState("");
+  const [importarWhatsAppAbierto, setImportarWhatsAppAbierto] = useState(false);
+  const [textoWhatsApp, setTextoWhatsApp] = useState("");
+  const conceptosWhatsApp = useMemo(() => interpretarMensajeWhatsApp(textoWhatsApp), [textoWhatsApp]);
 
   const ordenesQuery = useQuery({
     queryKey: ["ordenes-trabajo", taller?.id],
@@ -288,6 +292,36 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar el concepto."),
   });
 
+  const importarConceptosWhatsApp = useMutation({
+    mutationFn: async () => {
+      if (!ordenParaPresupuesto) throw new Error("Seleccioná una orden.");
+      if (conceptosWhatsApp.length === 0) throw new Error("No encontré conceptos con importes. Revisá el texto pegado.");
+      const { error } = await supabase.from("orden_items").insert(conceptosWhatsApp.map((item) => ({
+        taller_id: taller!.id,
+        orden_id: ordenParaPresupuesto.id,
+        tipo: item.tipo,
+        descripcion: item.descripcion,
+        cantidad: item.cantidad,
+        precio_unitario: item.precioUnitario,
+      })));
+      if (error) throw error;
+      const { data: items, error: readError } = await supabase.from("orden_items").select("cantidad,precio_unitario").eq("orden_id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
+      if (readError) throw new Error("Los conceptos se guardaron, pero no se pudo recalcular el total. Actualizá la pantalla.");
+      const total = (items ?? []).reduce((sum, item) => sum + Number(item.cantidad) * Number(item.precio_unitario), 0);
+      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total }).eq("id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
+      if (totalError) throw new Error("Los conceptos se guardaron, pero no se pudo actualizar el total.");
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      setImportarWhatsAppAbierto(false);
+      setOrdenParaPresupuesto(null);
+      setTextoWhatsApp("");
+      toast.success("Conceptos importados al presupuesto.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo importar el mensaje."),
+  });
+
   const eliminarItemPresupuesto = useMutation({
     mutationFn: async ({ item, orden }: { item: PresupuestoItem; orden: Orden }) => {
       const { error } = await supabase.from("orden_items").delete().eq("id", item.id).eq("taller_id", taller!.id);
@@ -326,7 +360,7 @@ function OrdenesPage() {
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="font-display text-2xl font-bold">Órdenes de trabajo</h1><p className="text-sm text-muted-foreground">Ingresos, seguimiento individual, fechas estimadas y entrega.</p></div>
-      <Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button>
+      <div className="flex flex-wrap gap-2"><Button size="lg" variant="outline" className="h-11" onClick={() => window.open("https://web.whatsapp.com/", "_blank", "noopener,noreferrer")}><MessageCircle className="size-4" /> WhatsApp Web</Button><Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button></div>
     </div>
     {cargando ? <div className="flex items-center justify-center gap-2 rounded-xl border p-10 text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> Cargando órdenes…</div>
     : error ? <p className="rounded-xl border border-destructive/40 p-5 text-sm text-destructive">{error instanceof Error ? error.message : "No se pudieron cargar las órdenes."}</p>
@@ -345,7 +379,7 @@ function OrdenesPage() {
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
 
         <section className="space-y-2 rounded-lg border p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Receipt className="size-4" /> Presupuesto</h3><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setOrdenParaPresupuesto(o)}><Plus className="size-3.5" /> Concepto</Button><Button size="sm" variant="ghost" onClick={() => window.print()}><Printer className="size-3.5" /> Imprimir</Button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Receipt className="size-4" /> Presupuesto</h3><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setOrdenParaPresupuesto(o)}><Plus className="size-3.5" /> Concepto</Button><Button size="sm" variant="outline" onClick={() => { setOrdenParaPresupuesto(o); setImportarWhatsAppAbierto(true); }}><ClipboardPaste className="size-3.5" /> Pegar WhatsApp</Button><Button size="sm" variant="ghost" onClick={() => window.print()}><Printer className="size-3.5" /> Imprimir</Button></div></div>
           {(itemsPorOrden.get(o.id) ?? []).length === 0 ? <p className="text-xs text-muted-foreground">Todavía no hay conceptos cargados. Agregá mano de obra, repuestos u otros cargos.</p> : <div className="space-y-2">{(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 text-sm"><div className="min-w-0"><p className="truncate">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.tipo} · {Number(item.cantidad)} × {Number(item.precio_unitario).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</p></div><div className="flex shrink-0 items-center gap-2"><strong>{(Number(item.cantidad) * Number(item.precio_unitario)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong><Button size="icon" variant="ghost" className="size-7 text-destructive" aria-label="Eliminar concepto" onClick={() => eliminarItemPresupuesto.mutate({ item, orden: o })} disabled={eliminarItemPresupuesto.isPending}><Trash2 className="size-3.5" /></Button></div></div>)}</div>}
           <div className="flex justify-between border-t pt-2 text-sm font-bold"><span>Total del presupuesto</span><span>{Number(o.total).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</span></div>
         </section>
@@ -400,6 +434,20 @@ function OrdenesPage() {
           <div className="space-y-1.5"><Label htmlFor="orden-descripcion">Motivo de ingreso / trabajo solicitado</Label><Textarea id="orden-descripcion" rows={4} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Describí el problema o los trabajos solicitados…" /></div>
           <Button type="submit" className="h-11 w-full" disabled={crear.isPending || !vehiculoId}>{crear.isPending ? "Guardando…" : "Crear orden de trabajo"}</Button>
         </form>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={importarWhatsAppAbierto} onOpenChange={(open) => { setImportarWhatsAppAbierto(open); if (!open) setTextoWhatsApp(""); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"><DialogHeader><DialogTitle>Importar mensaje de WhatsApp · Orden #{ordenParaPresupuesto?.numero}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">Pegá el mensaje completo. Reconozco títulos, asteriscos, guiones, viñetas, importes y cantidades. Revisá los resultados antes de agregarlos.</p>
+          <Textarea rows={7} value={textoWhatsApp} onChange={(event) => setTextoWhatsApp(event.target.value)} placeholder={"*REPUESTOS*\n- Kit distribución $120.000\n- Bomba de agua $65.000\n\n*MANO DE OBRA*\n- Mano de obra $180.000"} />
+          <div className="flex items-center justify-between text-sm"><strong>Conceptos detectados</strong><span className="text-muted-foreground">{conceptosWhatsApp.length}</span></div>
+          {conceptosWhatsApp.length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no detecté conceptos. Pegá un mensaje que incluya descripciones e importes.</p> :
+            <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">{conceptosWhatsApp.map((item, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0 last:pb-0"><div className="min-w-0"><p className="text-sm font-medium">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.tipo.replace("_", " ")} · Cantidad: {item.cantidad} · Confianza {item.confianza}</p></div><strong className="text-sm">{(item.cantidad * item.precioUnitario).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong></div>)}</div>}
+          {conceptosWhatsApp.length > 0 && <p className="flex justify-between rounded-lg bg-muted p-3 text-sm">Total detectado <strong>{conceptosWhatsApp.reduce((sum, item) => sum + item.cantidad * item.precioUnitario, 0).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong></p>}
+          <Button className="w-full" disabled={conceptosWhatsApp.length === 0 || importarConceptosWhatsApp.isPending} onClick={() => importarConceptosWhatsApp.mutate()}>{importarConceptosWhatsApp.isPending ? "Importando…" : "Revisé todo · Incorporar a la orden"}</Button>
+        </div>
       </DialogContent>
     </Dialog>
 
