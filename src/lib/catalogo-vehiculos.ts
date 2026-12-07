@@ -1,7 +1,7 @@
 export const CATALOGO_VEHICULOS: Record<string, string[]> = {
   Acura: ["ILX", "Integra", "MDX", "RDX", "TLX"],
   Agrale: ["Marruá", "Volare"],
-  Alfa Romeo: ["147", "156", "Giulietta", "MiTo", "Stelvio", "Tonale"],
+  "Alfa Romeo": ["147", "156", "Giulietta", "MiTo", "Stelvio", "Tonale"],
   Audi: ["A1", "A3", "A4", "A5", "A6", "Q2", "Q3", "Q5", "Q7", "Q8", "TT"],
   BAIC: ["BJ20", "BJ40", "X25", "X35", "X55"],
   BMW: ["Serie 1", "Serie 2", "Serie 3", "Serie 5", "X1", "X3", "X5", "X6", "Z4"],
@@ -20,7 +20,7 @@ export const CATALOGO_VEHICULOS: Record<string, string[]> = {
   Ford: ["Bronco", "EcoSport", "Edge", "Everest", "Fiesta", "Focus", "Ka", "Kuga", "Maverick", "Mondeo", "Ranger", "Territory", "Transit"],
   Foton: ["Aumark", "Tunland"],
   Geely: ["Coolray", "Emgrand", "Geometry C", "Okavango"],
-  Great Wall: ["Haval H2", "Haval H6", "Poer", "Wingle"],
+  "Great Wall": ["Haval H2", "Haval H6", "Poer", "Wingle"],
   Haval: ["H2", "H6", "Jolion", "Dargo"],
   Honda: ["Accord", "City", "Civic", "CR-V", "Fit", "HR-V", "WR-V"],
   Hyundai: ["Creta", "Elantra", "Genesis", "Grand i10", "HB20", "Santa Fe", "Tucson", "Veloster"],
@@ -30,12 +30,12 @@ export const CATALOGO_VEHICULOS: Record<string, string[]> = {
   JMC: ["Vigus", "Grand Avenue"],
   Kia: ["Carnival", "Cerato", "K3", "Picanto", "Rio", "Seltos", "Sorento", "Soul", "Sportage"],
   Lifan: ["Foison", "MyWay", "X50", "X60"],
-  Land Rover: ["Defender", "Discovery", "Discovery Sport", "Range Rover", "Range Rover Evoque", "Range Rover Sport"],
+  "Land Rover": ["Defender", "Discovery", "Discovery Sport", "Range Rover", "Range Rover Evoque", "Range Rover Sport"],
   Lexus: ["ES", "IS", "LBX", "NX", "RX", "UX"],
   Mahindra: ["Pik Up", "Scorpio", "XUV300", "XUV500"],
   Maserati: ["Ghibli", "Grecale", "Levante", "Quattroporte"],
   Mazda: ["2", "3", "6", "CX-3", "CX-30", "CX-5", "CX-9", "MX-5", "323"],
-  Mercedes-Benz: ["Clase A", "Clase C", "Clase E", "Clase G", "GLA", "GLB", "GLC", "GLE", "Sprinter", "Vito"],
+  "Mercedes-Benz": ["Clase A", "Clase C", "Clase E", "Clase G", "GLA", "GLB", "GLC", "GLE", "Sprinter", "Vito"],
   MINI: ["Clubman", "Cooper", "Countryman", "Coupe"],
   Mitsubishi: ["ASX", "Eclipse Cross", "L200", "Lancer", "Montero", "Outlander", "Pajero", "Triton"],
   Nissan: ["Frontier", "Kicks", "Leaf", "March", "Murano", "Note", "Pathfinder", "Sentra", "Tiida", "Versa", "X-Trail"],
@@ -52,7 +52,7 @@ export const CATALOGO_VEHICULOS: Record<string, string[]> = {
   Toyota: ["4Runner", "86", "Camry", "Corolla", "Corolla Cross", "Etios", "Hilux", "Land Cruiser", "Prius", "RAV4", "SW4", "Yaris"],
   Volkswagen: ["Amarok", "Bora", "CrossFox", "Fox", "Gol", "Golf", "Nivus", "Polo", "Saveiro", "Suran", "T-Cross", "Taos", "Tiguan", "Touareg", "Up!","Virtus", "Vento"],
   Volvo: ["C40", "S60", "S90", "V40", "XC40", "XC60", "XC90"],
-  ZX Auto: ["Grand Tiger", "Terralord"],
+  "ZX Auto": ["Grand Tiger", "Terralord"],
 };
 
 export const MARCAS_VEHICULOS = Object.keys(CATALOGO_VEHICULOS).sort((a, b) => a.localeCompare(b, "es"));
