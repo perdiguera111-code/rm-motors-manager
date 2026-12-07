@@ -84,10 +84,6 @@ function OrdenesPage() {
   const [descripcionPublica, setDescripcionPublica] = useState("");
   const [notasInternas, setNotasInternas] = useState("");
   const [ordenParaPresupuesto, setOrdenParaPresupuesto] = useState<Orden | null>(null);
-  const [itemTipo, setItemTipo] = useState("mano_obra");
-  const [itemDescripcion, setItemDescripcion] = useState("");
-  const [itemCantidad, setItemCantidad] = useState("1");
-  const [itemPrecio, setItemPrecio] = useState("");
   const [importarWhatsAppAbierto, setImportarWhatsAppAbierto] = useState(false);
   const [textoWhatsApp, setTextoWhatsApp] = useState("");
   const conceptosWhatsApp = useMemo(() => interpretarMensajeWhatsApp(textoWhatsApp), [textoWhatsApp]);
@@ -263,34 +259,6 @@ function OrdenesPage() {
       setOrdenParaTrabajo(null); setDescripcionTrabajo(""); setDescripcionPublica(""); setNotasInternas("");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo agregar la reparación"),
-  });
-
-  const guardarItemPresupuesto = useMutation({
-    mutationFn: async () => {
-      if (!ordenParaPresupuesto) throw new Error("Seleccioná una orden.");
-      const descripcion = itemDescripcion.trim();
-      const cantidad = Number(itemCantidad);
-      const precio = Number(itemPrecio);
-      if (!descripcion) throw new Error("Ingresá la descripción del concepto.");
-      if (!Number.isFinite(cantidad) || cantidad <= 0 || !Number.isFinite(precio) || precio < 0) throw new Error("Revisá la cantidad y el precio unitario.");
-      const { error } = await supabase.from("orden_items").insert({
-        taller_id: taller!.id, orden_id: ordenParaPresupuesto.id, tipo: itemTipo,
-        descripcion, cantidad, precio_unitario: precio,
-      });
-      if (error) throw error;
-      const { data: items, error: readError } = await supabase.from("orden_items").select("cantidad,precio_unitario").eq("orden_id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
-      if (readError) throw new Error("El concepto se guardó, pero no se pudo recalcular el total. Actualizá la pantalla para revisar el presupuesto.");
-      const total = (items ?? []).reduce((sum, item) => sum + Number(item.cantidad) * Number(item.precio_unitario), 0);
-      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total }).eq("id", ordenParaPresupuesto.id).eq("taller_id", taller!.id);
-      if (totalError) throw new Error("El concepto se guardó, pero no se pudo actualizar el total de la orden.");
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
-      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
-      setOrdenParaPresupuesto(null); setItemDescripcion(""); setItemCantidad("1"); setItemPrecio("");
-      toast.success("Concepto agregado al presupuesto.");
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar el concepto."),
   });
 
   const importarConceptosWhatsApp = useMutation({
