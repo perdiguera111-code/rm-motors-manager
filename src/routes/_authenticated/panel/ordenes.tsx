@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PresupuestoEditor } from "@/components/PresupuestoEditor";
 
 export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   head: () => ({ meta: [{ title: "Órdenes de Trabajo · R&M Motors" }] }),
@@ -451,17 +452,18 @@ function OrdenesPage() {
       </DialogContent>
     </Dialog>
 
-    <Dialog open={Boolean(ordenParaPresupuesto)} onOpenChange={(open) => { if (!open) setOrdenParaPresupuesto(null); }}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Agregar concepto al presupuesto · Orden #{ordenParaPresupuesto?.numero}</DialogTitle></DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemPresupuesto.mutate(); }}>
-          <div className="space-y-1.5"><Label htmlFor="presupuesto-tipo">Tipo</Label><select id="presupuesto-tipo" value={itemTipo} onChange={(event) => setItemTipo(event.target.value)} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="mano_obra">Mano de obra</option><option value="repuesto">Repuesto</option><option value="insumo">Insumo</option><option value="tercerizado">Trabajo tercerizado</option><option value="otro">Otro</option></select></div>
-          <div className="space-y-1.5"><Label htmlFor="presupuesto-descripcion">Descripción *</Label><Input id="presupuesto-descripcion" required maxLength={180} value={itemDescripcion} onChange={(event) => setItemDescripcion(event.target.value)} placeholder="Ej. Reemplazo de correa de distribución" /></div>
-          <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label htmlFor="presupuesto-cantidad">Cantidad</Label><Input id="presupuesto-cantidad" required type="number" min="0.01" step="0.01" value={itemCantidad} onChange={(event) => setItemCantidad(event.target.value)} /></div><div className="space-y-1.5"><Label htmlFor="presupuesto-precio">Precio unitario ($)</Label><Input id="presupuesto-precio" required type="number" min="0" step="0.01" value={itemPrecio} onChange={(event) => setItemPrecio(event.target.value)} /></div></div>
-          <p className="rounded-lg bg-muted p-3 text-sm">Subtotal: <strong>{(Math.max(0, Number(itemCantidad) || 0) * Math.max(0, Number(itemPrecio) || 0)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong></p>
-          <Button type="submit" className="w-full" disabled={guardarItemPresupuesto.isPending}>{guardarItemPresupuesto.isPending ? "Guardando…" : "Agregar al presupuesto"}</Button>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <PresupuestoEditor
+      open={Boolean(ordenParaPresupuesto) && !importarWhatsAppAbierto}
+      order={ordenParaPresupuesto}
+      items={itemsQuery.data ?? []}
+      vehicle={ordenParaPresupuesto?.vehiculo_id ? vehiculos.get(ordenParaPresupuesto.vehiculo_id) : undefined}
+      workshop={taller}
+      onClose={() => setOrdenParaPresupuesto(null)}
+      onSaved={async () => {
+        await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
+        await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      }}
+    />
 
     <Dialog open={Boolean(ordenParaTrabajo)} onOpenChange={(open) => { if (!open) setOrdenParaTrabajo(null); }}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Agregar reparación · Orden #{ordenParaTrabajo?.numero}</DialogTitle></DialogHeader>
