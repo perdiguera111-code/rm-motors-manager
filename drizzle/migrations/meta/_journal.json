@@ -29,6 +29,13 @@
       "when": 1796408134153,
       "tag": "0003_seguimiento_garantias_evidencia",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796659200000,
+      "tag": "0004_configuracion_presupuestos",
+      "breakpoints": true
     }
   ]
 }
