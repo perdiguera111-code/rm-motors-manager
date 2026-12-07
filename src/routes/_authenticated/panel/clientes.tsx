@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SelectorCatalogo } from "@/components/SelectorCatalogo";
+import { CATALOGO_VEHICULOS, MARCAS_VEHICULOS } from "@/lib/catalogo-vehiculos";
 
 export const Route = createFileRoute("/_authenticated/panel/clientes")({
   head: () => ({ meta: [{ title: "Clientes y Autos · R&M Motors" }] }),
@@ -135,7 +137,7 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
           cliente_id: c.id,
           patente: normalizarPatente(a.patente),
           marca: a.marca.trim() || null,
-          modelo: a.modelo.trim() || null,
+          modelo: [a.modelo.trim(), a.version.trim()].filter(Boolean).join(" ") || null,
           anio: a.anio ? Number(a.anio) : null,
           km: a.km ? Number(a.km) : null,
           vin: a.vin.trim().toUpperCase() || null,
