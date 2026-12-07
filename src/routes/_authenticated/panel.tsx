@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin } from "lucide-react";
+import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, CarFront, Phone, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
@@ -77,7 +77,7 @@ function PanelLayout() {
 
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
         {/* Encabezado con datos del taller */}
-        <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
+        <header className="rm-dashboard-header sticky top-0 z-20 border-b backdrop-blur">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <Logo url={taller.logoUrl} nombre={taller.nombre} className="size-10 shrink-0 text-lg" />
@@ -97,7 +97,7 @@ function PanelLayout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />
         </main>
       </div>
