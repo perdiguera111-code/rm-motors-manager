@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, CarFront, Phone, MapPin } from "lucide-react";
+import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, CarFront, Phone, MapPin, Wrench } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
