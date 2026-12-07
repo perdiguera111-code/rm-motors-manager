@@ -87,7 +87,20 @@ export function PresupuestoEditor({ open, order, items, vehicle, workshop, onClo
           if (error) throw error;
         }
       }
-      const { error: orderError } = await (supabase.from("ordenes_trabajo") as any).update({
+      const orderTable = supabase.from("ordenes_trabajo") as unknown as {
+        update: (values: {
+          total: number;
+          presupuesto_iva_activo: boolean;
+          presupuesto_iva_porcentaje: number;
+          presupuesto_descuento_porcentaje: number;
+          presupuesto_bonificacion_porcentaje: number;
+          presupuesto_observaciones: string | null;
+          presupuesto_validez_dias: number;
+        }) => {
+          eq: (column: "id", value: string) => PromiseLike<{ error: { message: string } | null }>;
+        };
+      };
+      const { error: orderError } = await orderTable.update({
         total,
         presupuesto_iva_activo: ivaActivo,
         presupuesto_iva_porcentaje: iva,
@@ -96,7 +109,7 @@ export function PresupuestoEditor({ open, order, items, vehicle, workshop, onClo
         presupuesto_observaciones: observaciones.trim() || null,
         presupuesto_validez_dias: days,
       }).eq("id", order.id);
-      if (orderError) throw orderError;
+      if (orderError) throw new Error(orderError.message);
       toast.success("Presupuesto guardado correctamente.");
       await onSaved();
       onClose();
