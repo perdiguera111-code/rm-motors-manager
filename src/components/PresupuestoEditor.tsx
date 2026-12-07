@@ -72,8 +72,6 @@ export function PresupuestoEditor({ open, order, items, vehicle, workshop, onClo
       const retained = new Set(rows.map((row) => row.id).filter(Boolean));
       const removed = [...existing.keys()].filter((id) => !retained.has(id));
       if (removed.length) {
-        const { error } = await supabase.from("orden_items").delete().eq("taller_id", (await supabase.auth.getUser()).data.user ? (await supabase.from("orden_items").select("taller_id").eq("id", removed[0]).single()).data?.taller_id : "");
-        if (error) throw error;
         for (const id of removed) {
           const result = await supabase.from("orden_items").delete().eq("id", id).eq("orden_id", order.id);
           if (result.error) throw result.error;
@@ -109,7 +107,7 @@ export function PresupuestoEditor({ open, order, items, vehicle, workshop, onClo
 
   async function printPdf() {
     if (!order) return;
-    const popup = window.open("", "_blank", "noopener,noreferrer");
+    const popup = window.open("", "_blank");
     if (!popup) { toast.error("Permití las ventanas emergentes para generar el PDF."); return; }
     const date = new Date(order.fecha_ingreso).toLocaleDateString("es-AR");
     const expiry = new Date(Date.now() + Number(validez || 15) * 86400000).toLocaleDateString("es-AR");
