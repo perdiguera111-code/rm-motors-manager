@@ -115,8 +115,12 @@ function ClientesPage() {
   );
 }
 
-type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string };
-const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "" });
+type AutoForm = { patente: string; marca: string; modelo: string; version: string; anio: string; km: string; vin: string };
+const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", version: "", anio: "", km: "", vin: "" });
+const modelosDeMarca = (marca: string) => {
+  const clave = Object.keys(CATALOGO_VEHICULOS).find((item) => item.toLocaleLowerCase("es") === marca.trim().toLocaleLowerCase("es"));
+  return clave ? CATALOGO_VEHICULOS[clave] : [];
+};
 
 function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => void }) {
   const qc = useQueryClient();
@@ -165,17 +169,22 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Nuevo ingreso / cliente</DialogTitle></DialogHeader>
+      <DialogContent className="rm-modal-light max-h-[94vh] overflow-y-auto p-0 sm:max-w-5xl sm:rounded-2xl">
+        <div className="rounded-t-2xl bg-gradient-to-r from-red-700 to-red-600 px-6 py-5 pr-14 text-white sm:px-8">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3 text-2xl font-bold text-white"><Car className="size-8" /> Agregar vehículo</DialogTitle>
+            <p className="mt-1 text-sm text-red-100">Registrá al cliente y encontrá su vehículo en el catálogo multimarca</p>
+          </DialogHeader>
+        </div>
         <form
-          className="space-y-5"
+          className="space-y-6 px-5 py-6 sm:px-8"
           onSubmit={(e) => {
             e.preventDefault();
             guardar.mutate();
           }}
         >
-          <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-2 flex items-center gap-2 font-semibold"><User className="size-4" /> Cliente</legend>
+          <fieldset className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 sm:p-5">
+            <legend className="mb-2 flex items-center gap-2 px-2 font-bold text-slate-900"><User className="size-4" /> Datos del cliente</legend>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="c-nombre">Nombre *</Label><Input id="c-nombre" required value={cli.nombre} onChange={(e) => setCli({ ...cli, nombre: e.target.value })} /></div>
             <div className="space-y-1.5">
               <Label htmlFor="c-tel">Teléfono (WhatsApp)</Label>
@@ -187,25 +196,62 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
           </fieldset>
 
           {autos.map((a, i) => (
-            <fieldset key={i} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-3">
-              <legend className="flex items-center gap-2 px-1 font-semibold"><Car className="size-4" /> Vehículo {autos.length > 1 ? i + 1 : ""}</legend>
-              <div className="space-y-1.5"><Label htmlFor={`patente-${i}`}>Patente</Label><Input id={`patente-${i}`} className="font-mono uppercase tracking-widest" placeholder="AB123CD" value={a.patente} onChange={(e) => setAuto(i, "patente", normalizarPatente(e.target.value))} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`marca-${i}`}>Marca</Label><Input id={`marca-${i}`} value={a.marca} onChange={(e) => setAuto(i, "marca", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`modelo-${i}`}>Modelo</Label><Input id={`modelo-${i}`} value={a.modelo} onChange={(e) => setAuto(i, "modelo", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`anio-${i}`}>Año</Label><Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`km-${i}`}>Kilometraje actual</Label><Input id={`km-${i}`} type="number" inputMode="numeric" min={0} value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`vin-${i}`}>N° Chasis / VIN</Label><Input id={`vin-${i}`} placeholder="Opcional" value={a.vin} onChange={(e) => setAuto(i, "vin", e.target.value)} /></div>
+            <fieldset key={i} className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 sm:p-5">
+              <legend className="flex items-center gap-2 px-2 font-bold text-slate-900"><Car className="size-4 text-red-600" /> Vehículo {autos.length > 1 ? i + 1 : ""}</legend>
+              <div className="space-y-2">
+                <Label htmlFor={`patente-${i}`}>Patente</Label>
+                <Input id={`patente-${i}`} className="h-12 rounded-xl border-2 font-mono text-base font-bold uppercase tracking-widest" placeholder="AB123CD" value={a.patente} onChange={(e) => setAuto(i, "patente", normalizarPatente(e.target.value))} />
+              </div>
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+                <p className="font-semibold">Catálogo multimarca</p>
+                <p className="mt-1 text-xs leading-relaxed">Buscá una marca o escribila si todavía no figura. La carga manual siempre está disponible.</p>
+              </div>
+              <SelectorCatalogo
+                label="Marca del vehículo"
+                value={a.marca}
+                options={MARCAS_VEHICULOS}
+                placeholder="Buscar o escribir una marca..."
+                onChange={(value) => setAuto(i, "marca", value)}
+                onSelect={(value) => { if (value !== a.marca) setAuto(i, "modelo", ""); }}
+              />
+              <SelectorCatalogo
+                label="Modelo del vehículo"
+                value={a.modelo}
+                options={modelosDeMarca(a.marca)}
+                placeholder={a.marca ? "Buscar o escribir un modelo..." : "Primero seleccioná una marca"}
+                disabled={!a.marca}
+                onChange={(value) => setAuto(i, "modelo", value)}
+              />
+              <div className="space-y-2">
+                <Label htmlFor={`anio-${i}`}>Año</Label>
+                <Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} placeholder="Ej. 2018" value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} className="h-12 rounded-xl border-2" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`version-${i}`}>Versión (opcional)</Label>
+                <Input id={`version-${i}`} placeholder="Ej. XLi, GR-S, etc." value={a.version} onChange={(e) => setAuto(i, "version", e.target.value)} className="h-12 rounded-xl border-2" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`km-${i}`}>Kilometraje actual</Label>
+                <Input id={`km-${i}`} type="number" inputMode="numeric" min={0} placeholder="Opcional" value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} className="h-12 rounded-xl border-2" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`vin-${i}`}>N° Chasis / VIN</Label>
+                <Input id={`vin-${i}`} placeholder="Opcional" value={a.vin} onChange={(e) => setAuto(i, "vin", e.target.value)} className="h-12 rounded-xl border-2" />
+              </div>
               {autos.length > 1 && (
-                <Button type="button" variant="ghost" size="sm" className="justify-self-start text-destructive sm:col-span-3" onClick={() => setAutos((as) => as.filter((_, j) => j !== i))}>
+                <Button type="button" variant="ghost" size="sm" className="justify-self-start text-destructive sm:col-span-2" onClick={() => setAutos((as) => as.filter((_, j) => j !== i))}>
                   <Trash2 className="size-4" /> Quitar vehículo
                 </Button>
               )}
             </fieldset>
           ))}
-          <Button type="button" variant="outline" className="w-full" onClick={() => setAutos((as) => [...as, autoVacio()])}><Plus className="size-4" /> Agregar otro vehículo</Button>
-          <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={guardar.isPending || !cli.nombre.trim()}>
-            {guardar.isPending ? "Guardando…" : "Guardar"}
-          </Button>
+          <Button type="button" variant="outline" className="h-12 w-full rounded-xl border-dashed border-slate-400 text-slate-700 hover:border-red-500 hover:text-red-700" onClick={() => setAutos((as) => [...as, autoVacio()])}><Plus className="size-4" /> Agregar otro vehículo</Button>
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+            <Button type="button" variant="outline" className="h-12 rounded-xl px-7" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" size="lg" className="h-12 rounded-xl bg-red-700 px-9 text-base font-bold text-white hover:bg-red-800" disabled={guardar.isPending || !cli.nombre.trim()}>
+              {guardar.isPending ? "Guardando…" : "Guardar vehículo y cliente"}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
