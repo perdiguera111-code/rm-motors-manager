@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock, Receipt, Printer, Trash2, MessageCircle, ClipboardPaste,
+  Clock3, History, Wrench, Save, CalendarClock, Receipt, Printer, MessageCircle, ClipboardPaste,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -291,23 +291,6 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo importar el mensaje."),
   });
 
-  const eliminarItemPresupuesto = useMutation({
-    mutationFn: async ({ item, orden }: { item: PresupuestoItem; orden: Orden }) => {
-      const { error } = await supabase.from("orden_items").delete().eq("id", item.id).eq("taller_id", taller!.id);
-      if (error) throw error;
-      const remaining = (itemsPorOrden.get(orden.id) ?? []).filter((row) => row.id !== item.id);
-      const total = remaining.reduce((sum, row) => sum + Number(row.cantidad) * Number(row.precio_unitario), 0);
-      const { error: totalError } = await supabase.from("ordenes_trabajo").update({ total }).eq("id", orden.id).eq("taller_id", taller!.id);
-      if (totalError) throw new Error("El concepto se eliminó, pero no se pudo actualizar el total.");
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["orden-items", taller?.id] });
-      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
-      toast.success("Concepto eliminado del presupuesto.");
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar el concepto."),
-  });
-
   const cambiarEstadoReparacion = useMutation({
     mutationFn: async ({ reparacion, estado }: { reparacion: Reparacion; estado: EstadoReparacion }) => {
       if (!puedeCambiarEstadoReparacion(reparacion.estado, estado)) throw new Error("Cambio de estado no permitido");
@@ -349,7 +332,7 @@ function OrdenesPage() {
 
         <section className="space-y-2 rounded-lg border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Receipt className="size-4" /> Presupuesto</h3><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setOrdenParaPresupuesto(o)}><Plus className="size-3.5" /> Concepto</Button><Button size="sm" variant="outline" onClick={() => { setOrdenParaPresupuesto(o); setImportarWhatsAppAbierto(true); }}><ClipboardPaste className="size-3.5" /> Pegar WhatsApp</Button><Button size="sm" variant="ghost" onClick={() => setOrdenParaPresupuesto(o)}><Printer className="size-3.5" /> Editar / PDF</Button></div></div>
-          {(itemsPorOrden.get(o.id) ?? []).length === 0 ? <p className="text-xs text-muted-foreground">Todavía no hay conceptos cargados. Agregá mano de obra, repuestos u otros cargos.</p> : <div className="space-y-2">{(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 text-sm"><div className="min-w-0"><p className="truncate">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.tipo} · {Number(item.cantidad)} × {Number(item.precio_unitario).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</p></div><div className="flex shrink-0 items-center gap-2"><strong>{(Number(item.cantidad) * Number(item.precio_unitario)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong><Button size="icon" variant="ghost" className="size-7 text-destructive" aria-label="Eliminar concepto" onClick={() => eliminarItemPresupuesto.mutate({ item, orden: o })} disabled={eliminarItemPresupuesto.isPending}><Trash2 className="size-3.5" /></Button></div></div>)}</div>}
+          {(itemsPorOrden.get(o.id) ?? []).length === 0 ? <p className="text-xs text-muted-foreground">Todavía no hay conceptos cargados. Agregá mano de obra, repuestos u otros cargos.</p> : <div className="space-y-2">{(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 text-sm"><div className="min-w-0"><p className="truncate">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.tipo} · {Number(item.cantidad)} × {Number(item.precio_unitario).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</p></div><div className="flex shrink-0 items-center gap-2"><strong>{(Number(item.cantidad) * Number(item.precio_unitario)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</strong></div></div>)}</div>}
           <div className="flex justify-between border-t pt-2 text-sm font-bold"><span>Total del presupuesto</span><span>{Number(o.total).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</span></div>
         </section>
 
