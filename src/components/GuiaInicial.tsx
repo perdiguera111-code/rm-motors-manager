@@ -52,6 +52,7 @@ const PASOS = [
 ];
 
 export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
+  const { traducir } = usePreferencias();
   const [abierta, setAbierta] = useState(false);
   const [paso, setPaso] = useState(0);
   const [guardando, setGuardando] = useState(false);
@@ -106,7 +107,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
         aria-label="Abrir guía de uso"
       >
         <CircleHelp className="size-4" />
-        <span>Guía</span>
+        <span>{traducir("Guía")}</span>
       </button>
 
       {abierta && (
