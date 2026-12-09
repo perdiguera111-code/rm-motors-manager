@@ -32,6 +32,7 @@ function CodigosQRPage(){
    if(!navigator.mediaDevices?.getUserMedia){setScanError("No hay acceso a la cámara en este dispositivo.");return;}
    try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    if(detenido){stream.getTracks().forEach(track=>track.stop());return;}
     const video=videoRef.current;if(!video)throw new Error("No se pudo iniciar la vista de cámara.");
     video.srcObject=stream;await video.play();
     const detector=new Detector({formats:["qr_code"]});
