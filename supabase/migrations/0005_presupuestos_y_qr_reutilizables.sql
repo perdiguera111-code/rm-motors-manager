@@ -209,7 +209,7 @@ BEGIN
     FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'El código QR ya no está disponible'; END IF;
 
-  UPDATE public.codigos_qr SET estado = 'desactivado'
+  UPDATE public.codigos_qr SET estado = 'desactivado', vehiculo_id = NULL
     WHERE taller_id = _taller AND codigo = _token_anterior AND estado = 'asignado'
       AND vehiculo_id = _vehiculo_id;
   UPDATE public.vehiculos SET qr_token = _nuevo_token
