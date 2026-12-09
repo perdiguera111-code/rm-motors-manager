@@ -230,3 +230,61 @@ ALTER TABLE public.ordenes_trabajo
   ADD COLUMN IF NOT EXISTS iva_porcentaje numeric(5,2) NOT NULL DEFAULT 21,
   ADD COLUMN IF NOT EXISTS descuento_manual numeric(12,2) NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS bonificacion_automatica numeric(12,2) NOT NULL DEFAULT 0;
+
+CREATE OR REPLACE FUNCTION public.convertir_presupuesto_a_orden(_presupuesto_id uuid)
+RETURNS uuid LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
+DECLARE
+  p public.presupuestos%ROWTYPE;
+  v_vehiculo_id uuid;
+  v_orden_id uuid;
+  i public.presupuesto_items%ROWTYPE;
+BEGIN
+  SELECT * INTO p FROM public.presupuestos
+  WHERE id = _presupuesto_id AND taller_id = public.mi_taller_id()
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Presupuesto no encontrado'; END IF;
+  IF p.orden_id IS NOT NULL THEN RETURN p.orden_id; END IF;
+  IF p.estado <> 'aprobado' THEN RAISE EXCEPTION 'El presupuesto debe estar aprobado antes de convertirlo'; END IF;
+
+  v_vehiculo_id := p.vehiculo_id;
+  IF v_vehiculo_id IS NULL THEN
+    IF coalesce(trim(p.patente),'') = '' THEN
+      RAISE EXCEPTION 'Completá la patente del vehículo antes de convertir el presupuesto';
+    END IF;
+    SELECT id INTO v_vehiculo_id FROM public.vehiculos
+    WHERE taller_id = p.taller_id AND upper(patente) = upper(trim(p.patente))
+    LIMIT 1;
+    IF v_vehiculo_id IS NULL THEN
+      INSERT INTO public.vehiculos(taller_id, cliente_id, patente, marca, modelo, anio)
+      VALUES (p.taller_id, p.cliente_id, upper(trim(p.patente)), p.marca, p.modelo, p.anio)
+      RETURNING id INTO v_vehiculo_id;
+    END IF;
+  END IF;
+
+  INSERT INTO public.ordenes_trabajo(
+    taller_id, cliente_id, vehiculo_id, estado, descripcion, total,
+    iva_activo, iva_porcentaje, descuento_manual, bonificacion_automatica
+  ) VALUES (
+    p.taller_id, p.cliente_id, v_vehiculo_id, 'recibido',
+    coalesce(nullif(trim(p.observaciones),''),'Convertida desde presupuesto #' || p.numero),
+    p.total, p.iva_activo, p.iva_porcentaje, p.descuento_manual, p.bonificacion_automatica
+  ) RETURNING id INTO v_orden_id;
+
+  FOR i IN SELECT * FROM public.presupuesto_items
+    WHERE presupuesto_id = p.id AND taller_id = p.taller_id ORDER BY posicion, created_at
+  LOOP
+    INSERT INTO public.orden_items(taller_id, orden_id, tipo, descripcion, cantidad, costo_unitario, precio_unitario)
+    VALUES (p.taller_id, v_orden_id, i.tipo, i.descripcion, i.cantidad, i.costo_unitario, i.precio_unitario);
+    IF i.tipo = 'reparacion' THEN
+      INSERT INTO public.trabajos_orden(taller_id, orden_id, descripcion, descripcion_publica, notas_internas, estado, posicion)
+      VALUES (p.taller_id, v_orden_id, i.descripcion, i.descripcion, NULL, 'recibido', i.posicion);
+    END IF;
+  END LOOP;
+
+  UPDATE public.presupuestos
+  SET estado = 'convertido', orden_id = v_orden_id, convertido_en = now(), updated_at = now()
+  WHERE id = p.id AND taller_id = p.taller_id;
+  RETURN v_orden_id;
+END $$;
+REVOKE ALL ON FUNCTION public.convertir_presupuesto_a_orden(uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.convertir_presupuesto_a_orden(uuid) TO authenticated;
