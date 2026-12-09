@@ -2,9 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, independent-development, 'feat/**']
+    branches:
+      - main
+      - independent-development
+      - migration/taller-rodante
+      - 'feat/**'
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   verify:

@@ -45,10 +45,13 @@ bun run lint
 bun run build
 ```
 
-GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-development` y ramas `feat/**`.
+GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-development`, `migration/taller-rodante` y ramas `feat/**`.
 
-## Implementado en esta etapa
+## Funciones presentes en la rama independiente
 
+- Clientes, vehículos y órdenes de trabajo.
+- Presupuestos con renglones de mano de obra, repuestos, insumos y tercerizados; descuentos, bonificaciones, IVA, observaciones, validez y salida imprimible.
+- Selector de catálogo con búsqueda y posibilidad de cargar manualmente marcas/modelos que no estén en la lista.
 - Seguimiento individual por reparación y validación de transiciones.
 - Fecha estimada opcional; si queda vacía no se muestra en el QR.
 - Historial automático de cambios de estado de órdenes y reparaciones.
@@ -58,17 +61,24 @@ GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-d
 - Solicitud pública de revisión de garantía por QR, con límite de frecuencia y decisión humana.
 - Fotos originales privadas y copias rasterizadas sin EXIF/GPS para el cliente.
 - Contratos y prompts seguros iniciales de R&M AI; todavía no está conectado un proveedor.
-- QR permanente existente preservado; la respuesta pública agrega sólo los campos permitidos.
+- Inventario QR inicial y compatibilidad con el QR permanente existente.
 
-## Nueva especificación: QR reutilizables
+## Criterio definitivo de QR
 
-- Diseño de dos pegatinas: una de activación que abre el flujo autenticado y otra de historial con un QR individual preimpreso.
-- Inventario por taller, generación de tandas y PDF imprimible, vinculación autorizada a vehículo/orden, bloqueo, desvinculación y auditoría.
-- Roles y controles en servidor/RLS; el QR nunca concede permisos administrativos y el portal público sólo muestra campos permitidos.
-- Requisitos, modelo de datos y pruebas de aceptación: `docs/QR_REUTILIZABLES_Y_SEGURIDAD.md`.
+- **Un solo QR público por vehículo**, reutilizable para historial, seguimiento y garantías.
+- Los QR se generan o incorporan al inventario como disponibles; imprimirlos no los asigna.
+- La asignación se inicia desde la ficha privada de un vehículo, escaneando un código disponible.
+- Si un vehículo no tiene QR asignado, el apartado debe quedar oculto/vacío, sin placeholder ni imagen rota.
+- El portal público sólo consulta información autorizada; nunca asigna ni administra códigos.
+- Se preservan los QR históricos ya impresos y sus rutas.
+- No se utiliza un segundo QR de activación.
+
+La especificación completa y sus pruebas de aceptación están en `docs/QR_REUTILIZABLES_Y_SEGURIDAD.md`. **La especificación no implica que todas estas pantallas y controles estén implementados todavía.**
 
 ## Pendiente antes de una prueba completa
 
+- Completar el flujo de escaneo y asignación de QR desde la ficha del vehículo; la pantalla de inventario actual todavía requiere adaptación.
+- Completar impresión A4 de lotes y auditoría de todas las operaciones QR.
 - Verificar que `src/integrations/supabase/types.ts` coincida con el esquema actual de Supabase.
 - Conectar y probar el proveedor de IA server-side; los prompts y límites de seguridad ya están definidos.
 - Verificar el flujo completo con una cuenta y datos ficticios, incluidas políticas RLS, carga de fotos, certificados, reclamos y QR.
