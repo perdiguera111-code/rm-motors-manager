@@ -288,3 +288,10 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.convertir_presupuesto_a_orden(uuid) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.convertir_presupuesto_a_orden(uuid) TO authenticated;
+
+-- Importar al inventario los tokens que ya estaban activos en vehículos,
+-- sin cambiar su identificador ni invalidar las obleas impresas anteriormente.
+INSERT INTO public.codigos_qr(taller_id, token, estado, vehiculo_id)
+SELECT v.taller_id, v.qr_token, 'asignado', v.id
+FROM public.vehiculos v
+ON CONFLICT (token) DO NOTHING;
