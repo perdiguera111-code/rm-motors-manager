@@ -14,7 +14,7 @@ export const Route = createFileRoute("/auth")({
  component:AuthPage,
 });
 function AuthPage(){
- const navigate=useNavigate();const {traducir}=usePreferencias();
+ const navigate=useNavigate();const {traducir,idioma,setIdioma}=usePreferencias();
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");
  const [cargando,setCargando]=useState(false);const [enviado,setEnviado]=useState(false);
  const [recuperar,setRecuperar]=useState(false);const [telefono,setTelefono]=useState("");
