@@ -118,7 +118,7 @@ function ConfiguracionPage(){
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Palette className="size-5"/> {traducir("Apariencia y color")}</h2>
    <p className="mb-3 text-sm text-muted-foreground">{traducir("Elegí el color principal de los botones, indicadores y detalles del panel.")}</p>
-   <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{TEMAS.map(t=><button key={t.id} type="button" onClick={()=>setTema(t.id)} aria-pressed={tema===t.id} className={"flex items-center gap-2 rounded-lg border p-3 text-sm font-medium "+(tema===t.id?"border-primary ring-2 ring-primary/30":"hover:bg-muted")}><span className="size-5 rounded-full" style={{backgroundColor:t.color}}/><span>{t.nombre}</span>{tema===t.id&&<span className="ml-auto text-primary">✓</span>}</button>)}</div>
+   <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{TEMAS.map(t=><button key={t.id} type="button" onClick={()=>setTema(t.id)} aria-pressed={tema===t.id} className={"flex items-center gap-2 rounded-lg border p-3 text-sm font-medium "+(tema===t.id?"border-primary ring-2 ring-primary/30":"hover:bg-muted")}><span className="size-5 rounded-full" style={{backgroundColor:t.color}}/><span>{traducir(t.nombre)}</span>{tema===t.id&&<span className="ml-auto text-primary">✓</span>}</button>)}</div>
   </section>
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Languages className="size-5"/> {traducir("Idioma")}</h2>
