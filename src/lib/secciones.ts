@@ -1,8 +1,10 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, BookOpen } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, BookOpen, FileText, QrCode } from "lucide-react";
 
 export const SECCIONES = [
   { to: "/panel", label: "Inicio", icon: Home },
   { to: "/panel/ordenes", label: "Órdenes de Trabajo", corto: "Órdenes", icon: ClipboardList },
+  { to: "/panel/presupuestos", label: "Presupuestos", corto: "Presupuestos", icon: FileText },
+  { to: "/panel/codigos-qr", label: "Gestión de códigos QR", corto: "Códigos QR", icon: QrCode },
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
   { to: "/panel/ia", label: "R&M AI", corto: "R&M AI", icon: BrainCircuit },
   { to: "/panel/biblioteca-tecnica", label: "Biblioteca técnica Toyota", corto: "Biblioteca", icon: BookOpen },
