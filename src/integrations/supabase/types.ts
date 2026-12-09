@@ -14,87 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
-      garantias_presets: {
-        Row: { id: string; taller_id: string; nombre: string; dias: number; condiciones: string; activo: boolean; created_at: string; updated_at: string }
-        Insert: { id?: string; taller_id?: string; nombre: string; dias: number; condiciones: string; activo?: boolean; created_at?: string; updated_at?: string }
-        Update: { id?: string; taller_id?: string; nombre?: string; dias?: number; condiciones?: string; activo?: boolean; created_at?: string; updated_at?: string }
-        Relationships: []
-      }
       certificados_garantia: {
-        Row: { id: string; taller_id: string; trabajo_id: string; aplica: boolean; descripcion_publica: string; fecha_inicio: string; fecha_vencimiento: string | null; dias: number | null; condiciones: string; preset_nombre: string | null; emitido_por: string | null; emitido_en: string }
-        Insert: { id?: string; taller_id: string; trabajo_id: string; aplica: boolean; descripcion_publica: string; fecha_inicio: string; fecha_vencimiento?: string | null; dias?: number | null; condiciones: string; preset_nombre?: string | null; emitido_por?: string | null; emitido_en?: string }
-        Update: { id?: string; taller_id?: string; trabajo_id?: string; aplica?: boolean; descripcion_publica?: string; fecha_inicio?: string; fecha_vencimiento?: string | null; dias?: number | null; condiciones?: string; preset_nombre?: string | null; emitido_por?: string | null; emitido_en?: string }
-        Relationships: []
-      }
-      evidencias_reparacion: {
-        Row: { id: string; taller_id: string; trabajo_id: string; certificado_id: string | null; storage_path: string; public_storage_path: string | null; fase: string; leyenda: string; visible_cliente: boolean; subido_por: string | null; subido_en: string }
-        Insert: { id?: string; taller_id: string; trabajo_id: string; certificado_id?: string | null; storage_path: string; public_storage_path?: string | null; fase: string; leyenda: string; visible_cliente?: boolean; subido_por?: string | null; subido_en?: string }
-        Update: { id?: string; taller_id?: string; trabajo_id?: string; certificado_id?: string | null; storage_path?: string; public_storage_path?: string | null; fase?: string; leyenda?: string; visible_cliente?: boolean; subido_por?: string | null; subido_en?: string }
-        Relationships: []
-      }
-      reclamos_garantia: {
-        Row: { id: string; taller_id: string; certificado_id: string; descripcion_cliente: string; estado: string; revisado_por: string | null; revisado_en: string | null; decision: string | null; created_at: string }
-        Insert: { id?: string; taller_id: string; certificado_id: string; descripcion_cliente: string; estado?: string; revisado_por?: string | null; revisado_en?: string | null; decision?: string | null; created_at?: string }
-        Update: { id?: string; taller_id?: string; certificado_id?: string; descripcion_cliente?: string; estado?: string; revisado_por?: string | null; revisado_en?: string | null; decision?: string | null; created_at?: string }
-        Relationships: []
-      }
-      historial_reclamos_garantia: {
-        Row: { id: string; taller_id: string; reclamo_id: string; estado_anterior: string | null; estado_nuevo: string; decision: string | null; actor_id: string | null; ocurrido_en: string }
-        Insert: { id?: string; taller_id: string; reclamo_id: string; estado_anterior?: string | null; estado_nuevo: string; decision?: string | null; actor_id?: string | null; ocurrido_en?: string }
-        Update: { id?: string; taller_id?: string; reclamo_id?: string; estado_anterior?: string | null; estado_nuevo?: string; decision?: string | null; actor_id?: string | null; ocurrido_en?: string }
-        Relationships: []
-      }
-
-      trabajos_orden: {
         Row: {
-          id: string; taller_id: string; orden_id: string; descripcion: string;
-          descripcion_publica: string; notas_internas: string | null; estado: string;
-          posicion: number; mecanico_id: string | null; creado_por: string | null;
-          created_at: string; updated_at: string;
+          aplica: boolean
+          condiciones: string
+          descripcion_publica: string
+          dias: number | null
+          emitido_en: string
+          emitido_por: string | null
+          fecha_inicio: string
+          fecha_vencimiento: string | null
+          id: string
+          preset_nombre: string | null
+          taller_id: string
+          trabajo_id: string
         }
+        ComputedFields: never
         Insert: {
-          id?: string; taller_id?: string; orden_id: string; descripcion: string;
-          descripcion_publica: string; notas_internas?: string | null; estado?: string;
-          posicion?: number; mecanico_id?: string | null; creado_por?: string | null;
-          created_at?: string; updated_at?: string;
+          aplica: boolean
+          condiciones: string
+          descripcion_publica: string
+          dias?: number | null
+          emitido_en?: string
+          emitido_por?: string | null
+          fecha_inicio: string
+          fecha_vencimiento?: string | null
+          id?: string
+          preset_nombre?: string | null
+          taller_id: string
+          trabajo_id: string
         }
         Update: {
-          id?: string; taller_id?: string; orden_id?: string; descripcion?: string;
-          descripcion_publica?: string; notas_internas?: string | null; estado?: string;
-          posicion?: number; mecanico_id?: string | null; creado_por?: string | null;
-          created_at?: string; updated_at?: string;
+          aplica?: boolean
+          condiciones?: string
+          descripcion_publica?: string
+          dias?: number | null
+          emitido_en?: string
+          emitido_por?: string | null
+          fecha_inicio?: string
+          fecha_vencimiento?: string | null
+          id?: string
+          preset_nombre?: string | null
+          taller_id?: string
+          trabajo_id?: string
         }
-        Relationships: []
-      }
-      historial_estados_trabajo: {
-        Row: {
-          id: string; taller_id: string; trabajo_id: string; estado_anterior: string | null;
-          estado_nuevo: string; actor_id: string | null; ocurrido_en: string;
-        }
-        Insert: {
-          id?: string; taller_id: string; trabajo_id: string; estado_anterior?: string | null;
-          estado_nuevo: string; actor_id?: string | null; ocurrido_en?: string;
-        }
-        Update: {
-          id?: string; taller_id?: string; trabajo_id?: string; estado_anterior?: string | null;
-          estado_nuevo?: string; actor_id?: string | null; ocurrido_en?: string;
-        }
-        Relationships: []
-      }
-      historial_estados_orden: {
-        Row: {
-          id: string; taller_id: string; orden_id: string; estado_anterior: string | null;
-          estado_nuevo: string; actor_id: string | null; ocurrido_en: string;
-        }
-        Insert: {
-          id?: string; taller_id: string; orden_id: string; estado_anterior?: string | null;
-          estado_nuevo: string; actor_id?: string | null; ocurrido_en?: string;
-        }
-        Update: {
-          id?: string; taller_id?: string; orden_id?: string; estado_anterior?: string | null;
-          estado_nuevo?: string; actor_id?: string | null; ocurrido_en?: string;
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "certificados_garantia_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "certificados_garantia_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: true
+            referencedRelation: "trabajos_orden"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       clientes: {
         Row: {
@@ -134,6 +113,306 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "clientes_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      codigos_qr: {
+        Row: {
+          asignado_en: string | null
+          codigo: string
+          creado_por: string | null
+          created_at: string
+          estado: string
+          etiqueta: string | null
+          id: string
+          taller_id: string
+          vehiculo_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          asignado_en?: string | null
+          codigo: string
+          creado_por?: string | null
+          created_at?: string
+          estado?: string
+          etiqueta?: string | null
+          id?: string
+          taller_id?: string
+          vehiculo_id?: string | null
+        }
+        Update: {
+          asignado_en?: string | null
+          codigo?: string
+          creado_por?: string | null
+          created_at?: string
+          estado?: string
+          etiqueta?: string | null
+          id?: string
+          taller_id?: string
+          vehiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "codigos_qr_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "codigos_qr_vehiculo_id_fkey"
+            columns: ["vehiculo_id"]
+            isOneToOne: false
+            referencedRelation: "vehiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      evidencias_reparacion: {
+        Row: {
+          certificado_id: string | null
+          fase: string
+          id: string
+          leyenda: string
+          public_storage_path: string | null
+          storage_path: string
+          subido_en: string
+          subido_por: string | null
+          taller_id: string
+          trabajo_id: string
+          visible_cliente: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          certificado_id?: string | null
+          fase: string
+          id?: string
+          leyenda: string
+          public_storage_path?: string | null
+          storage_path: string
+          subido_en?: string
+          subido_por?: string | null
+          taller_id: string
+          trabajo_id: string
+          visible_cliente?: boolean
+        }
+        Update: {
+          certificado_id?: string | null
+          fase?: string
+          id?: string
+          leyenda?: string
+          public_storage_path?: string | null
+          storage_path?: string
+          subido_en?: string
+          subido_por?: string | null
+          taller_id?: string
+          trabajo_id?: string
+          visible_cliente?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidencias_reparacion_certificado_id_fkey"
+            columns: ["certificado_id"]
+            isOneToOne: false
+            referencedRelation: "certificados_garantia"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidencias_reparacion_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "evidencias_reparacion_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos_orden"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garantias_presets: {
+        Row: {
+          activo: boolean
+          condiciones: string
+          created_at: string
+          dias: number
+          id: string
+          nombre: string
+          taller_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          condiciones: string
+          created_at?: string
+          dias: number
+          id?: string
+          nombre: string
+          taller_id?: string
+          updated_at?: string
+        }
+        Update: {
+          activo?: boolean
+          condiciones?: string
+          created_at?: string
+          dias?: number
+          id?: string
+          nombre?: string
+          taller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garantias_presets_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historial_estados_orden: {
+        Row: {
+          actor_id: string | null
+          estado_anterior: string | null
+          estado_nuevo: string
+          id: string
+          ocurrido_en: string
+          orden_id: string
+          taller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          estado_anterior?: string | null
+          estado_nuevo: string
+          id?: string
+          ocurrido_en?: string
+          orden_id: string
+          taller_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          estado_anterior?: string | null
+          estado_nuevo?: string
+          id?: string
+          ocurrido_en?: string
+          orden_id?: string
+          taller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historial_estados_orden_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes_trabajo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historial_estados_orden_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historial_estados_trabajo: {
+        Row: {
+          actor_id: string | null
+          estado_anterior: string | null
+          estado_nuevo: string
+          id: string
+          ocurrido_en: string
+          taller_id: string
+          trabajo_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          estado_anterior?: string | null
+          estado_nuevo: string
+          id?: string
+          ocurrido_en?: string
+          taller_id: string
+          trabajo_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          estado_anterior?: string | null
+          estado_nuevo?: string
+          id?: string
+          ocurrido_en?: string
+          taller_id?: string
+          trabajo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historial_estados_trabajo_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historial_estados_trabajo_trabajo_id_fkey"
+            columns: ["trabajo_id"]
+            isOneToOne: false
+            referencedRelation: "trabajos_orden"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      historial_reclamos_garantia: {
+        Row: {
+          actor_id: string | null
+          decision: string | null
+          estado_anterior: string | null
+          estado_nuevo: string
+          id: string
+          ocurrido_en: string
+          reclamo_id: string
+          taller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          decision?: string | null
+          estado_anterior?: string | null
+          estado_nuevo: string
+          id?: string
+          ocurrido_en?: string
+          reclamo_id: string
+          taller_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          decision?: string | null
+          estado_anterior?: string | null
+          estado_nuevo?: string
+          id?: string
+          ocurrido_en?: string
+          reclamo_id?: string
+          taller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historial_reclamos_garantia_reclamo_id_fkey"
+            columns: ["reclamo_id"]
+            isOneToOne: false
+            referencedRelation: "reclamos_garantia"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "historial_reclamos_garantia_taller_id_fkey"
             columns: ["taller_id"]
             isOneToOne: false
             referencedRelation: "talleres"
@@ -199,10 +478,13 @@ export type Database = {
       orden_items: {
         Row: {
           cantidad: number
+          completado: boolean
+          costo_unitario: number
           created_at: string
           descripcion: string
           id: string
           orden_id: string
+          posicion: number
           precio_unitario: number
           producto_id: string | null
           taller_id: string
@@ -211,10 +493,13 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cantidad?: number
+          completado?: boolean
+          costo_unitario?: number
           created_at?: string
           descripcion: string
           id?: string
           orden_id: string
+          posicion?: number
           precio_unitario?: number
           producto_id?: string | null
           taller_id?: string
@@ -222,10 +507,13 @@ export type Database = {
         }
         Update: {
           cantidad?: number
+          completado?: boolean
+          costo_unitario?: number
           created_at?: string
           descripcion?: string
           id?: string
           orden_id?: string
+          posicion?: number
           precio_unitario?: number
           producto_id?: string | null
           taller_id?: string
@@ -261,9 +549,9 @@ export type Database = {
           created_at: string
           descripcion: string | null
           estado: string
+          estado_actualizado_en: string
           fecha_entrega: string | null
           fecha_estimada_entrega: string | null
-          estado_actualizado_en: string
           fecha_ingreso: string
           id: string
           km_ingreso: number | null
@@ -279,9 +567,9 @@ export type Database = {
           created_at?: string
           descripcion?: string | null
           estado?: string
+          estado_actualizado_en?: string
           fecha_entrega?: string | null
           fecha_estimada_entrega?: string | null
-          estado_actualizado_en?: string
           fecha_ingreso?: string
           id?: string
           km_ingreso?: number | null
@@ -296,9 +584,9 @@ export type Database = {
           created_at?: string
           descripcion?: string | null
           estado?: string
+          estado_actualizado_en?: string
           fecha_entrega?: string | null
           fecha_estimada_entrega?: string | null
-          estado_actualizado_en?: string
           fecha_ingreso?: string
           id?: string
           km_ingreso?: number | null
@@ -355,6 +643,242 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "perfiles_usuarios_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      presupuesto_items: {
+        Row: {
+          cantidad: number
+          completado: boolean
+          costo_unitario: number
+          created_at: string
+          descripcion: string
+          id: string
+          posicion: number
+          precio_unitario: number
+          presupuesto_id: string
+          taller_id: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          cantidad?: number
+          completado?: boolean
+          costo_unitario?: number
+          created_at?: string
+          descripcion: string
+          id?: string
+          posicion?: number
+          precio_unitario?: number
+          presupuesto_id: string
+          taller_id: string
+          tipo: string
+        }
+        Update: {
+          cantidad?: number
+          completado?: boolean
+          costo_unitario?: number
+          created_at?: string
+          descripcion?: string
+          id?: string
+          posicion?: number
+          precio_unitario?: number
+          presupuesto_id?: string
+          taller_id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presupuesto_items_presupuesto_id_fkey"
+            columns: ["presupuesto_id"]
+            isOneToOne: false
+            referencedRelation: "presupuestos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presupuesto_items_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      presupuestos: {
+        Row: {
+          anio: number | null
+          bonificacion_automatica: number
+          cliente_id: string | null
+          cliente_nombre: string | null
+          cliente_telefono: string | null
+          convertido_en: string | null
+          creado_por: string | null
+          created_at: string
+          descuento_manual: number
+          descuento_manual_activo: boolean
+          descuento_manual_porcentaje: number
+          estado: string
+          fecha_vencimiento: string | null
+          id: string
+          iva_activo: boolean
+          iva_importe: number
+          iva_porcentaje: number
+          iva_sobre: string
+          marca: string | null
+          modelo: string | null
+          numero: number
+          observaciones: string | null
+          orden_id: string | null
+          patente: string | null
+          subtotal: number
+          taller_id: string
+          total: number
+          updated_at: string
+          vehiculo_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anio?: number | null
+          bonificacion_automatica?: number
+          cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
+          convertido_en?: string | null
+          creado_por?: string | null
+          created_at?: string
+          descuento_manual?: number
+          descuento_manual_activo?: boolean
+          descuento_manual_porcentaje?: number
+          estado?: string
+          fecha_vencimiento?: string | null
+          id?: string
+          iva_activo?: boolean
+          iva_importe?: number
+          iva_porcentaje?: number
+          iva_sobre?: string
+          marca?: string | null
+          modelo?: string | null
+          numero?: number
+          observaciones?: string | null
+          orden_id?: string | null
+          patente?: string | null
+          subtotal?: number
+          taller_id?: string
+          total?: number
+          updated_at?: string
+          vehiculo_id?: string | null
+        }
+        Update: {
+          anio?: number | null
+          bonificacion_automatica?: number
+          cliente_id?: string | null
+          cliente_nombre?: string | null
+          cliente_telefono?: string | null
+          convertido_en?: string | null
+          creado_por?: string | null
+          created_at?: string
+          descuento_manual?: number
+          descuento_manual_activo?: boolean
+          descuento_manual_porcentaje?: number
+          estado?: string
+          fecha_vencimiento?: string | null
+          id?: string
+          iva_activo?: boolean
+          iva_importe?: number
+          iva_porcentaje?: number
+          iva_sobre?: string
+          marca?: string | null
+          modelo?: string | null
+          numero?: number
+          observaciones?: string | null
+          orden_id?: string | null
+          patente?: string | null
+          subtotal?: number
+          taller_id?: string
+          total?: number
+          updated_at?: string
+          vehiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presupuestos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presupuestos_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes_trabajo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presupuestos_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "presupuestos_vehiculo_id_fkey"
+            columns: ["vehiculo_id"]
+            isOneToOne: false
+            referencedRelation: "vehiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reclamos_garantia: {
+        Row: {
+          certificado_id: string
+          created_at: string
+          decision: string | null
+          descripcion_cliente: string
+          estado: string
+          id: string
+          revisado_en: string | null
+          revisado_por: string | null
+          taller_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          certificado_id: string
+          created_at?: string
+          decision?: string | null
+          descripcion_cliente: string
+          estado?: string
+          id?: string
+          revisado_en?: string | null
+          revisado_por?: string | null
+          taller_id: string
+        }
+        Update: {
+          certificado_id?: string
+          created_at?: string
+          decision?: string | null
+          descripcion_cliente?: string
+          estado?: string
+          id?: string
+          revisado_en?: string | null
+          revisado_por?: string | null
+          taller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reclamos_garantia_certificado_id_fkey"
+            columns: ["certificado_id"]
+            isOneToOne: false
+            referencedRelation: "certificados_garantia"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reclamos_garantia_taller_id_fkey"
             columns: ["taller_id"]
             isOneToOne: false
             referencedRelation: "talleres"
@@ -437,6 +961,67 @@ export type Database = {
           telefono?: string | null
         }
         Relationships: []
+      }
+      trabajos_orden: {
+        Row: {
+          creado_por: string | null
+          created_at: string
+          descripcion: string
+          descripcion_publica: string
+          estado: string
+          id: string
+          mecanico_id: string | null
+          notas_internas: string | null
+          orden_id: string
+          posicion: number
+          taller_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_por?: string | null
+          created_at?: string
+          descripcion: string
+          descripcion_publica: string
+          estado?: string
+          id?: string
+          mecanico_id?: string | null
+          notas_internas?: string | null
+          orden_id: string
+          posicion?: number
+          taller_id?: string
+          updated_at?: string
+        }
+        Update: {
+          creado_por?: string | null
+          created_at?: string
+          descripcion?: string
+          descripcion_publica?: string
+          estado?: string
+          id?: string
+          mecanico_id?: string | null
+          notas_internas?: string | null
+          orden_id?: string
+          posicion?: number
+          taller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trabajos_orden_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes_trabajo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trabajos_orden_taller_id_fkey"
+            columns: ["taller_id"]
+            isOneToOne: false
+            referencedRelation: "talleres"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       turnos: {
         Row: {
@@ -590,6 +1175,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      asignar_codigo_qr: {
+        Args: { _codigo_id: string; _vehiculo_id: string }
+        Returns: boolean
+      }
+      convertir_presupuesto_a_orden: {
+        Args: { _presupuesto_id: string }
+        Returns: string
+      }
       crear_taller: {
         Args: {
           _direccion: string
@@ -597,6 +1190,10 @@ export type Database = {
           _nombre: string
           _telefono: string
         }
+        Returns: string
+      }
+      guardar_presupuesto: {
+        Args: { _datos: Json; _items: Json; _presupuesto_id: string }
         Returns: string
       }
       has_role: {
@@ -609,7 +1206,10 @@ export type Database = {
       }
       historial_publico: { Args: { _token: string }; Returns: Json }
       mi_taller_id: { Args: Record<PropertyKey, never>; Returns: string }
-      solicitar_revision_garantia: { Args: { _token: string; _certificado_id: string; _descripcion: string }; Returns: string }
+      solicitar_revision_garantia: {
+        Args: { _certificado_id: string; _descripcion: string; _token: string }
+        Returns: string
+      }
     }
     Enums: {
       rol_taller: "dueno" | "mecanico"
