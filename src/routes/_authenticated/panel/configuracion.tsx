@@ -38,6 +38,9 @@ function ConfiguracionPage(){
  const [verificando,setVerificando]=useState(false);
  const [google,setGoogle]=useState(false);
  const [email,setEmail]=useState("");
+ const [nuevaPassword,setNuevaPassword]=useState("");
+ const [confirmarPassword,setConfirmarPassword]=useState("");
+ const [cambiandoPassword,setCambiandoPassword]=useState(false);
  useEffect(()=>{void supabase.auth.getUser().then(({data})=>{setTelefonoCuenta(data.user?.phone??"");setEmail(data.user?.email??"");setGoogle(Boolean(data.user?.identities?.some(i=>i.provider==="google")));});},[]);
  async function guardarTaller(e:React.FormEvent){
   e.preventDefault();if(!taller)return;
@@ -81,6 +84,19 @@ function ConfiguracionPage(){
   }catch(err){toast.error(err instanceof Error?err.message:"No se pudo verificar el teléfono.");}
   finally{setVerificando(false);}
  }
+ async function cambiarPassword(e:React.FormEvent){
+  e.preventDefault();
+  if(nuevaPassword.length<8){toast.error("La contraseña debe tener al menos 8 caracteres.");return;}
+  if(nuevaPassword!==confirmarPassword){toast.error("Las contraseñas no coinciden.");return;}
+  setCambiandoPassword(true);
+  try{
+   const {error}=await supabase.auth.updateUser({password:nuevaPassword});
+   if(error)throw error;
+   setNuevaPassword("");setConfirmarPassword("");
+   toast.success("Contraseña actualizada correctamente.");
+  }catch(err){toast.error(err instanceof Error?err.message:"No se pudo actualizar la contraseña. Volvé a iniciar sesión e intentá nuevamente.");}
+  finally{setCambiandoPassword(false);}
+ }
  async function vincularGoogle(){
   try{const {error}=await supabase.auth.linkIdentity({provider:"google",options:{redirectTo:window.location.origin+"/panel/configuracion"}});if(error)throw error;}
   catch(err){toast.error(err instanceof Error?err.message:"No se pudo iniciar la vinculación con Google.");}
@@ -112,6 +128,15 @@ function ConfiguracionPage(){
    <h2 className="mb-2 flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/> {traducir("Seguridad y recuperación de cuenta")}</h2>
    <p className="mb-4 text-sm text-muted-foreground">Email de la cuenta: <strong>{email||"No disponible"}</strong></p>
    <div className="space-y-3 rounded-lg bg-muted/50 p-4"><div className="flex items-center gap-2 font-medium"><Link2 className="size-4"/> Cuenta de Google</div><p className="text-sm text-muted-foreground">{google?"Google está vinculado a esta cuenta.":"Vinculá tu cuenta de Google para poder ingresar con Gmail."}</p><Button variant="outline" onClick={()=>void vincularGoogle()}><Mail className="size-4"/>{google?"Vincular otra cuenta Google":"Vincular Google"}</Button><p className="text-xs text-muted-foreground">La vinculación requiere que el proveedor Google esté habilitado en Supabase Auth.</p></div>
+   <form className="mt-4 space-y-3 rounded-lg border p-4" onSubmit={cambiarPassword}>
+    <div className="font-medium">{traducir("Cambiar contraseña")}</div>
+    <p className="text-sm text-muted-foreground">Si recuperaste el acceso con Google o SMS, podés establecer una contraseña nueva desde acá.</p>
+    <div className="grid gap-2 sm:grid-cols-2">
+     <div className="space-y-1"><Label>{traducir("Nueva contraseña")}</Label><Input type="password" autoComplete="new-password" minLength={8} required value={nuevaPassword} onChange={e=>setNuevaPassword(e.target.value)} placeholder="Mínimo 8 caracteres"/></div>
+     <div className="space-y-1"><Label>{traducir("Confirmar contraseña")}</Label><Input type="password" autoComplete="new-password" minLength={8} required value={confirmarPassword} onChange={e=>setConfirmarPassword(e.target.value)} placeholder="Repetí la contraseña"/></div>
+    </div>
+    <Button type="submit" disabled={cambiandoPassword||!nuevaPassword||!confirmarPassword}>{cambiandoPassword?<LoaderCircle className="size-4 animate-spin"/>:null}{traducir("Actualizar contraseña")}</Button>
+   </form>
    <div className="mt-4 space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2 font-medium"><Smartphone className="size-4"/> Teléfono verificado para recuperar el acceso</div><p className="text-sm text-muted-foreground">Al verificar un número, podrás recibir un código SMS para volver a ingresar si olvidás tu correo o contraseña. Debe estar habilitado el proveedor SMS en Supabase.</p><form className="flex flex-col gap-2 sm:flex-row" onSubmit={vincularTelefono}><Input aria-label="Teléfono con código de país" type="tel" placeholder="+5493815555555" value={telefonoCuenta} onChange={e=>setTelefonoCuenta(e.target.value)}/><Button type="submit" variant="outline" disabled={verificando}><Smartphone className="size-4"/> Enviar código</Button></form><form className="flex flex-col gap-2 sm:flex-row" onSubmit={confirmarTelefono}><Input aria-label="Código SMS" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button type="submit" disabled={verificando||!codigo.trim()}>{verificando?<LoaderCircle className="size-4 animate-spin"/>:"Verificar teléfono"}</Button></form><p className="text-xs text-muted-foreground">No usamos DNI como clave de búsqueda ni mostramos correos a partir de un documento. El teléfono se valida por SMS antes de permitir acceso.</p></div>
   </section>
  </div>;
