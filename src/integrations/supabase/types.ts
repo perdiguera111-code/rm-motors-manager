@@ -1192,6 +1192,10 @@ export type Database = {
         }
         Returns: string
       }
+      guardar_items_orden: {
+        Args: { _items: Json; _orden_id: string }
+        Returns: number
+      }
       guardar_presupuesto: {
         Args: { _datos: Json; _items: Json; _presupuesto_id: string }
         Returns: string
