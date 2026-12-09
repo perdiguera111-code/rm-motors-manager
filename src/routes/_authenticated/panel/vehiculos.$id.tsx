@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- El inventario QR se tipará al regenerar Supabase types con su migración. */
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -32,9 +31,8 @@ function FichaVehiculo() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc=useQueryClient();
   const [codigoQrId,setCodigoQrId]=useState("");
-  const db=supabase as any;
-  const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await db.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
-  const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await db.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
+  const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
+  const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
   if (!v) return null;
   const url = `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${v.qr_token}`;
   const wa = linkWhatsApp(v.cliente?.telefono);
@@ -100,7 +98,7 @@ function FichaVehiculo() {
             <p className="text-xs text-muted-foreground">Elegí un código disponible del inventario para esta ficha. El QR anterior se desactiva, pero su registro histórico se conserva.</p>
             <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={codigoQrId} onChange={e=>setCodigoQrId(e.target.value)}>
               <option value="">Seleccionar QR disponible…</option>
-              {(codigosDisponibles.data??[]).map((q:any)=><option key={q.id} value={q.id}>{q.codigo.slice(0,12)}…</option>)}
+              {(codigosDisponibles.data??[]).map((q)=><option key={q.id} value={q.id}>{q.codigo.slice(0,12)}…</option>)}
             </select>
             <Button className="w-full" disabled={!codigoQrId||asignarQr.isPending} onClick={()=>asignarQr.mutate()}>{asignarQr.isPending?"Asignando…":"Asignar este QR al vehículo"}</Button>
             {codigosDisponibles.data?.length===0&&<p className="text-xs text-muted-foreground">No hay códigos disponibles. <Link to="/panel/codigos-qr" className="text-primary underline">Generá un lote en Gestión de QR.</Link></p>}
