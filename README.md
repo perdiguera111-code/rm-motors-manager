@@ -45,7 +45,7 @@ bun run lint
 bun run build
 ```
 
-GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-development` y ramas `feat/**`.
+GitHub Actions ejecuta tests, lint y build en cada push a `main`, `independent-development`, `migration/taller-rodante` y ramas `feat/**`.
 
 ## Funciones presentes en la rama independiente
 
