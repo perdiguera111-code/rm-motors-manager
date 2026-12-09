@@ -315,8 +315,8 @@ function OrdenesPage() {
   });
 
   const ordenes = ordenesQuery.data ?? [];
-  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading;
-  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error;
+  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading;
+  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error;
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
