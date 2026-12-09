@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { usePreferencias } from "@/components/PreferenciasProvider";
 import { guiaCompletadaParaTaller, metadataConGuiaCompletada } from "@/lib/guia-inicial";
 
 type GuiaInicialProps = {
