@@ -30,7 +30,8 @@ El acceso por SMS sólo se ofrece a números previamente verificados y vinculado
 ## Recuperación por email y contraseñas
 
 - La recuperación por email ya está implementada y redirige a `/auth/restablecer`.
-- En Supabase, habilitar **Leaked Password Protection** en los ajustes de seguridad de Auth para rechazar contraseñas comprometidas.
+- Para producción, configurar un SMTP propio en **Authentication → Emails → SMTP Settings**. El servicio de email integrado de Supabase está restringido y es sólo para desarrollo/pruebas.
+- En **Authentication → Password Security**, habilitar **Leaked Password Protection** si el plan del proyecto lo permite. La documentación de Supabase indica que esta opción está disponible en Pro y superiores.
 - El DNI no se usa como credencial ni como mecanismo único para descubrir cuentas. El flujo utiliza email, Google o teléfono verificado.
 
 ## Seguridad
