@@ -153,6 +153,15 @@ function OrdenesPage() {
       return (data ?? []) as ItemOrden[];
     },
   });
+  const presupuestosVinculadosQuery = useQuery({
+    queryKey: ["presupuestos-vinculados-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("presupuestos").select("orden_id").eq("taller_id", taller!.id).not("orden_id", "is", null);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
   const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);
   const nombresUsuarios = useMemo(
@@ -177,6 +186,8 @@ function OrdenesPage() {
     }
     return agrupados;
   }, [itemsOrdenQuery.data]);
+  const ordenesDesdePresupuesto = useMemo(() => new Set((presupuestosVinculadosQuery.data ?? []).map((item) => item.orden_id).filter((id): id is string => id !== null)), [presupuestosVinculadosQuery.data]);
+  const esOrdenDePresupuesto = Boolean(ordenParaCostos && ordenesDesdePresupuesto.has(ordenParaCostos.id));
   const totalCostosBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.costo_unitario, 0), [itemsCostos]);
   const totalVentaBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.precio_unitario, 0), [itemsCostos]);
   const abrirCostos = (orden: Orden) => {
@@ -315,8 +326,8 @@ function OrdenesPage() {
   });
 
   const ordenes = ordenesQuery.data ?? [];
-  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading;
-  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error;
+  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading;
+  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error;
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -342,7 +353,7 @@ function OrdenesPage() {
         <section className="space-y-2 rounded-lg border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="flex items-center gap-2 text-sm font-semibold"><Calculator className="size-4" /> Resumen económico</p><p className="mt-1 text-lg font-bold">{money(o.total)}</p></div>
-            <Button size="sm" variant="outline" disabled={itemsOrdenQuery.isLoading} onClick={() => abrirCostos(o)}><Save className="size-3.5" /> Editar conceptos</Button>
+            <Button size="sm" variant="outline" disabled={itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading} onClick={() => abrirCostos(o)}><Save className="size-3.5" /> Editar conceptos</Button>
           </div>
           {(itemsPorOrden.get(o.id) ?? []).length > 0 && <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
             {(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.cantidad} × {item.descripcion}</span><span className="shrink-0">{money(item.cantidad * item.precio_unitario)}</span></div>)}
@@ -396,19 +407,19 @@ function OrdenesPage() {
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Conceptos y costos · Orden #{ordenParaCostos?.numero}</DialogTitle></DialogHeader>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemsEconomicos.mutate(); }}>
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">Agregá mano de obra, repuestos y materiales. Los costos son internos; el cliente ve el precio de venta.</p><Button type="button" size="sm" variant="outline" onClick={agregarItemCosto}><Plus className="size-3.5" /> Agregar concepto</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{esOrdenDePresupuesto ? "Esta orden proviene de un presupuesto aprobado. El importe acordado queda bloqueado; podés actualizar costos internos y marcar trabajos realizados." : "Agregá mano de obra, repuestos y materiales. Los costos son internos; el total se actualiza al guardar."}</p><Button type="button" size="sm" variant="outline" disabled={esOrdenDePresupuesto} onClick={agregarItemCosto}><Plus className="size-3.5" /> Agregar concepto</Button></div>
           {itemsCostos.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Esta orden todavía no tiene conceptos económicos.</div> : itemsCostos.map((item) => <div key={item.key} className="space-y-3 rounded-lg border p-3">
-            <div className="flex items-center justify-between gap-2"><Label>Tipo de concepto</Label><Button type="button" size="icon" variant="ghost" aria-label="Eliminar concepto" onClick={() => setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key))}><Trash2 className="size-4 text-destructive" /></Button></div>
-            <select aria-label="Tipo de concepto" value={item.tipo} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="reparacion">Reparación / mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
-            <Input aria-label="Descripción" required value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Descripción del trabajo, repuesto o material" />
+            <div className="flex items-center justify-between gap-2"><Label>Tipo de concepto</Label><Button type="button" size="icon" variant="ghost" aria-label="Eliminar concepto" disabled={esOrdenDePresupuesto} onClick={() => setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key))}><Trash2 className="size-4 text-destructive" /></Button></div>
+            <select aria-label="Tipo de concepto" value={item.tipo} disabled={esOrdenDePresupuesto} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="reparacion">Reparación / mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
+            <Input aria-label="Descripción" required disabled={esOrdenDePresupuesto} value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Descripción del trabajo, repuesto o material" />
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="space-y-1"><Label>Cantidad</Label><Input type="number" min="0.01" step="0.01" value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0, Number(event.target.value) || 0) })} /></div>
+              <div className="space-y-1"><Label>Cantidad</Label><Input type="number" min="0.01" step="0.01" disabled={esOrdenDePresupuesto} value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0, Number(event.target.value) || 0) })} /></div>
               <div className="space-y-1"><Label>Costo unitario</Label><Input type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
-              <div className="space-y-1"><Label>Precio unitario</Label><Input type="number" min="0" step="0.01" value={item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
+              <div className="space-y-1"><Label>Precio unitario</Label><Input type="number" min="0" step="0.01" disabled={esOrdenDePresupuesto} value={item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
               <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={item.completado} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
             </div>
           </div>)}
-          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-3"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">Precio de venta</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div><div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
+          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">{esOrdenDePresupuesto ? "Subtotal de conceptos" : "Precio de venta"}</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div>{esOrdenDePresupuesto&&<div><p className="text-xs text-muted-foreground">Total aprobado</p><p className="font-semibold">{money(ordenParaCostos?.total ?? 0)}</p></div>}<div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOrdenParaCostos(null)}>Cancelar</Button><Button type="submit" disabled={guardarItemsEconomicos.isPending}>{guardarItemsEconomicos.isPending ? "Guardando…" : "Guardar conceptos y total"}</Button></div>
         </form>
       </DialogContent>
