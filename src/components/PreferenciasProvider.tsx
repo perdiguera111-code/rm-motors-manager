@@ -1,0 +1,46 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+
+export type Idioma = "es" | "en" | "pt";
+export type Tema = "rojo" | "azul" | "verde" | "violeta" | "ambar";
+type Preferencias = { idioma: Idioma; tema: Tema; setIdioma: (v: Idioma) => void; setTema: (v: Tema) => void; traducir: (texto: string) => string };
+const Contexto = createContext<Preferencias | null>(null);
+const IDIOMA_KEY = "rm-motors-idioma";
+const TEMA_KEY = "rm-motors-tema";
+
+const traducciones: Record<Idioma, Record<string, string>> = {
+ es: {},
+ en: {
+  "Inicio":"Home","Órdenes de Trabajo":"Work Orders","Órdenes":"Orders","Presupuestos":"Quotes","Gestión de códigos QR":"QR Code Management","Códigos QR":"QR Codes","Garantías y Evidencias":"Warranties & Evidence","Garantías":"Warranties","R&M AI":"R&M AI","Biblioteca técnica Toyota":"Toyota Technical Library","Biblioteca":"Library","Clientes y Autos":"Customers & Vehicles","Clientes":"Customers","Turnos":"Appointments","Caja":"Cash Desk","Stock":"Inventory","Configuración del Taller":"Workshop Settings","Ajustes":"Settings","Mi plan y pagos":"Plan & Billing","Mi plan":"My Plan","Cerrar sesión":"Sign out","Colapsar":"Collapse","Más secciones":"More sections","Guía":"Guide","Bienvenido a":"Welcome to","¡Hola!":"Hello!","Todavía no hay órdenes de trabajo":"There are no work orders yet","Crear primera orden":"Create first work order","Nueva orden":"New work order","Ingresos, seguimiento individual, fechas estimadas y entrega.":"Vehicle intake, individual progress, estimated dates and delivery."
+ },
+ pt: {
+  "Inicio":"Início","Órdenes de Trabajo":"Ordens de serviço","Órdenes":"Ordens","Presupuestos":"Orçamentos","Gestión de códigos QR":"Gestão de códigos QR","Códigos QR":"Códigos QR","Garantías y Evidencias":"Garantias e evidências","Garantías":"Garantias","R&M AI":"R&M AI","Biblioteca técnica Toyota":"Biblioteca técnica Toyota","Biblioteca":"Biblioteca","Clientes y Autos":"Clientes e veículos","Clientes":"Clientes","Turnos":"Agendamentos","Caja":"Caixa","Stock":"Estoque","Configuración del Taller":"Configurações da oficina","Ajustes":"Ajustes","Mi plan y pagos":"Meu plano e pagamentos","Mi plan":"Meu plano","Cerrar sesión":"Sair","Colapsar":"Recolher","Más secciones":"Mais seções","Guía":"Guia","Bienvenido a":"Bem-vindo à","¡Hola!":"Olá!","Todavía no hay órdenes de trabajo":"Ainda não há ordens de serviço","Crear primera orden":"Criar primeira ordem","Nueva orden":"Nova ordem","Ingresos, seguimiento individual, fechas estimadas y entrega.":"Entrada de veículos, acompanhamento, prazos estimados e entrega."
+ }
+};
+const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
+ rojo:{primary:"oklch(0.58 0.22 28)",accent:"oklch(0.94 0.035 28)",sidebar:"oklch(0.58 0.22 28)"},
+ azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)"},
+ verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)"},
+ violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)"},
+ ambar:{primary:"oklch(0.66 0.17 75)",accent:"oklch(0.95 0.045 75)",sidebar:"oklch(0.66 0.17 75)"}
+};
+
+export function PreferenciasProvider({children}:{children:ReactNode}) {
+ const [idioma,setIdioma] = useState<Idioma>("es");
+ const [tema,setTema] = useState<Tema>("rojo");
+ useEffect(()=>{
+  const i=localStorage.getItem(IDIOMA_KEY); if(i==="es"||i==="en"||i==="pt")setIdioma(i);
+  const t=localStorage.getItem(TEMA_KEY); if(t==="rojo"||t==="azul"||t==="verde"||t==="violeta"||t==="ambar")setTema(t);
+ },[]);
+ useEffect(()=>{
+  document.documentElement.lang=idioma==="es"?"es-AR":idioma==="pt"?"pt-BR":"en";
+  localStorage.setItem(IDIOMA_KEY,idioma);
+ },[idioma]);
+ useEffect(()=>{
+  const root=document.documentElement;const c=colores[tema];
+  root.style.setProperty("--primary",c.primary);root.style.setProperty("--ring",c.primary);root.style.setProperty("--sidebar-primary",c.sidebar);root.style.setProperty("--accent",c.accent);root.style.setProperty("--accent-foreground",c.primary);
+  localStorage.setItem(TEMA_KEY,tema);
+ },[tema]);
+ const value=useMemo(()=>({idioma,tema,setIdioma,setTema,traducir:(texto:string)=>traducciones[idioma][texto]??texto}),[idioma,tema]);
+ return <Contexto.Provider value={value}>{children}</Contexto.Provider>;
+}
+export function usePreferencias(){const value=useContext(Contexto);if(!value)throw new Error("usePreferencias debe usarse dentro de PreferenciasProvider");return value;}
