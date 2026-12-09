@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { QrCode, Plus, Printer, Link2, Ban, Upload, LoaderCircle } from "lucide-react";
+import { QrCode, Plus, Printer, Link2, Ban, Upload, LoaderCircle, Camera } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,13 +15,48 @@ export const Route=createFileRoute("/_authenticated/panel/codigos-qr")({
  component:CodigosQRPage,
 });
 type Codigo={id:string;codigo:string;estado:"disponible"|"asignado"|"desactivado";vehiculo_id:string|null;created_at:string};
+type DetectorQR = new (options:{formats:string[]})=>{detect:(source:HTMLVideoElement)=>Promise<{rawValue:string}[]>};
 function CodigosQRPage(){
  const {data:taller}=useSuspenseQuery(miTallerQuery);const qc=useQueryClient();
- const [cantidad,setCantidad]=useState("12");const [importar,setImportar]=useState("");const [asignaciones,setAsignaciones]=useState<Record<string,string>>({});const [modoImpresion,setModoImpresion]=useState(false);
+ const [cantidad,setCantidad]=useState("12");const [importar,setImportar]=useState("");const [asignaciones,setAsignaciones]=useState<Record<string,string>>({});const [modoImpresion,setModoImpresion]=useState(false);const [scanOpen,setScanOpen]=useState(false);const [scanError,setScanError]=useState("");const videoRef=useRef<HTMLVideoElement>(null);
  const codigos=useQuery({queryKey:["inventario-qr",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("*").eq("taller_id",taller!.id).order("created_at",{ascending:false});if(error)throw error;return data as Codigo[]}});
  const vehiculos=useQuery({queryKey:["vehiculos-qr",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("vehiculos").select("id,patente,marca,modelo").eq("taller_id",taller!.id).order("patente");if(error)throw error;return data??[]}});
  const refrescar=()=>qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]});
  useEffect(()=>{if(modoImpresion){const timer=window.setTimeout(()=>{window.print();setModoImpresion(false);},250);return()=>window.clearTimeout(timer);}},[modoImpresion]);
+ useEffect(()=>{
+  if(!scanOpen)return;
+  let detenido=false;let frame=0;let stream:MediaStream|null=null;
+  const iniciar=async()=>{
+   const Detector=(window as unknown as {BarcodeDetector?:DetectorQR}).BarcodeDetector;
+   if(!Detector){setScanError("Este navegador no admite lectura QR por cámara. Podés pegar o importar los códigos manualmente.");return;}
+   if(!navigator.mediaDevices?.getUserMedia){setScanError("No hay acceso a la cámara en este dispositivo.");return;}
+   try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    const video=videoRef.current;if(!video)throw new Error("No se pudo iniciar la vista de cámara.");
+    video.srcObject=stream;await video.play();
+    const detector=new Detector({formats:["qr_code"]});
+    const leer=async()=>{
+     if(detenido)return;
+     if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){
+      try{
+       const codigosDetectados=await detector.detect(video);
+       if(codigosDetectados.length){
+        const raw=codigosDetectados[0].rawValue;
+        let token=raw;
+        try{const parsed=new URL(raw);const partes=parsed.pathname.split("/").filter(Boolean);token=partes.at(-1)??raw;}catch{/* El QR contiene un token directo. */}
+        setImportar(actual=>[actual.trim(),token.trim()].filter(Boolean).join("\\n"));
+        setScanOpen(false);return;
+       }
+      }catch{setScanError("No se pudo leer el QR. Probá acercar o enfocar nuevamente.");}
+     }
+     frame=requestAnimationFrame(()=>void leer());
+    };
+    void leer();
+   }catch(err){setScanError(err instanceof Error?err.message:"No se pudo acceder a la cámara.");}
+  };
+  void iniciar();
+  return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());if(videoRef.current)videoRef.current.srcObject=null;};
+ },[scanOpen]);
  const generar=useMutation({mutationFn:async()=>{const n=Number(cantidad);if(!Number.isInteger(n)||n<1||n>300)throw new Error("Elegí una cantidad entre 1 y 300.");const rows=Array.from({length:n},()=>({taller_id:taller!.id,codigo:crypto.randomUUID().replace(/-/g,""),estado:"disponible"}));const {error}=await supabase.from("codigos_qr").insert(rows);if(error)throw error;},onSuccess:async()=>{await refrescar();toast.success("Códigos QR generados y agregados al inventario.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudieron generar los QR")});
  const importarCodigos=useMutation({mutationFn:async()=>{const tokens=[...new Set(importar.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];if(!tokens.length)throw new Error("Pegá uno o más identificadores QR.");if(tokens.some(t=>t.length<16))throw new Error("Cada token debe tener al menos 16 caracteres.");const rows=tokens.map(token=>({taller_id:taller!.id,codigo:token,estado:"disponible"}));const {error}=await supabase.from("codigos_qr").insert(rows);if(error)throw error;return tokens.length;},onSuccess:async(n)=>{setImportar("");await refrescar();toast.success(n+" códigos importados.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudieron importar los códigos")});
  const asignar=useMutation({mutationFn:async({codigo,vehiculoId}:{codigo:Codigo;vehiculoId:string})=>{if(!vehiculoId)throw new Error("Seleccioná un vehículo.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigo.id,_vehiculo_id:vehiculoId});if(error)throw error;},onSuccess:async()=>{await refrescar();toast.success("QR asignado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar")});
@@ -32,7 +67,7 @@ function CodigosQRPage(){
   <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">Total de códigos</p><p className="text-2xl font-bold">{rows.length}</p></div><div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">Disponibles</p><p className="text-2xl font-bold">{disponibles}</p></div><div className="rounded-xl border p-4"><p className="text-sm text-muted-foreground">Asignados</p><p className="text-2xl font-bold">{asignados}</p></div></div>
   <div className="grid gap-4 lg:grid-cols-2">
    <section className="space-y-3 rounded-xl border bg-card p-4"><h2 className="flex items-center gap-2 font-semibold"><QrCode className="size-5"/> Generar nuevos códigos</h2><p className="text-sm text-muted-foreground">Se crean tokens únicos sin vehículo asociado. Podés imprimirlos ahora y asignarlos más adelante.</p><div className="flex gap-2"><Input type="number" min="1" max="300" value={cantidad} onChange={e=>setCantidad(e.target.value)}/><Button disabled={generar.isPending} onClick={()=>generar.mutate()}><Plus className="size-4"/> Generar lote</Button></div><p className="text-xs text-muted-foreground">Máximo 300 por lote.</p></section>
-   <section className="space-y-3 rounded-xl border bg-card p-4"><h2 className="flex items-center gap-2 font-semibold"><Upload className="size-5"/> Importar códigos existentes</h2><p className="text-sm text-muted-foreground">Pegá los identificadores de tus QR preimpresos. Separalos por salto de línea, coma o espacio.</p><textarea className="min-h-24 w-full rounded-md border bg-background p-3 font-mono text-xs" placeholder={"Identificador QR 1\nIdentificador QR 2"} value={importar} onChange={e=>setImportar(e.target.value)}/><Button variant="outline" disabled={importarCodigos.isPending} onClick={()=>importarCodigos.mutate()}><Upload className="size-4"/> Importar al inventario</Button></section>
+   <section className="space-y-3 rounded-xl border bg-card p-4"><h2 className="flex items-center gap-2 font-semibold"><Upload className="size-5"/> Importar códigos existentes</h2><p className="text-sm text-muted-foreground">Pegá los identificadores de tus QR preimpresos o leelos con la cámara. Separalos por salto de línea, coma o espacio.</p><Button type="button" variant="outline" onClick={()=>{setScanError("");setScanOpen(true);}}><Camera className="size-4"/> Escanear QR con cámara</Button>{scanOpen&&<div className="space-y-2 rounded-lg border p-2"><video ref={videoRef} autoPlay muted playsInline className="max-h-64 w-full rounded-md bg-black object-contain"/>{scanError&&<p role="alert" className="text-xs text-destructive">{scanError}</p>}<Button type="button" variant="ghost" size="sm" onClick={()=>setScanOpen(false)}>Cerrar escáner</Button></div>}<textarea className="min-h-24 w-full rounded-md border bg-background p-3 font-mono text-xs" placeholder={"Identificador QR 1\\nIdentificador QR 2"} value={importar} onChange={e=>setImportar(e.target.value)}/><Button variant="outline" disabled={importarCodigos.isPending} onClick={()=>importarCodigos.mutate()}><Upload className="size-4"/> Importar al inventario</Button></section>
   </div>
   <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Inventario de QR</h2><Button variant="outline" onClick={()=>setModoImpresion(true)}><Printer className="size-4"/> Imprimir disponibles</Button></div>
   {codigos.isLoading?<div className="flex justify-center p-8"><LoaderCircle className="size-5 animate-spin"/></div>:codigos.error?<p className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{String(codigos.error)}</p>:rows.length===0?<div className="rounded-xl border border-dashed p-10 text-center"><QrCode className="mx-auto mb-3 size-9 text-muted-foreground"/><p className="font-semibold">Todavía no hay códigos en el inventario</p><p className="mt-1 text-sm text-muted-foreground">Generá un lote o importá tus QR preimpresos.</p></div>:<div className="qr-print-area"><style>{`@media print { body * { visibility: hidden !important; } .qr-print-area, .qr-print-area * { visibility: visible !important; } .qr-print-area { position: absolute; inset: 0 auto auto 0; width: 100%; } .qr-print-grid { display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7mm; } .qr-card { break-inside: avoid; page-break-inside: avoid; border: 1px solid #222; } .no-print { display: none !important; } }`}</style><div className="qr-print-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.filter(c=>!modoImpresion||c.estado==="disponible").map(c=><article key={c.id} className="qr-card space-y-3 rounded-xl border bg-card p-4">
