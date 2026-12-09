@@ -149,7 +149,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                 disabled={guardando}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
               >
-                Omitir guía
+                {traducir("Omitir guía")}
               </button>
               <div className="flex items-center gap-2">
                 {paso > 0 && (
@@ -159,7 +159,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                     disabled={guardando}
                     className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
                   >
-                    <ChevronLeft className="size-4" /> Atrás
+                    <ChevronLeft className="size-4" /> {traducir("Atrás")}
                   </button>
                 )}
                 {paso < PASOS.length - 1 ? (
@@ -169,7 +169,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                     disabled={guardando}
                     className="inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
-                    Siguiente <ChevronRight className="size-4" />
+                    {traducir("Siguiente")} <ChevronRight className="size-4" />
                   </button>
                 ) : (
                   <button
