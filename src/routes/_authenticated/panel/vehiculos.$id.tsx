@@ -1,5 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer } from "lucide-react";
 import { vehiculoQuery } from "@/lib/clientes";
@@ -26,6 +29,11 @@ function FichaVehiculo() {
   const { id } = Route.useParams();
   const { data: v } = useSuspenseQuery(vehiculoQuery(id));
   const { data: taller } = useSuspenseQuery(miTallerQuery);
+  const qc=useQueryClient();
+  const [codigoQrId,setCodigoQrId]=useState("");
+  const db=supabase as any;
+  const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await db.from("codigos_qr").select("id,token").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
+  const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await db.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
   if (!v) return null;
   const url = `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${v.qr_token}`;
   const wa = linkWhatsApp(v.cliente?.telefono);
@@ -86,6 +94,16 @@ function FichaVehiculo() {
         </div>
 
         <aside className="space-y-3">
+          <section className="no-print mx-auto w-full max-w-[340px] space-y-3 rounded-xl border bg-card p-4">
+            <h2 className="font-semibold">Asignar / reemplazar QR</h2>
+            <p className="text-xs text-muted-foreground">Elegí un código disponible del inventario para esta ficha. El QR anterior se desactiva, pero su registro histórico se conserva.</p>
+            <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={codigoQrId} onChange={e=>setCodigoQrId(e.target.value)}>
+              <option value="">Seleccionar QR disponible…</option>
+              {(codigosDisponibles.data??[]).map((q:any)=><option key={q.id} value={q.id}>{q.token.slice(0,12)}…</option>)}
+            </select>
+            <Button className="w-full" disabled={!codigoQrId||asignarQr.isPending} onClick={()=>asignarQr.mutate()}>{asignarQr.isPending?"Asignando…":"Asignar este QR al vehículo"}</Button>
+            {codigosDisponibles.data?.length===0&&<p className="text-xs text-muted-foreground">No hay códigos disponibles. <Link to="/panel/codigos-qr" className="text-primary underline">Generá un lote en Gestión de QR.</Link></p>}
+          </section>
           <div className="oblea mx-auto w-[300px] rounded-2xl border-2 border-foreground bg-white p-5 text-center text-black">
             <div className="flex items-center justify-center gap-2">
               {taller?.logoUrl && <img src={taller.logoUrl} alt="" className="size-10 rounded-md object-cover" />}
