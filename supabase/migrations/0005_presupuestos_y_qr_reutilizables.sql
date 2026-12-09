@@ -218,3 +218,15 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
 $$;
 REVOKE ALL ON FUNCTION public.historial_publico(text) FROM public;
 GRANT EXECUTE ON FUNCTION public.historial_publico(text) TO anon, authenticated, service_role;
+
+-- Snapshots adicionales para conservar la información fiscal y de costos al convertir una cotización.
+ALTER TABLE public.presupuestos
+  ADD COLUMN cliente_nombre text,
+  ADD COLUMN cliente_telefono text;
+ALTER TABLE public.orden_items
+  ADD COLUMN IF NOT EXISTS costo_unitario numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE public.ordenes_trabajo
+  ADD COLUMN IF NOT EXISTS iva_activo boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS iva_porcentaje numeric(5,2) NOT NULL DEFAULT 21,
+  ADD COLUMN IF NOT EXISTS descuento_manual numeric(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS bonificacion_automatica numeric(12,2) NOT NULL DEFAULT 0;
