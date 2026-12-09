@@ -317,10 +317,16 @@ function OrdenesPage() {
       const { error } = await supabase.from("trabajos_orden").update({ estado })
         .eq("id", reparacion.id).eq("taller_id", taller!.id);
       if (error) throw error;
+      if (ordenesDesdePresupuesto.has(reparacion.orden_id)) {
+        const { error: itemError } = await supabase.from("orden_items").update({ completado: estado === "listo_para_retirar" || estado === "entregado" })
+          .eq("orden_id", reparacion.orden_id).eq("taller_id", taller!.id).eq("tipo", "reparacion").eq("posicion", reparacion.posicion);
+        if (itemError) throw itemError;
+      }
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] });
       await qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo actualizar la reparación"),
   });
@@ -416,7 +422,7 @@ function OrdenesPage() {
               <div className="space-y-1"><Label>Cantidad</Label><Input type="number" min="0.01" step="0.01" disabled={esOrdenDePresupuesto} value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0, Number(event.target.value) || 0) })} /></div>
               <div className="space-y-1"><Label>Costo unitario</Label><Input type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
               <div className="space-y-1"><Label>Precio unitario</Label><Input type="number" min="0" step="0.01" disabled={esOrdenDePresupuesto} value={item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
-              <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={item.completado} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={item.completado} disabled={esOrdenDePresupuesto} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
             </div>
           </div>)}
           <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">{esOrdenDePresupuesto ? "Subtotal de conceptos" : "Precio de venta"}</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div>{esOrdenDePresupuesto&&<div><p className="text-xs text-muted-foreground">Total aprobado</p><p className="font-semibold">{money(ordenParaCostos?.total ?? 0)}</p></div>}<div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
