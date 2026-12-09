@@ -8,6 +8,7 @@ import { SECCIONES } from "@/lib/secciones";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { GuiaInicial } from "@/components/GuiaInicial";
+import { usePreferencias } from "@/components/PreferenciasProvider";
 
 export const Route = createFileRoute("/_authenticated/panel")({
   head: () => ({ meta: [{ title: "Panel · R&M Motors" }] }),
@@ -30,6 +31,7 @@ function Logo({ url, nombre, className }: { url: string | null; nombre: string; 
 
 function PanelLayout() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
+  const { traducir } = usePreferencias();
   const [colapsado, setColapsado] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
   const qc = useQueryClient();
@@ -59,7 +61,7 @@ function PanelLayout() {
               className={linkCls}
               activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground" }}>
               <s.icon className="size-5 shrink-0" />
-              {!colapsado && <span className="truncate">{s.label}</span>}
+              {!colapsado && <span className="truncate">{traducir(s.label)}</span>}
             </Link>
           ))}
         </nav>
@@ -109,7 +111,7 @@ function PanelLayout() {
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
             activeProps={{ className: "text-primary" }}>
             <s.icon className="size-5" />
-            {"corto" in s ? s.corto : s.label}
+            {"corto" in s ? traducir(s.corto) : traducir(s.label)}
           </Link>
         ))}
         <button onClick={() => setMasAbierto(true)} className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground">
@@ -118,13 +120,13 @@ function PanelLayout() {
       </nav>
       <Sheet open={masAbierto} onOpenChange={setMasAbierto}>
         <SheetContent side="bottom" className="rounded-t-2xl">
-          <SheetHeader><SheetTitle className="flex items-center gap-2"><Menu className="size-4" /> Más secciones</SheetTitle></SheetHeader>
+          <SheetHeader><SheetTitle className="flex items-center gap-2"><Menu className="size-4" /> {traducir("Más secciones")}</SheetTitle></SheetHeader>
           <div className="grid gap-1 px-4 pb-6">
             {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(4).map((s) => (
               <Link key={s.to} to={s.to} onClick={() => setMasAbierto(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-muted"
                 activeProps={{ className: "bg-accent text-accent-foreground" }}>
-                <s.icon className="size-5" /> {s.label}
+                <s.icon className="size-5" /> {traducir(s.label)}
               </Link>
             ))}
             <button onClick={salir} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium text-destructive hover:bg-muted">
