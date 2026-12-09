@@ -377,3 +377,34 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.guardar_presupuesto(uuid,jsonb,jsonb) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.guardar_presupuesto(uuid,jsonb,jsonb) TO authenticated;
+
+-- Asignación transaccional desde la ficha del vehículo.
+-- El QR anterior queda desactivado (registro histórico conservado) y sólo el nuevo queda activo.
+CREATE OR REPLACE FUNCTION public.asignar_codigo_qr(_codigo_id uuid, _vehiculo_id uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
+DECLARE
+  _taller uuid := public.mi_taller_id();
+  _nuevo_token text;
+  _token_anterior text;
+BEGIN
+  IF _taller IS NULL THEN RAISE EXCEPTION 'No hay un taller activo'; END IF;
+  SELECT qr_token INTO _token_anterior FROM public.vehiculos
+    WHERE id = _vehiculo_id AND taller_id = _taller FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Vehículo no encontrado'; END IF;
+  SELECT token INTO _nuevo_token FROM public.codigos_qr
+    WHERE id = _codigo_id AND taller_id = _taller AND estado = 'disponible'
+    FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'El código QR ya no está disponible'; END IF;
+
+  UPDATE public.codigos_qr SET estado = 'desactivado'
+    WHERE taller_id = _taller AND token = _token_anterior AND estado = 'asignado'
+      AND vehiculo_id = _vehiculo_id;
+  UPDATE public.vehiculos SET qr_token = _nuevo_token
+    WHERE id = _vehiculo_id AND taller_id = _taller;
+  UPDATE public.codigos_qr SET estado = 'asignado', vehiculo_id = _vehiculo_id
+    WHERE id = _codigo_id AND taller_id = _taller AND estado = 'disponible';
+  IF NOT FOUND THEN RAISE EXCEPTION 'No se pudo completar la asignación QR'; END IF;
+  RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.asignar_codigo_qr(uuid,uuid) FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.asignar_codigo_qr(uuid,uuid) TO authenticated;
