@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- El inventario QR se tipará al regenerar Supabase types con su migración. */
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
