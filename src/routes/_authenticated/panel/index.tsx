@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
-import { GuiaInicial } from "@/components/GuiaInicial";
 import { usePreferencias } from "@/components/PreferenciasProvider";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
@@ -15,7 +14,7 @@ function Inicio() {
   const { traducir } = usePreferencias();
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>{taller && <GuiaInicial tallerId={taller.id} nombreTaller={taller.nombre} />}</div>
+      <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
       <h1 className="font-display text-2xl font-bold sm:text-3xl">{traducir("Bienvenido a")} {taller?.nombre}</h1>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno").slice(1).map((s) => (
