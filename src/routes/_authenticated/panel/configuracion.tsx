@@ -27,7 +27,7 @@ const TEMAS: {id:Tema;nombre:string;color:string}[] = [
 function ConfiguracionPage(){
  const {data:taller}=useSuspenseQuery(miTallerQuery);
  const qc=useQueryClient();
- const {idioma,tema,setIdioma,setTema}=usePreferencias();
+ const {idioma,tema,setIdioma,setTema,traducir}=usePreferencias();
  const [nombre,setNombre]=useState(taller?.nombre??"");
  const [telefono,setTelefono]=useState(taller?.telefono??"");
  const [direccion,setDireccion]=useState(taller?.direccion??"");
@@ -86,30 +86,30 @@ function ConfiguracionPage(){
   catch(err){toast.error(err instanceof Error?err.message:"No se pudo iniciar la vinculación con Google.");}
  }
  return <div className="space-y-6">
-  <header><h1 className="font-display text-2xl font-bold">Configuración</h1><p className="text-sm text-muted-foreground">Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.</p></header>
+  <header><h1 className="font-display text-2xl font-bold">{traducir("Configuración")}</h1><p className="text-sm text-muted-foreground">Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.</p></header>
   <section className="rounded-xl border bg-card p-5">
-   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> Datos del taller</h2>
+   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> {traducir("Datos del taller")}</h2>
    {taller?.rol!=="dueno"&&<p className="mb-3 rounded-lg bg-muted p-3 text-sm">Tu usuario puede consultar esta información, pero sólo el dueño puede editarla.</p>}
    <form className="space-y-4" onSubmit={guardarTaller}>
     <div className="flex items-center gap-4"><label className="grid size-20 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed bg-muted text-muted-foreground">{logo?<img src={URL.createObjectURL(logo)} alt="Vista previa del logo" className="size-full object-cover"/>:taller?.logoUrl?<img src={taller.logoUrl} alt="Logo del taller" className="size-full object-cover"/>:<ImagePlus className="size-6"/>}<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={e=>setLogo(e.target.files?.[0]??null)}/></label><div className="text-sm"><p className="font-medium">Logo del taller</p><p className="text-muted-foreground">PNG, JPG o WebP. Hasta 5 MB.</p></div></div>
-    <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="taller-nombre">Nombre del taller</Label><Input id="taller-nombre" required maxLength={100} value={nombre} onChange={e=>setNombre(e.target.value)} disabled={taller?.rol!=="dueno"}/></div><div className="space-y-2"><Label htmlFor="taller-telefono">Teléfono público del taller</Label><Input id="taller-telefono" type="tel" value={telefono} onChange={e=>setTelefono(e.target.value)} disabled={taller?.rol!=="dueno"}/></div></div>
-    <div className="space-y-2"><Label htmlFor="taller-direccion">Dirección</Label><Input id="taller-direccion" value={direccion} onChange={e=>setDireccion(e.target.value)} disabled={taller?.rol!=="dueno"}/></div>
+    <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="taller-nombre">{traducir("Nombre del taller")}</Label><Input id="taller-nombre" required maxLength={100} value={nombre} onChange={e=>setNombre(e.target.value)} disabled={taller?.rol!=="dueno"}/></div><div className="space-y-2"><Label htmlFor="taller-telefono">{traducir("Teléfono público del taller")}</Label><Input id="taller-telefono" type="tel" value={telefono} onChange={e=>setTelefono(e.target.value)} disabled={taller?.rol!=="dueno"}/></div></div>
+    <div className="space-y-2"><Label htmlFor="taller-direccion">{traducir("Dirección")}</Label><Input id="taller-direccion" value={direccion} onChange={e=>setDireccion(e.target.value)} disabled={taller?.rol!=="dueno"}/></div>
     <Button type="submit" disabled={guardando||taller?.rol!=="dueno"}><Save className="size-4"/>{guardando?"Guardando…":"Guardar datos del taller"}</Button>
    </form>
   </section>
   <section className="rounded-xl border bg-card p-5">
-   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Palette className="size-5"/> Apariencia y color</h2>
-   <p className="mb-3 text-sm text-muted-foreground">Elegí el color principal de los botones, indicadores y detalles del panel.</p>
+   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Palette className="size-5"/> {traducir("Apariencia y color")}</h2>
+   <p className="mb-3 text-sm text-muted-foreground">{traducir("Elegí el color principal de los botones, indicadores y detalles del panel.")}</p>
    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{TEMAS.map(t=><button key={t.id} type="button" onClick={()=>setTema(t.id)} aria-pressed={tema===t.id} className={"flex items-center gap-2 rounded-lg border p-3 text-sm font-medium "+(tema===t.id?"border-primary ring-2 ring-primary/30":"hover:bg-muted")}><span className="size-5 rounded-full" style={{backgroundColor:t.color}}/><span>{t.nombre}</span>{tema===t.id&&<span className="ml-auto text-primary">✓</span>}</button>)}</div>
   </section>
   <section className="rounded-xl border bg-card p-5">
-   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Languages className="size-5"/> Idioma</h2>
-   <p className="mb-3 text-sm text-muted-foreground">La selección se guarda en este dispositivo y podés cambiarla cuando quieras.</p>
+   <h2 className="mb-4 flex items-center gap-2 font-semibold"><Languages className="size-5"/> {traducir("Idioma")}</h2>
+   <p className="mb-3 text-sm text-muted-foreground">{traducir("La selección se guarda en este dispositivo y podés cambiarla cuando quieras.")}</p>
    <div className="grid gap-2 sm:grid-cols-3">{([{id:"es",label:"Español"},{id:"en",label:"English"},{id:"pt",label:"Português"}] as {id:Idioma;label:string}[]).map(x=><button key={x.id} type="button" onClick={()=>setIdioma(x.id)} aria-pressed={idioma===x.id} className={"rounded-lg border p-3 text-left text-sm font-semibold "+(idioma===x.id?"border-primary bg-accent":"hover:bg-muted")}>{x.label}{idioma===x.id&&<span className="float-right text-primary">✓</span>}</button>)}</div>
    <p className="mt-3 text-xs text-muted-foreground">La interfaz principal ya traduce navegación y accesos; los módulos se irán completando en los tres idiomas.</p>
   </section>
   <section className="rounded-xl border bg-card p-5">
-   <h2 className="mb-2 flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/> Seguridad y recuperación de cuenta</h2>
+   <h2 className="mb-2 flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/> {traducir("Seguridad y recuperación de cuenta")}</h2>
    <p className="mb-4 text-sm text-muted-foreground">Email de la cuenta: <strong>{email||"No disponible"}</strong></p>
    <div className="space-y-3 rounded-lg bg-muted/50 p-4"><div className="flex items-center gap-2 font-medium"><Link2 className="size-4"/> Cuenta de Google</div><p className="text-sm text-muted-foreground">{google?"Google está vinculado a esta cuenta.":"Vinculá tu cuenta de Google para poder ingresar con Gmail."}</p><Button variant="outline" onClick={()=>void vincularGoogle()}><Mail className="size-4"/>{google?"Vincular otra cuenta Google":"Vincular Google"}</Button><p className="text-xs text-muted-foreground">La vinculación requiere que el proveedor Google esté habilitado en Supabase Auth.</p></div>
    <div className="mt-4 space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2 font-medium"><Smartphone className="size-4"/> Teléfono verificado para recuperar el acceso</div><p className="text-sm text-muted-foreground">Al verificar un número, podrás recibir un código SMS para volver a ingresar si olvidás tu correo o contraseña. Debe estar habilitado el proveedor SMS en Supabase.</p><form className="flex flex-col gap-2 sm:flex-row" onSubmit={vincularTelefono}><Input aria-label="Teléfono con código de país" type="tel" placeholder="+5493815555555" value={telefonoCuenta} onChange={e=>setTelefonoCuenta(e.target.value)}/><Button type="submit" variant="outline" disabled={verificando}><Smartphone className="size-4"/> Enviar código</Button></form><form className="flex flex-col gap-2 sm:flex-row" onSubmit={confirmarTelefono}><Input aria-label="Código SMS" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button type="submit" disabled={verificando||!codigo.trim()}>{verificando?<LoaderCircle className="size-4 animate-spin"/>:"Verificar teléfono"}</Button></form><p className="text-xs text-muted-foreground">No usamos DNI como clave de búsqueda ni mostramos correos a partir de un documento. El teléfono se valida por SMS antes de permitir acceso.</p></div>
