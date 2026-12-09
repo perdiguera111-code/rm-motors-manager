@@ -139,6 +139,13 @@ CREATE OR REPLACE FUNCTION public.validar_codigo_qr_tenant()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE _taller uuid;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.token IS DISTINCT FROM OLD.token THEN RAISE EXCEPTION 'El identificador QR es inmutable'; END IF;
+    IF OLD.estado = 'desactivado' AND NEW.estado <> 'desactivado' THEN RAISE EXCEPTION 'Un QR desactivado no puede reactivarse'; END IF;
+    IF OLD.estado = 'asignado' AND NEW.estado = 'asignado' AND NEW.vehiculo_id IS DISTINCT FROM OLD.vehiculo_id THEN
+      RAISE EXCEPTION 'Un QR asignado no puede trasladarse a otro vehículo';
+    END IF;
+  END IF;
   IF NEW.estado = 'asignado' THEN
     SELECT taller_id INTO _taller FROM public.vehiculos WHERE id = NEW.vehiculo_id;
     IF _taller IS DISTINCT FROM NEW.taller_id THEN RAISE EXCEPTION 'El vehículo no pertenece al taller'; END IF;
