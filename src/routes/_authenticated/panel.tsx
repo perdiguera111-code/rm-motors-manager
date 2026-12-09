@@ -94,7 +94,7 @@ function PanelLayout() {
             <div className="flex shrink-0 items-center gap-2">
               <GuiaInicial tallerId={taller.id} nombreTaller={taller.nombre} />
               <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
-                {taller.rol === "mecanico" ? "Mecánico" : "Dueño"}
+                {traducir(taller.rol === "mecanico" ? "Mecánico" : "Dueño")}
               </span>
             </div>
           </div>
@@ -115,7 +115,7 @@ function PanelLayout() {
           </Link>
         ))}
         <button onClick={() => setMasAbierto(true)} className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground">
-          <MoreHorizontal className="size-5" /> Más
+          <MoreHorizontal className="size-5" /> {traducir("Más")}
         </button>
       </nav>
       <Sheet open={masAbierto} onOpenChange={setMasAbierto}>
