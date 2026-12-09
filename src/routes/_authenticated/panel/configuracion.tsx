@@ -37,11 +37,12 @@ function ConfiguracionPage(){
  const [codigo,setCodigo]=useState("");
  const [verificando,setVerificando]=useState(false);
  const [google,setGoogle]=useState(false);
+ const [telefonoVerificado,setTelefonoVerificado]=useState(false);
  const [email,setEmail]=useState("");
  const [nuevaPassword,setNuevaPassword]=useState("");
  const [confirmarPassword,setConfirmarPassword]=useState("");
  const [cambiandoPassword,setCambiandoPassword]=useState(false);
- useEffect(()=>{void supabase.auth.getUser().then(({data})=>{setTelefonoCuenta(data.user?.phone??"");setEmail(data.user?.email??"");setGoogle(Boolean(data.user?.identities?.some(i=>i.provider==="google")));});},[]);
+ useEffect(()=>{void supabase.auth.getUser().then(({data})=>{setTelefonoCuenta(data.user?.phone??"");setTelefonoVerificado(Boolean(data.user?.phone_confirmed_at));setEmail(data.user?.email??"");setGoogle(Boolean(data.user?.identities?.some(i=>i.provider==="google")));});},[]);
  async function guardarTaller(e:React.FormEvent){
   e.preventDefault();if(!taller)return;
   if(taller.rol!=="dueno"){toast.error("Sólo el dueño puede modificar los datos del taller.");return;}
@@ -80,7 +81,7 @@ function ConfiguracionPage(){
   try{
    const {error}=await supabase.auth.verifyOtp({phone:telefonoCuenta.trim(),token:codigo.trim(),type:"phone_change"});
    if(error)throw error;
-   setCodigo("");toast.success("Teléfono verificado. Podés usarlo para recuperar el acceso mediante SMS.");
+   setCodigo("");setTelefonoVerificado(true);toast.success("Teléfono verificado. Podés usarlo para recuperar el acceso mediante SMS.");
   }catch(err){toast.error(err instanceof Error?err.message:"No se pudo verificar el teléfono.");}
   finally{setVerificando(false);}
  }
@@ -137,7 +138,7 @@ function ConfiguracionPage(){
     </div>
     <Button type="submit" disabled={cambiandoPassword||!nuevaPassword||!confirmarPassword}>{cambiandoPassword?<LoaderCircle className="size-4 animate-spin"/>:null}{traducir("Actualizar contraseña")}</Button>
    </form>
-   <div className="mt-4 space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2 font-medium"><Smartphone className="size-4"/> Teléfono verificado para recuperar el acceso</div><p className="text-sm text-muted-foreground">Al verificar un número, podrás recibir un código SMS para volver a ingresar si olvidás tu correo o contraseña. Debe estar habilitado el proveedor SMS en Supabase.</p><form className="flex flex-col gap-2 sm:flex-row" onSubmit={vincularTelefono}><Input aria-label="Teléfono con código de país" type="tel" placeholder="+5493815555555" value={telefonoCuenta} onChange={e=>setTelefonoCuenta(e.target.value)}/><Button type="submit" variant="outline" disabled={verificando}><Smartphone className="size-4"/> Enviar código</Button></form><form className="flex flex-col gap-2 sm:flex-row" onSubmit={confirmarTelefono}><Input aria-label="Código SMS" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button type="submit" disabled={verificando||!codigo.trim()}>{verificando?<LoaderCircle className="size-4 animate-spin"/>:"Verificar teléfono"}</Button></form><p className="text-xs text-muted-foreground">No usamos DNI como clave de búsqueda ni mostramos correos a partir de un documento. El teléfono se valida por SMS antes de permitir acceso.</p></div>
+   <div className="mt-4 space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2 font-medium"><Smartphone className="size-4"/> Teléfono verificado para recuperar el acceso</div><p className="text-sm text-muted-foreground">{telefonoVerificado ? `Teléfono verificado: ${telefonoCuenta}. Podés usarlo para recuperar el acceso mediante SMS.` : "Al verificar un número, podrás recibir un código SMS para volver a ingresar si olvidás tu correo o contraseña. Debe estar habilitado el proveedor SMS en Supabase."}</p><form className="flex flex-col gap-2 sm:flex-row" onSubmit={vincularTelefono}><Input aria-label="Teléfono con código de país" type="tel" placeholder="+5493815555555" value={telefonoCuenta} onChange={e=>setTelefonoCuenta(e.target.value)}/><Button type="submit" variant="outline" disabled={verificando}><Smartphone className="size-4"/> Enviar código</Button></form><form className="flex flex-col gap-2 sm:flex-row" onSubmit={confirmarTelefono}><Input aria-label="Código SMS" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button type="submit" disabled={verificando||!codigo.trim()}>{verificando?<LoaderCircle className="size-4 animate-spin"/>:"Verificar teléfono"}</Button></form><p className="text-xs text-muted-foreground">No usamos DNI como clave de búsqueda ni mostramos correos a partir de un documento. El teléfono se valida por SMS antes de permitir acceso.</p></div>
   </section>
  </div>;
 }
