@@ -44,7 +44,7 @@ type EventoEstado = {
 type ItemOrden = {
   id: string; orden_id: string; tipo: "reparacion" | "repuesto" | "material";
   descripcion: string; cantidad: number; costo_unitario: number; precio_unitario: number;
-  completado: boolean; posicion: number;
+  completado: boolean; posicion: number; producto_id: string | null;
 };
 type BorradorItemOrden = Omit<ItemOrden, "id" | "orden_id"> & { key: string };
 const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
@@ -195,12 +195,12 @@ function OrdenesPage() {
     setItemsCostos((itemsPorOrden.get(orden.id) ?? []).map((item) => ({
       key: item.id, tipo: item.tipo, descripcion: item.descripcion, cantidad: item.cantidad,
       costo_unitario: item.costo_unitario, precio_unitario: item.precio_unitario,
-      completado: item.completado, posicion: item.posicion,
+      completado: item.completado, posicion: item.posicion, producto_id: item.producto_id,
     })));
   };
   const agregarItemCosto = () => setItemsCostos((actuales) => [...actuales, {
     key: crypto.randomUUID(), tipo: "reparacion", descripcion: "", cantidad: 1,
-    costo_unitario: 0, precio_unitario: 0, completado: false, posicion: actuales.length,
+    costo_unitario: 0, precio_unitario: 0, completado: false, posicion: actuales.length, producto_id: null,
   }]);
   const actualizarItemCosto = (key: string, cambios: Partial<BorradorItemOrden>) =>
     setItemsCostos((actuales) => actuales.map((item) => item.key === key ? { ...item, ...cambios } : item));
