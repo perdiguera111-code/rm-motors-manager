@@ -78,7 +78,7 @@ CREATE POLICY "Taller elimina renglones de presupuestos" ON public.presupuesto_i
   USING (taller_id = public.mi_taller_id());
 
 CREATE OR REPLACE FUNCTION public.validar_item_presupuesto_tenant()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
 DECLARE _taller uuid;
 BEGIN
   SELECT taller_id INTO _taller FROM public.presupuestos WHERE id = NEW.presupuesto_id;
@@ -95,7 +95,7 @@ CREATE TRIGGER presupuesto_items_validar_tenant
   FOR EACH ROW EXECUTE FUNCTION public.validar_item_presupuesto_tenant();
 
 CREATE OR REPLACE FUNCTION public.validar_presupuesto_tenant()
-RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
 DECLARE _taller_cliente uuid; _taller_vehiculo uuid;
 BEGIN
   IF NEW.cliente_id IS NOT NULL THEN
