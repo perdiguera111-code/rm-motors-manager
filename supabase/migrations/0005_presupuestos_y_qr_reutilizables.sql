@@ -207,12 +207,10 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $
     ), '[]'::jsonb)
   )
   FROM public.vehiculos v JOIN public.talleres t ON t.id = v.taller_id
-  WHERE length(_token) >= 16 AND (
-    v.qr_token = _token OR EXISTS (
-      SELECT 1 FROM public.codigos_qr q
-      WHERE q.token = _token AND q.estado = 'asignado'
-        AND q.vehiculo_id = v.id AND q.taller_id = v.taller_id
-    )
+  WHERE length(_token) >= 16 AND EXISTS (
+    SELECT 1 FROM public.codigos_qr q
+    WHERE q.token = _token AND q.estado = 'asignado'
+      AND q.vehiculo_id = v.id AND q.taller_id = v.taller_id
   )
   LIMIT 1
 $$;
