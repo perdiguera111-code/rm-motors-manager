@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock,
+  Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +41,13 @@ type EventoEstado = {
   id: string; orden_id?: string; trabajo_id?: string;
   estado_anterior: string | null; estado_nuevo: string; ocurrido_en: string; actor_id: string | null;
 };
+type ItemOrden = {
+  id: string; orden_id: string; tipo: "reparacion" | "repuesto" | "material";
+  descripcion: string; cantidad: number; costo_unitario: number; precio_unitario: number;
+  completado: boolean; posicion: number;
+};
+type BorradorItemOrden = Omit<ItemOrden, "id" | "orden_id"> & { key: string };
+const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 const LABEL: Record<string, string> = {
   recibido: "Vehículo recibido", diagnostico: "En diagnóstico",
   esperando_autorizacion: "Esperando autorización", reparacion: "En reparación",
@@ -80,6 +87,8 @@ function OrdenesPage() {
   const [descripcionTrabajo, setDescripcionTrabajo] = useState("");
   const [descripcionPublica, setDescripcionPublica] = useState("");
   const [notasInternas, setNotasInternas] = useState("");
+  const [ordenParaCostos, setOrdenParaCostos] = useState<Orden | null>(null);
+  const [itemsCostos, setItemsCostos] = useState<BorradorItemOrden[]>([]);
 
   const ordenesQuery = useQuery({
     queryKey: ["ordenes-trabajo", taller?.id],
@@ -135,6 +144,15 @@ function OrdenesPage() {
       return (data ?? []) as EventoEstado[];
     },
   });
+  const itemsOrdenQuery = useQuery({
+    queryKey: ["items-economicos-orden", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<ItemOrden[]> => {
+      const { data, error } = await supabase.from("orden_items").select("*").eq("taller_id", taller!.id).order("posicion");
+      if (error) throw error;
+      return (data ?? []) as ItemOrden[];
+    },
+  });
 
   const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);
   const nombresUsuarios = useMemo(
@@ -150,6 +168,31 @@ function OrdenesPage() {
     }
     return agrupadas;
   }, [reparacionesQuery.data]);
+  const itemsPorOrden = useMemo(() => {
+    const agrupados = new Map<string, ItemOrden[]>();
+    for (const item of itemsOrdenQuery.data ?? []) {
+      const actuales = agrupados.get(item.orden_id) ?? [];
+      actuales.push(item);
+      agrupados.set(item.orden_id, actuales);
+    }
+    return agrupados;
+  }, [itemsOrdenQuery.data]);
+  const totalCostosBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.costo_unitario, 0), [itemsCostos]);
+  const totalVentaBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.precio_unitario, 0), [itemsCostos]);
+  const abrirCostos = (orden: Orden) => {
+    setOrdenParaCostos(orden);
+    setItemsCostos((itemsPorOrden.get(orden.id) ?? []).map((item) => ({
+      key: item.id, tipo: item.tipo, descripcion: item.descripcion, cantidad: item.cantidad,
+      costo_unitario: item.costo_unitario, precio_unitario: item.precio_unitario,
+      completado: item.completado, posicion: item.posicion,
+    })));
+  };
+  const agregarItemCosto = () => setItemsCostos((actuales) => [...actuales, {
+    key: crypto.randomUUID(), tipo: "reparacion", descripcion: "", cantidad: 1,
+    costo_unitario: 0, precio_unitario: 0, completado: false, posicion: actuales.length,
+  }]);
+  const actualizarItemCosto = (key: string, cambios: Partial<BorradorItemOrden>) =>
+    setItemsCostos((actuales) => actuales.map((item) => item.key === key ? { ...item, ...cambios } : item));
 
   const crear = useMutation({
     mutationFn: async () => {
@@ -236,6 +279,27 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo agregar la reparación"),
   });
 
+  const guardarItemsEconomicos = useMutation({
+    mutationFn: async () => {
+      if (!ordenParaCostos) throw new Error("No hay una orden seleccionada");
+      const payload = itemsCostos.map(({ key: _key, ...item }, posicion) => ({ ...item, posicion }));
+      const { data, error } = await supabase.rpc("guardar_items_orden", {
+        _orden_id: ordenParaCostos.id,
+        _items: payload,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      toast.success("Conceptos y total de la orden guardados");
+      setOrdenParaCostos(null);
+      setItemsCostos([]);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudieron guardar los conceptos"),
+  });
+
   const cambiarEstadoReparacion = useMutation({
     mutationFn: async ({ reparacion, estado }: { reparacion: Reparacion; estado: EstadoReparacion }) => {
       if (!puedeCambiarEstadoReparacion(reparacion.estado, estado)) throw new Error("Cambio de estado no permitido");
@@ -274,6 +338,17 @@ function OrdenesPage() {
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span></div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
+
+        <section className="space-y-2 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="flex items-center gap-2 text-sm font-semibold"><Calculator className="size-4" /> Resumen económico</p><p className="mt-1 text-lg font-bold">{money(o.total)}</p></div>
+            <Button size="sm" variant="outline" disabled={itemsOrdenQuery.isLoading} onClick={() => abrirCostos(o)}><Save className="size-3.5" /> Editar conceptos</Button>
+          </div>
+          {(itemsPorOrden.get(o.id) ?? []).length > 0 && <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+            {(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.cantidad} × {item.descripcion}</span><span className="shrink-0">{money(item.cantidad * item.precio_unitario)}</span></div>)}
+          </div>}
+          <p className="text-xs text-muted-foreground">Separá reparaciones, repuestos y materiales; el total se actualiza al guardar.</p>
+        </section>
 
         <section className="space-y-2 rounded-lg bg-muted/50 p-3">
           <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Fecha estimada de entrega</div>
@@ -316,6 +391,28 @@ function OrdenesPage() {
         </details>
       </article>;
     })}</div>}
+
+    <Dialog open={Boolean(ordenParaCostos)} onOpenChange={(open) => { if (!open) { setOrdenParaCostos(null); setItemsCostos([]); } }}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader><DialogTitle>Conceptos y costos · Orden #{ordenParaCostos?.numero}</DialogTitle></DialogHeader>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemsEconomicos.mutate(); }}>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">Agregá mano de obra, repuestos y materiales. Los costos son internos; el cliente ve el precio de venta.</p><Button type="button" size="sm" variant="outline" onClick={agregarItemCosto}><Plus className="size-3.5" /> Agregar concepto</Button></div>
+          {itemsCostos.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Esta orden todavía no tiene conceptos económicos.</div> : itemsCostos.map((item) => <div key={item.key} className="space-y-3 rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-2"><Label>Tipo de concepto</Label><Button type="button" size="icon" variant="ghost" aria-label="Eliminar concepto" onClick={() => setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key))}><Trash2 className="size-4 text-destructive" /></Button></div>
+            <select aria-label="Tipo de concepto" value={item.tipo} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="reparacion">Reparación / mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
+            <Input aria-label="Descripción" required value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Descripción del trabajo, repuesto o material" />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="space-y-1"><Label>Cantidad</Label><Input type="number" min="0.01" step="0.01" value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0, Number(event.target.value) || 0) })} /></div>
+              <div className="space-y-1"><Label>Costo unitario</Label><Input type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
+              <div className="space-y-1"><Label>Precio unitario</Label><Input type="number" min="0" step="0.01" value={item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) })} /></div>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={item.completado} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
+            </div>
+          </div>)}
+          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-3"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">Precio de venta</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div><div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOrdenParaCostos(null)}>Cancelar</Button><Button type="submit" disabled={guardarItemsEconomicos.isPending}>{guardarItemsEconomicos.isPending ? "Guardando…" : "Guardar conceptos y total"}</Button></div>
+        </form>
+      </DialogContent>
+    </Dialog>
 
     <Dialog open={crearAbierto} onOpenChange={setCrearAbierto}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Nueva orden de trabajo</DialogTitle></DialogHeader>
