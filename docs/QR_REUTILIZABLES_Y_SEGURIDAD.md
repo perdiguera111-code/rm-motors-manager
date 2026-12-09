@@ -1,81 +1,102 @@
-# Sistema de QR doble, reutilizable y con permisos
+# QR público único y reutilizable por vehículo
 
-Estado: especificación aprobada para desarrollo. Este documento define el comportamiento requerido; no significa que el flujo esté implementado ni desplegado todavía.
+Estado: especificación funcional aprobada para R&M Motors Manager.
 
 ## Objetivo
 
-Usar dos pegatinas complementarias para evitar generar e imprimir un QR nuevo por cada reparación:
+Cada vehículo puede tener **un solo QR público**. Ese código identifica el acceso al historial y seguimiento público autorizado del vehículo. No existe una segunda pegatina ni un QR de activación.
 
-1. **Pegatina de identificación/activación:** diseño fijo del taller, con logotipo, texto de historial y garantía, y un QR permanente que abre el flujo de activación dentro de R&M Motors Manager. Este QR no concede permisos por sí solo.
-2. **Pegatina de historial:** diseño fijo con un espacio cuadrado para el QR y textos/logos del taller. Cada unidad se imprime con un QR distinto, generado previamente por R&M y cargado en el inventario del taller. Ese código queda libre hasta que un usuario autorizado lo vincula a un vehículo/orden.
+El QR es permanente para el vehículo mientras esté vinculado. No se genera uno nuevo por cada reparación.
 
-## Flujo de trabajo
+## Flujo de inventario e impresión
 
-1. El taller genera desde Configuración > Gestión de QR una tanda de códigos únicos (por ejemplo, 50, 100, 500 o una cantidad personalizada).
-2. La plataforma registra los códigos como disponibles y permite descargar una plancha PDF lista para imprimir, con identificador legible opcional y código QR individual en cada etiqueta.
-3. La pegatina de activación permanente abre la pantalla de activación. El usuario debe iniciar sesión y tener permiso para administrar/vincular QR.
-4. El usuario escanea el QR individual de la pegatina de historial, busca/selecciona el vehículo y, si corresponde, la orden de trabajo, y confirma la vinculación.
-5. A partir de la vinculación, el QR individual abre el portal público de historial del vehículo, mostrando exclusivamente datos autorizados por el taller.
-6. La plataforma permite consultar inventario y estado de cada código: disponible, asignado, bloqueado/desactivado. Las operaciones de asignación, desvinculación, bloqueo y reactivación deben quedar auditadas.
-7. Cuando el taller necesite más etiquetas, puede generar e imprimir otra tanda sin reutilizar identificadores ni colisionar con códigos anteriores.
+1. El taller genera tandas de códigos QR únicos desde Configuración > Gestión de QR.
+2. Los códigos quedan en estado `disponible` y sin vehículo asociado.
+3. El taller puede descargar una plancha PDF A4 lista para imprimir, con un QR distinto por etiqueta e identificador legible opcional.
+4. Imprimir o descargar no asigna los códigos ni cambia su estado.
+5. También se podrán incorporar códigos preimpresos existentes, validando formato y unicidad antes de aceptarlos.
+6. Un código asignado no puede volver a imprimirse como si fuera nuevo ni asignarse simultáneamente a otro vehículo.
 
-## Reglas de seguridad y permisos
+## Asignación desde la ficha del vehículo
 
-- El QR de activación es sólo un acceso al flujo; no autentica ni autoriza por sí mismo.
-- Toda vinculación, desvinculación, bloqueo, reactivación, generación y administración requiere sesión autenticada y autorización comprobada en el servidor y en políticas RLS.
-- Roles mínimos: propietario/administrador (gestión completa), personal autorizado (acciones permitidas por su rol) y cliente/visitante (sólo lectura del portal público).
-- Los permisos se verifican en backend/base de datos; ocultar botones en la interfaz no es un control de seguridad suficiente.
-- Cada QR pertenece a un único taller/tenant. La separación entre talleres debe estar garantizada por RLS y validación server-side; nunca confiar en un `taller_id` enviado por el navegador.
-- Un QR individual no puede estar asignado a más de un vehículo/orden activa al mismo tiempo.
-- La ruta pública es de sólo lectura y utiliza una lista explícita de campos permitidos. Nunca exponer teléfonos, emails, direcciones, importes, presupuestos, pagos, notas internas, diagnósticos privados, datos de empleados ni fotos privadas.
-- Las fotos sólo aparecen si fueron marcadas expresamente como visibles para el cliente; los archivos originales permanecen privados.
-- Los tokens deben ser aleatorios, no secuenciales ni predecibles. No incluir patente, ID de cliente ni otros datos personales en el contenido del QR.
-- Bloquear un QR perdido/comprometido debe invalidar inmediatamente el acceso público asociado. La reasignación exige desvinculación auditada y confirmación de un usuario autorizado.
-- El QR permanente de activación puede ser común al diseño del taller o a la plataforma, pero todas las acciones sensibles requieren autenticación y autorización.
+1. El usuario entra a la ficha de un vehículo dentro del panel privado y autenticado.
+2. Selecciona **Escanear QR para asignar**.
+3. La aplicación solicita permiso de cámara y lee el QR de inventario. Si no hay cámara disponible, se permite introducir el contenido manualmente como alternativa accesible.
+4. El backend valida que el QR exista, pertenezca al mismo taller, esté disponible y no esté desactivado ni asignado a otro vehículo.
+5. El usuario confirma y el servidor vincula el código al vehículo seleccionado.
+6. La operación se registra en auditoría.
 
-## Modelo de datos orientativo
+La asignación sólo puede iniciarse desde el panel privado con un vehículo ya seleccionado. El portal público nunca asigna, activa, libera ni modifica códigos.
 
-Crear o adaptar una entidad de inventario de QR con, como mínimo:
+## Presentación condicional
 
-- ID interno.
-- `taller_id` obligatorio.
-- Token público aleatorio único (guardar hash si la arquitectura lo permite).
-- Estado: `available`, `assigned`, `disabled`.
-- Referencia opcional al vehículo y a la orden activa, ambas del mismo taller.
-- Usuario que creó el lote, fecha de creación y lote de impresión.
-- Usuario/fecha de asignación, desvinculación, bloqueo y reactivación.
-- Historial de eventos de auditoría.
+- Si el vehículo todavía no tiene QR, el apartado QR debe permanecer completamente oculto o vacío.
+- No mostrar imagen rota, tarjeta vacía, texto de “sin QR” ni un botón público de activación en la ficha, presupuesto o historial.
+- Cuando exista un QR asignado, mostrarlo en la ficha privada y reflejar el mismo identificador/enlace en presupuesto e historial según el diseño de la aplicación.
+- El portal público permite abrir o consultar el historial mediante el QR asignado, sin ofrecer acciones administrativas.
 
-Aplicar unicidad global del token y restricciones/validaciones para impedir asignaciones cruzadas entre talleres. Si se relaciona con vehículo u orden, comprobar que ambos pertenecen al mismo `taller_id`.
+## Información pública permitida
 
-## Interfaz requerida
+El portal público puede mostrar únicamente:
+- Identificación básica del vehículo autorizada por el taller.
+- Estado de seguimiento: pendiente, en proceso, terminado/listo para retirar y entregado.
+- Trabajos realizados y fechas pertinentes.
+- Fecha estimada de entrega sólo cuando el taller la haya cargado.
+- Garantías, vencimientos, condiciones públicas y evidencias que el taller haya marcado expresamente como visibles.
 
-En Configuración > Gestión de QR:
+Nunca exponer teléfonos privados, email, domicilio del cliente, DNI/CUIT, importes, presupuestos, pagos, notas internas, diagnósticos privados, datos de empleados ni fotografías privadas.
 
-- Generar lote con cantidad elegida.
-- Descargar PDF de etiquetas para impresión (diseño configurable con marca del taller).
-- Importar códigos existentes sólo si cumplen validación de unicidad y pertenencia; preferir la generación interna de tokens para evitar códigos arbitrarios o duplicados.
-- Escanear QR para vincularlo a vehículo/orden.
-- Ver inventario con filtros por estado, lote, fecha y vehículo.
-- Desvincular, bloquear o reactivar con confirmación y permiso.
-- Consultar el registro de auditoría.
+## Estados y operaciones
+
+Estados mínimos:
+- `disponible`: generado/importado, sin vehículo.
+- `asignado`: vinculado a un vehículo del mismo taller.
+- `desactivado`: bloqueado y sin acceso público.
+
+Operaciones administrativas:
+- Generar lote e imprimir.
+- Importar/registrar código preimpreso.
+- Asignar escaneando desde la ficha del vehículo.
+- Desvincular con permiso y confirmación.
+- Desactivar/reactivar con permiso.
+- Consultar inventario y auditoría.
+
+Toda operación sensible debe validarse en backend y quedar auditada con taller, usuario, fecha, código y cambio realizado.
+
+## Seguridad multi-taller
+
+- Cada código pertenece a un único taller.
+- Tokens aleatorios, no secuenciales ni predecibles; no incluir patente, ID de cliente ni datos personales.
+- Un QR no concede permisos por sí solo.
+- La asignación, desvinculación, bloqueo y reactivación requieren sesión autenticada y autorización del lado servidor.
+- La validación comprueba que el QR y el vehículo pertenezcan al mismo taller.
+- Un código no puede quedar asignado a más de un vehículo.
+- El portal público es de sólo lectura y usa una lista explícita de campos permitidos.
+- RLS y funciones de servidor deben impedir lecturas y modificaciones cruzadas entre talleres.
 
 ## Compatibilidad y migración
 
-- Preservar los QR permanentes y las rutas de historial existentes; no invalidar ni rotar tokens actuales durante la primera migración.
-- Diseñar compatibilidad para que los QR actuales sigan funcionando mientras se incorporan los códigos nuevos.
-- No exponer ni cambiar datos de producción sin migración revisada, respaldo y aprobación explícita.
-- Probar en Supabase local/de desarrollo con al menos dos talleres ficticios y comprobar que ninguno puede ver, asignar o administrar QR del otro.
+- Preservar los QR permanentes ya impresos y sus rutas actuales.
+- No invalidar, rotar ni reasignar tokens históricos durante la primera migración.
+- El QR reutilizable asignado debe resolver al mismo historial público del vehículo.
+- Los códigos libres o desactivados no deben revelar datos de vehículos.
+- No aplicar migraciones a producción ni alterar datos reales sin respaldo, revisión y aprobación explícita.
 
 ## Pruebas de aceptación
 
-- Generar lotes de distintos tamaños sin duplicados.
-- PDF con un código distinto y escaneable por etiqueta.
-- El QR libre no muestra información de vehículos.
-- Un usuario sin sesión o sin permiso no puede activar, vincular, desvincular ni administrar.
-- Un usuario autorizado sólo puede operar dentro de su taller.
-- Un QR asignado abre únicamente el historial público permitido del vehículo vinculado.
-- No se puede asignar un mismo QR a dos vehículos ni vincular un vehículo de otro taller.
-- El bloqueo invalida el enlace público; la reasignación requiere autorización.
-- Cada acción sensible deja actor, taller, fecha, código y cambio registrado.
-- Los QR históricos existentes continúan resolviendo correctamente.
+1. Generar tandas sin colisiones y descargar PDF A4 con códigos distintos y escaneables.
+2. Descargar/imprimir no asigna códigos.
+3. El vehículo sin QR no muestra apartado, placeholder ni imagen rota.
+4. Asignar desde ficha autenticada escaneando un QR disponible.
+5. Rechazar QR inexistente, de otro taller, desactivado o ya asignado.
+6. Rechazar vehículo perteneciente a otro taller.
+7. El portal público no permite asignar ni administrar.
+8. QR asignado abre sólo el historial público permitido.
+9. QR desactivado no revela historial.
+10. Preservar los QR históricos ya existentes.
+11. Auditar generación, asignación, desvinculación, bloqueo y reactivación.
+12. Probar con al menos dos talleres ficticios y verificar aislamiento total.
+
+## Alcance de implementación
+
+Este documento define el comportamiento requerido. La existencia de la tabla de inventario o de una pantalla parcial no significa que el escaneo desde ficha, el PDF de impresión, la auditoría completa ni las pruebas multi-taller estén terminados.
