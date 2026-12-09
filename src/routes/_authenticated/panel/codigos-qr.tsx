@@ -43,7 +43,7 @@ function CodigosQRPage(){
        if(codigosDetectados.length){
         const raw=codigosDetectados[0].rawValue;
         let token=raw;
-        try{const parsed=new URL(raw);const partes=parsed.pathname.split("/").filter(Boolean);token=partes.at(-1)??raw;}catch{/* El QR contiene un token directo. */}
+        try{const parsed=new URL(raw);if(parsed.pathname.includes("/historial/")){const partes=parsed.pathname.split("/").filter(Boolean);token=partes.at(-1)??raw;}}catch{/* El QR contiene un token directo. */}
         setImportar(actual=>[actual.trim(),token.trim()].filter(Boolean).join("\n"));
         setScanOpen(false);return;
        }
