@@ -31,34 +31,71 @@ function AuthPage() {
 
   async function ingresar(e: React.FormEvent) {
     e.preventDefault();
+    if (cargando) return;
+
     setCargando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setCargando(false);
-    if (error) {
-      toast.error("Email o contraseña incorrectos");
-      return;
+    try {
+      const result = await Promise.race([
+        supabase.auth.signInWithPassword({ email: email.trim(), password }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("La conexión con el servidor está tardando demasiado. Revisá la conexión y la configuración de Supabase.")), 20000),
+        ),
+      ]);
+
+      if (result.error) {
+        toast.error(result.error.message || "No se pudo iniciar sesión");
+        return;
+      }
+
+      await navigate({ to: "/panel" });
+    } catch (error) {
+      console.error("[Auth] Error al iniciar sesión:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo conectar con el servidor. Intentá nuevamente.",
+      );
+    } finally {
+      setCargando(false);
     }
-    navigate({ to: "/panel" });
   }
 
   async function registrar(e: React.FormEvent) {
     e.preventDefault();
+    if (cargando) return;
     if (password.length < 6) {
       toast.error("La contraseña debe tener al menos 6 caracteres");
       return;
     }
+
     setCargando(true);
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/panel` },
-    });
-    setCargando(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      const result = await Promise.race([
+        supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/panel` },
+        }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error("La conexión con el servidor está tardando demasiado. Revisá la conexión y la configuración de Supabase.")), 20000),
+        ),
+      ]);
+
+      if (result.error) {
+        toast.error(result.error.message);
+        return;
+      }
+      setEnviado(true);
+    } catch (error) {
+      console.error("[Auth] Error al registrar:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo conectar con el servidor. Intentá nuevamente.",
+      );
+    } finally {
+      setCargando(false);
     }
-    setEnviado(true);
   }
 
   return (
