@@ -24,11 +24,11 @@ function Inicio() {
             </div>
             <p className="mt-3 font-semibold">{traducir(s.label)}</p>
             <p className="text-xs text-muted-foreground">
-              {s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
+              {traducir(s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
                 : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
                 : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
                 : s.to === "/panel/biblioteca-tecnica" ? "Manuales Toyota por modelo, motor y chasis"
-                 : s.to === "/panel/ordenes" ? "Ingresos, reparaciones, seguimiento y entrega"
+                : s.to === "/panel/ordenes" ? "Ingresos, reparaciones, seguimiento y entrega"
                 : s.to === "/panel/presupuestos" ? "Cotizaciones, IVA, descuentos y aprobación"
                 : s.to === "/panel/codigos-qr" ? "Generar, imprimir, importar y asignar QR"
                 : s.to === "/panel/clientes" ? "Fichas de clientes, vehículos e historial"
@@ -36,7 +36,7 @@ function Inicio() {
                 : s.to === "/panel/turnos" ? "Agenda y organización de visitas"
                 : s.to === "/panel/caja" ? "Ingresos, egresos y movimientos"
                 : s.to === "/panel/stock" ? "Repuestos y control de existencias"
-                : "Administración del taller"}
+                : "Administración del taller")}
             </p>
           </Link>
         ))}

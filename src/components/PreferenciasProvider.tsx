@@ -43,7 +43,23 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "Finalizar":"Finish",
   "Guardando…":"Saving…",
   "Esta guía aparece una sola vez por usuario y taller. Podés volver a verla desde «Guía».":"This guide appears once per user and workshop. You can reopen it from “Guide”.",
-  "Abrir guía de uso":"Open user guide"
+  "Abrir guía de uso":"Open user guide",
+  "Consultá tu suscripción y pagos":"View your subscription and payments",
+  "Asistente técnico y administrativo":"Technical and administrative assistant",
+  "Certificados, fotos y evaluación humana":"Certificates, photos and human review",
+  "Manuales Toyota por modelo, motor y chasis":"Toyota manuals by model, engine and chassis",
+  "Ingresos, reparaciones, seguimiento y entrega":"Vehicle intake, repairs, tracking and delivery",
+  "Cotizaciones, IVA, descuentos y aprobación":"Quotes, VAT, discounts and approval",
+  "Generar, imprimir, importar y asignar QR":"Generate, print, import and assign QR codes",
+  "Fichas de clientes, vehículos e historial":"Customer, vehicle and history records",
+  "Datos del taller, cuenta, idioma y colores":"Workshop, account, language and color settings",
+  "Agenda y organización de visitas":"Appointment scheduling and visit planning",
+  "Ingresos, egresos y movimientos":"Income, expenses and transactions",
+  "Repuestos y control de existencias":"Spare parts and inventory control",
+  "Administración del taller":"Workshop administration",
+  "Más":"More",
+  "Mecánico":"Mechanic",
+  "Dueño":"Owner"
  },
  pt: {
   "Inicio":"Início","Órdenes de Trabajo":"Ordens de serviço","Órdenes":"Ordens","Presupuestos":"Orçamentos","Gestión de códigos QR":"Gestão de códigos QR","Códigos QR":"Códigos QR","Garantías y Evidencias":"Garantias e evidências","Garantías":"Garantias","R&M AI":"R&M AI","Biblioteca técnica Toyota":"Biblioteca técnica Toyota","Biblioteca":"Biblioteca","Clientes y Autos":"Clientes e veículos","Clientes":"Clientes","Turnos":"Agendamentos","Caja":"Caixa","Stock":"Estoque","Configuración del Taller":"Configurações da oficina","Ajustes":"Ajustes","Mi plan y pagos":"Meu plano e pagamentos","Mi plan":"Meu plano","Cerrar sesión":"Sair","Colapsar":"Recolher","Más secciones":"Mais seções","Guía":"Guia","Bienvenido a":"Bem-vindo à","¡Hola!":"Olá!","Todavía no hay órdenes de trabajo":"Ainda não há ordens de serviço","Crear primera orden":"Criar primeira ordem","Nueva orden":"Nova ordem","Ingresos, seguimiento individual, fechas estimadas y entrega.":"Entrada de veículos, acompanhamento, prazos estimados e entrega.","Ingresar":"Entrar","Crear cuenta":"Criar conta","Email":"Email","Contraseña":"Senha","Continuar con Google":"Continuar com Google","¿Olvidaste tu contraseña o correo?":"Esqueceu a senha ou o email?","Bienvenido a R&M Motors":"Bem-vindo à R&M Motors","Recuperar acceso":"Recuperar acesso","Configuración":"Configurações","Datos del taller":"Dados da oficina","Apariencia y color":"Aparência e cor","Elegí el color principal de los botones, indicadores y detalles del panel.":"Escolha a cor principal dos botões, indicadores e detalhes do painel.","Idioma":"Idioma","La selección se guarda en este dispositivo y podés cambiarla cuando quieras.":"Sua seleção fica salva neste dispositivo e pode ser alterada a qualquer momento.","Seguridad y recuperación de cuenta":"Segurança e recuperação da conta","Nombre del taller":"Nome da oficina","Teléfono público del taller":"Telefone da oficina","Dirección":"Endereço","Guardar datos del taller":"Salvar dados da oficina",
@@ -79,7 +95,23 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "Finalizar":"Concluir",
   "Guardando…":"Salvando…",
   "Esta guía aparece una sola vez por usuario y taller. Podés volver a verla desde «Guía».":"Este guia aparece uma vez por usuário e oficina. Você pode abri-lo novamente em “Guia”.",
-  "Abrir guía de uso":"Abrir guia de uso"
+  "Abrir guía de uso":"Abrir guia de uso",
+  "Consultá tu suscripción y pagos":"Consulte sua assinatura e pagamentos",
+  "Asistente técnico y administrativo":"Assistente técnico e administrativo",
+  "Certificados, fotos y evaluación humana":"Certificados, fotos e avaliação humana",
+  "Manuales Toyota por modelo, motor y chasis":"Manuais Toyota por modelo, motor e chassi",
+  "Ingresos, reparaciones, seguimiento y entrega":"Entrada de veículos, reparos, acompanhamento e entrega",
+  "Cotizaciones, IVA, descuentos y aprobación":"Orçamentos, impostos, descontos e aprovação",
+  "Generar, imprimir, importar y asignar QR":"Gerar, imprimir, importar e atribuir QR",
+  "Fichas de clientes, vehículos e historial":"Cadastros de clientes, veículos e histórico",
+  "Datos del taller, cuenta, idioma y colores":"Dados da oficina, conta, idioma e cores",
+  "Agenda y organización de visitas":"Agenda e organização de visitas",
+  "Ingresos, egresos y movimientos":"Entradas, saídas e movimentações",
+  "Repuestos y control de existencias":"Peças e controle de estoque",
+  "Administración del taller":"Administração da oficina",
+  "Más":"Mais",
+  "Mecánico":"Mecânico",
+  "Dueño":"Proprietário"
  }
 };
 const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
