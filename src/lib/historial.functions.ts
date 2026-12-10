@@ -30,7 +30,7 @@ export type HistorialPublico = {
 // Public: the QR token only returns an explicit allowlist. Private notes, prices,
 // payments, diagnostics, customer contact details and staff-only data never leave the server.
 export const getHistorialPublico = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ token: z.string().min(16).max(64) }).parse(d))
+  .validator((d) => z.object({ token: z.string().min(16).max(64) }).parse(d))
   .handler(async ({ data }): Promise<HistorialPublico | null> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: res, error } = await supabaseAdmin.rpc("historial_publico", { _token: data.token });
