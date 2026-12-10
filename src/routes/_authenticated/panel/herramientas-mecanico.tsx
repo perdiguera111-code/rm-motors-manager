@@ -197,6 +197,8 @@ function HerramientasMecanicoPage() {
   const historialTecnico = useMemo(() => {
     if (!vehiculoId) return [];
     const eventos: EventoTecnico[] = [
+      ...(ordenes.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `ot-${x.id}`, fecha: x.fecha_ingreso, titulo: `Orden de trabajo #${x.numero} · ${x.estado}`, detalle: x.descripcion ?? "Orden de trabajo", tipo: "Orden" })),
+      ...(tiempos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `time-${x.id}`, fecha: x.inicio, titulo: `Trabajo: ${x.tarea}`, detalle: `${moneyMinutes(x.duracion_minutos)} · ${perfilMap.get(x.mecanico_id)?.nombre_visible ?? "Mecánico"}`, tipo: "Horas" })),
       ...(mediciones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `med-${x.id}`, fecha: x.created_at, titulo: `Medición: ${x.magnitud} = ${x.valor} ${x.unidad}`, detalle: [x.sistema, x.condicion, x.observaciones].filter(Boolean).join(" · "), tipo: "Medición" })),
       ...(checklists.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `chk-${x.id}`, fecha: x.created_at, titulo: `Checklist de entrega · OT #${ordenMap.get(x.orden_id) ?? "—"}`, detalle: `${x.items.filter((i) => i.ok).length}/${x.items.length} puntos verificados · ${x.observaciones ?? "Sin observaciones"}`, tipo: "Checklist" })),
       ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado, x.creado_por ? `Por: ${perfilMap.get(x.creado_por)?.nombre_visible ?? "Mecánico del taller"}` : null].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),
