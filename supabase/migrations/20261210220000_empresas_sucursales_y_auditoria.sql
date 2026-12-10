@@ -154,6 +154,59 @@ CREATE POLICY "Miembros ven sucursales autorizadas"
 
 -- Sólo devuelve una sucursal si el usuario es propietario de la empresa
 -- o tiene una asignación explícita a esa sucursal.
+-- El perfil propio sigue visible al cambiar de sucursal; el taller original no se reescribe.
+DROP POLICY IF EXISTS "Ver perfiles del taller" ON public.perfiles_usuarios;
+CREATE POLICY "Ver perfiles del taller"
+  ON public.perfiles_usuarios FOR SELECT TO authenticated
+  USING (user_id = auth.uid() OR taller_id = public.mi_taller_id());
+
+DROP POLICY IF EXISTS "Editar mi perfil" ON public.perfiles_usuarios;
+CREATE POLICY "Editar mi perfil"
+  ON public.perfiles_usuarios FOR UPDATE TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+CREATE OR REPLACE FUNCTION public.validar_sucursal_activa_perfil()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+BEGIN
+  IF NEW.taller_id IS DISTINCT FROM OLD.taller_id THEN
+    RAISE EXCEPTION 'El taller de origen del perfil no se puede modificar';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.talleres t
+    WHERE t.id = NEW.taller_activo_id
+      AND (
+        EXISTS (
+          SELECT 1 FROM public.empresa_miembros em
+          WHERE em.empresa_id = t.empresa_id
+            AND em.user_id = NEW.user_id
+            AND em.rol = 'propietario'
+        )
+        OR EXISTS (
+          SELECT 1 FROM public.empresa_sucursal_accesos a
+          WHERE a.empresa_id = t.empresa_id
+            AND a.taller_id = t.id
+            AND a.user_id = NEW.user_id
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'El usuario no tiene acceso a la sucursal seleccionada'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS perfiles_usuarios_validar_sucursal_activa ON public.perfiles_usuarios;
+CREATE TRIGGER perfiles_usuarios_validar_sucursal_activa
+  BEFORE UPDATE OF taller_id, taller_activo_id ON public.perfiles_usuarios
+  FOR EACH ROW EXECUTE FUNCTION public.validar_sucursal_activa_perfil();
+REVOKE ALL ON FUNCTION public.validar_sucursal_activa_perfil() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.mi_taller_id()
 RETURNS uuid
 LANGUAGE sql
