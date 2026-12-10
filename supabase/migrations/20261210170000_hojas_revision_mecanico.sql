@@ -50,27 +50,6 @@ CREATE POLICY "Dueño crea revisiones de su taller"
     ))
   );
 
-CREATE OR REPLACE FUNCTION public.revocar_revision_mecanico(_revision_id uuid)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY INVOKER
-SET search_path = public
-AS $$
-DECLARE _actualizado integer;
-BEGIN
-  UPDATE public.revisiones_mecanico
-  SET estado = 'revocada', revocada_en = now()
-  WHERE id = _revision_id
-    AND taller_id = public.mi_taller_id()
-    AND estado = 'pendiente'
-    AND EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role = 'dueno');
-  GET DIAGNOSTICS _actualizado = ROW_COUNT;
-  RETURN _actualizado = 1;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.revocar_revision_mecanico(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.revocar_revision_mecanico(uuid) TO authenticated;
-
 CREATE OR REPLACE FUNCTION public.validar_revision_mecanico_relaciones()
 RETURNS trigger
 LANGUAGE plpgsql
