@@ -66,6 +66,8 @@ function TurnosPage() {
         throw new Error("Ese vehículo ya tiene un turno que se superpone (" + cuando + "). Elegí otro horario.");
       }
       const { error } = await supabase.from("turnos").insert({ taller_id: taller!.id, cliente_id: clienteId || vehiculo?.cliente_id || null, vehiculo_id: vehiculoId || null, fecha_hora: new Date(fecha).toISOString(), motivo: motivo.trim() || null, estado: "reservado" });
+      if (error?.code === "23P01") throw new Error("Ese vehículo ya tiene un turno que se superpone. Elegí otro horario.");
+      if (error?.code === "23503") throw new Error("El vehículo seleccionado no pertenece a este taller.");
       if (error) throw error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["turnos", taller?.id] }); toast.success("Turno agendado"); setMotivo(""); setVehiculoId(""); setClienteId(""); setFecha(localInput(new Date(Date.now() + 60 * 60 * 1000))); },
