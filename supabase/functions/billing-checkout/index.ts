@@ -36,7 +36,7 @@ Deno.serve(async (request) => {
   const user = authData.user;
   if (authError || !user) return json({ error: "Sesión inválida." }, 401);
 
-  let body: { action?: unknown; modalidad?: unknown };
+  let body: { action?: unknown; modalidad?: unknown; motivo?: unknown; importe_disponible_centavos?: unknown; fecha_compromiso?: unknown };
   try { body = await request.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
   const action = body.action ?? "checkout";
   const modalidad = body.modalidad;
@@ -51,11 +51,30 @@ Deno.serve(async (request) => {
   const tallerId = perfil.taller_id;
 
   if (action === "status") {
-    const [{ data: subscription }, { data: payments }] = await Promise.all([
-      admin.from("suscripciones_taller").select("modalidad,estado,periodo_desde,periodo_hasta,gracia_hasta,licencia_de_por_vida_otorgada_en").eq("taller_id", tallerId).maybeSingle(),
+    const [{ data: subscription }, { data: payments }, { data: assistanceRequests }] = await Promise.all([
+      admin.from("suscripciones_taller").select("modalidad,estado,periodo_desde,periodo_hasta,gracia_hasta,licencia_de_por_vida_otorgada_en,pago_dividido_habilitado,pago_dividido_bloqueado,oportunidades_regularizacion_usadas,saldo_pendiente_centavos").eq("taller_id", tallerId).maybeSingle(),
       admin.from("pagos_plataforma").select("id,modalidad,importe_centavos,moneda,estado,pagado_en,creado_en").eq("taller_id", tallerId).order("creado_en", { ascending: false }).limit(30),
+      admin.from("solicitudes_ayuda_pago").select("id,motivo,importe_disponible_centavos,fecha_compromiso,estado,respuesta_admin,creado_en,revisado_en").eq("taller_id", tallerId).order("creado_en", { ascending: false }).limit(10),
     ]);
-    return json({ subscription: subscription ?? null, payments: payments ?? [] });
+    return json({ subscription: subscription ?? null, payments: payments ?? [], assistance_requests: assistanceRequests ?? [] });
+  }
+
+  if (action === "request-payment-help") {
+    const motivo = typeof body.motivo === "string" ? body.motivo.trim() : "";
+    const available = body.importe_disponible_centavos == null ? null : Number(body.importe_disponible_centavos);
+    const commitment = typeof body.fecha_compromiso === "string" ? body.fecha_compromiso : null;
+    if (motivo.length < 20 || motivo.length > 1500) return json({ error: "Contanos brevemente tu situación (entre 20 y 1500 caracteres)." }, 400);
+    if (available !== null && (!Number.isSafeInteger(available) || available < 0)) return json({ error: "El importe disponible no es válido." }, 400);
+    if (commitment && !/^\\d{4}-\\d{2}-\\d{2}$/.test(commitment)) return json({ error: "La fecha estimada no es válida." }, 400);
+    const { data: openRequest } = await admin.from("solicitudes_ayuda_pago").select("id")
+      .eq("taller_id", tallerId).eq("estado", "pendiente").limit(1).maybeSingle();
+    if (openRequest) return json({ error: "Ya tenés una solicitud pendiente de revisión." }, 409);
+    const { data: request, error } = await admin.from("solicitudes_ayuda_pago").insert({
+      taller_id: tallerId, solicitante_id: user.id, motivo,
+      importe_disponible_centavos: available, fecha_compromiso: commitment,
+    }).select("id,estado,creado_en").single();
+    if (error || !request) return json({ error: "No se pudo registrar la solicitud. Intentá nuevamente." }, 500);
+    return json({ ok: true, request });
   }
 
   if (action === "cancel") {
