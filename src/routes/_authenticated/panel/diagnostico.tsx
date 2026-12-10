@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Activity, ClipboardList, FilePlus2, LoaderCircle, Printer, Search, Trash2 } from "lucide-react";
+import { Activity, FilePlus2, LoaderCircle, Printer, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
