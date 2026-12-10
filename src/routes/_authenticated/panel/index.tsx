@@ -9,37 +9,45 @@ export const Route = createFileRoute("/_authenticated/panel/")({
   component: Inicio,
 });
 
+const TARJETAS_INICIO = [
+  { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Próximamente" },
+  { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
+  { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
+  { to: "/panel/biblioteca-tecnica", titulo: "Biblioteca técnica Toyota", descripcion: "Manuales Toyota por modelo, motor y chasis" },
+  { to: "/panel/clientes", titulo: "Clientes y Autos", descripcion: "Próximamente" },
+  { to: "/panel/turnos", titulo: "Turnos", descripcion: "Próximamente" },
+  { to: "/panel/caja", titulo: "Caja", descripcion: "Próximamente" },
+  { to: "/panel/stock", titulo: "Stock", descripcion: "Próximamente" },
+  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Próximamente" },
+  { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
+] as const;
+
 function Inicio() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const { traducir } = usePreferencias();
+  const secciones = SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno");
+  const iconos = new Map(secciones.map((s) => [s.to, s.icon]));
+
   return (
-    <div>
+    <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">{traducir("Bienvenido a")} {taller?.nombre}</h1>
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno").slice(1).map((s) => (
-          <Link key={s.to} to={s.to} className="group rounded-2xl border bg-card p-4 transition hover:border-primary hover:shadow-md sm:p-5">
-            <div className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground">
-              <s.icon className="size-5" />
-            </div>
-            <p className="mt-3 font-semibold">{traducir(s.label)}</p>
-            <p className="text-xs text-muted-foreground">
-              {traducir(s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
-                : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
-                : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
-                : s.to === "/panel/biblioteca-tecnica" ? "Manuales Toyota por modelo, motor y chasis"
-                : s.to === "/panel/ordenes" ? "Ingresos, reparaciones, seguimiento y entrega"
-                : s.to === "/panel/presupuestos" ? "Cotizaciones, IVA, descuentos y aprobación"
-                : s.to === "/panel/codigos-qr" ? "Generar, imprimir, importar y asignar QR"
-                : s.to === "/panel/clientes" ? "Fichas de clientes, vehículos e historial"
-                : s.to === "/panel/configuracion" ? "Datos del taller, cuenta, idioma y colores"
-                : s.to === "/panel/turnos" ? "Agenda y organización de visitas"
-                : s.to === "/panel/caja" ? "Ingresos, egresos y movimientos"
-                : s.to === "/panel/stock" ? "Repuestos y control de existencias"
-                : "Administración del taller")}
-            </p>
-          </Link>
-        ))}
+      <h1 className="font-display text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+        {traducir("Bienvenido a")} {taller?.nombre || "rym motors"}
+      </h1>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
+        {TARJETAS_INICIO.filter((tarjeta) => tarjeta.to !== "/panel/facturacion" || taller?.rol === "dueno").map((tarjeta) => {
+          const Icono = iconos.get(tarjeta.to);
+          return (
+            <Link key={tarjeta.to} to={tarjeta.to}
+              className="group flex min-h-36 flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#FDBA74] hover:shadow-md sm:p-5">
+              <div className="grid size-11 place-items-center rounded-xl bg-[#FFF1E7] text-[#F97316] transition group-hover:bg-[#F97316] group-hover:text-white">
+                {Icono && <Icono className="size-5" />}
+              </div>
+              <p className="mt-3 font-semibold text-[#111827]">{traducir(tarjeta.titulo)}</p>
+              <p className="mt-1 text-xs leading-5 text-[#6B7280]">{traducir(tarjeta.descripcion)}</p>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
