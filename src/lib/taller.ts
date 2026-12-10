@@ -27,7 +27,7 @@ export const miTallerQuery = queryOptions({
     if (!perfil) return null;
     const [{ data: taller, error: e2 }, { data: roles }] = await Promise.all([
       supabase.from("talleres").select("*").eq("id", perfil.taller_activo_id).single(),
-      supabase.from("user_roles").select("role").eq("user_id", user.id),
+      supabase.from("user_roles").select("role").eq("user_id", user.id).eq("taller_id", perfil.taller_activo_id),
     ]);
     if (e2) throw e2;
     let logoUrl: string | null = null;
