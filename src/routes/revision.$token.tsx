@@ -53,6 +53,7 @@ function HojaRevision() {
   const [observaciones, setObservaciones] = useState<Partial<Record<Sector, string>>>({});
   const [niveles, setNiveles] = useState<Partial<Record<Sector, Nivel>>>({});
   const [comentario, setComentario] = useState("");
+  const [nombreMecanico, setNombreMecanico] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
@@ -91,6 +92,10 @@ function HojaRevision() {
 
   async function enviar() {
     setError("");
+    if (nombreMecanico.trim().length < 2 || nombreMecanico.trim().length > 100) {
+      setError("Ingresá tu nombre o identificación de trabajo (entre 2 y 100 caracteres).");
+      return;
+    }
     if (cantidadObservaciones === 0 && comentario.trim().length < 3) {
       setError("Agregá al menos una observación o un comentario general.");
       return;
@@ -103,7 +108,7 @@ function HojaRevision() {
       });
       const fotos = await Promise.all(archivos.map(leerFoto));
       const { data, error: invokeError } = await supabase.functions.invoke("revision-mecanico", {
-        body: { action: "enviar", token, observaciones: items, comentario_general: comentario.trim(), fotos },
+        body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), observaciones: items, comentario_general: comentario.trim(), fotos },
       });
       if (invokeError || data?.estado !== "enviada") {
         throw new Error(data?.error ?? "No se pudo enviar. El enlace quizá ya fue utilizado o venció.");
@@ -137,6 +142,7 @@ function HojaRevision() {
 
         <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
           <div><h2 className="font-display text-lg font-bold">Inspección por sector</h2><p className="text-sm text-muted-foreground">Completá sólo los sectores que revisaste. Podés dejar los demás vacíos.</p></div>
+          <div className="space-y-2"><label htmlFor="nombre-mecanico" className="font-semibold">Tu nombre o identificación de trabajo</label><input id="nombre-mecanico" value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} maxLength={100} required placeholder="Ej.: Cristian / Mecánico electricista" className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
           {sectores.map(([key, label]) => <div key={key} className="space-y-2 rounded-lg border p-3">
             <label htmlFor={`obs-${key}`} className="font-semibold">{label}</label>
             <Textarea id={`obs-${key}`} rows={2} placeholder={`Observaciones de ${label.toLowerCase()}…`} value={observaciones[key] ?? ""} onChange={(e) => setObservaciones((a) => ({ ...a, [key]: e.target.value }))} />
