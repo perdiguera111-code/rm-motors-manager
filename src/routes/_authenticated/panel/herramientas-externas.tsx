@@ -7,9 +7,14 @@ export const Route = createFileRoute("/_authenticated/panel/herramientas-externa
 });
 
 const HERRAMIENTAS = [
-  { nombre: "Toyota Manuals", descripcion: "Manuales técnicos Toyota.", url: "https://toyotamanuals.gitlab.io/toyotamanuals/", icono: CarFront, color: "bg-red-500/10 text-red-600" },
-  { nombre: "WorkshopData", descripcion: "Información técnica multimarca: mantenimiento, reparación, diagramas, diagnosis y tiempos.", url: "https://www.workshopdata.com/touch/site/layout/makesOverview?showAdjustment=true&availableAdjustments=true&showLubricants=true&availableLubricants=true&showRepairManuals=true&availableRepairManuals=true&availableTiming=true&showDrawings=true&availableDrawings=true&showEngineManagement=true&availableEngineManagement=true&showDiagnosis=true&availableDiagnosis=true&showRepairTimes=true&availableRepairTimes=true&showComfortElectronics=true&availableComfortElectronics=true&showFuses=true&availableFuses=true&showMaintenance=true&hasMaintenance=true&hasSmartFix=true&hasSmartCase=true", icono: Wrench, color: "bg-indigo-500/10 text-indigo-600" },
-  { nombre: "Bosch ESI[tronic]", descripcion: "Alternativa profesional: diagnosis, manuales, esquemas eléctricos y mantenimiento multimarca. Algunas funciones requieren equipo Bosch KTS y licencia.", url: "https://am.boschaftermarket.com/ar/es/equipamiento/ecu-diagnostico/software-esitronic/esitronic-contenido-para-mantenimiento-y-reparacion-de-veh%C3%ADculo/", icono: Wrench, color: "bg-blue-500/10 text-blue-600" },
+  { nombre: "WorkshopData", descripcion: "Información multimarca: fusibles, relés, diagramas, mantenimiento, diagnosis, lubricantes y tiempos de reparación.", url: "https://www.workshopdata.com/touch/site/layout/makesOverview?showAdjustment=true&availableAdjustments=true&showLubricants=true&availableLubricants=true&showRepairManuals=true&availableRepairManuals=true&availableTiming=true&showDrawings=true&availableDrawings=true&showEngineManagement=true&availableEngineManagement=true&showDiagnosis=true&availableDiagnosis=true&showRepairTimes=true&availableRepairTimes=true&showComfortElectronics=true&availableComfortElectronics=true&showFuses=true&availableFuses=true&showMaintenance=true&hasMaintenance=true&hasSmartFix=true&hasSmartCase=true", icono: Wrench, color: "bg-indigo-500/10 text-indigo-600" },
+  { nombre: "Opinautos", descripcion: "Manuales de usuario y taller, diagramas de fusibles y relés, consultas y experiencias de otros usuarios.", url: "https://www.opinautos.com/ar", icono: CarFront, color: "bg-amber-500/10 text-amber-700" },
+  { nombre: "Fuses.app", descripcion: "Buscador visual de cajas de fusibles por vehículo, circuito, ubicación y amperaje. Revisá disponibilidad para cada modelo.", url: "https://fuses.app/", icono: Wrench, color: "bg-yellow-500/10 text-yellow-700" },
+  { nombre: "Autodata", descripcion: "Servicio profesional multimarca: diagramas eléctricos, fusibles, relés, códigos de falla, procedimientos, torques y tiempos. Requiere suscripción.", url: "https://www.autodata-group.com/global/", icono: Wrench, color: "bg-blue-500/10 text-blue-600" },
+  { nombre: "Bosch ESI[tronic]", descripcion: "Diagnosis, manuales, esquemas eléctricos y mantenimiento multimarca. Algunas funciones requieren equipo Bosch KTS y licencia.", url: "https://am.boschaftermarket.com/ar/es/equipamiento/ecu-diagnostico/software-esitronic/esitronic-contenido-para-mantenimiento-y-reparacion-de-veh%C3%ADculo/", icono: Wrench, color: "bg-sky-500/10 text-sky-700" },
+  { nombre: "HaynesPro", descripcion: "Datos técnicos OEM, esquemas eléctricos, procedimientos, pares de apriete y soluciones de averías.", url: "https://www.haynesprooriginal.com/funcionalidades/", icono: CarFront, color: "bg-violet-500/10 text-violet-700" },
+  { nombre: "7zap · Catálogo OEM", descripcion: "Catálogos de repuestos originales, despieces, diagramas explotados y números de pieza para muchas marcas.", url: "https://7zap.com/es/catalog/cars/", icono: CarFront, color: "bg-emerald-500/10 text-emerald-700" },
+  { nombre: "Toyota Manuals", descripcion: "Biblioteca de manuales técnicos Toyota.", url: "https://toyotamanuals.gitlab.io/toyotamanuals/", icono: CarFront, color: "bg-red-500/10 text-red-600" },
   { nombre: "WhatsApp Web", descripcion: "Abrí tus conversaciones desde la computadora.", url: "https://web.whatsapp.com/", icono: MessageCircle, color: "bg-green-500/10 text-green-600" },
   { nombre: "DATACAR", descripcion: "Consultá informes e historial automotor.", url: "https://www.datacar.com.ar/", icono: Globe, color: "bg-cyan-500/10 text-cyan-600" },
   { nombre: "ChatGPT", descripcion: "Asistencia, consultas y apoyo técnico.", url: "https://chatgpt.com/", icono: Bot, color: "bg-muted text-foreground" },
@@ -22,7 +27,7 @@ function HerramientasExternas() {
         <p className="text-sm font-medium text-primary">R&M Motors · Recursos</p>
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Herramientas externas</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
-          Accesos directos a sitios y servicios que usamos en el taller. Por ahora se abren por separado; más adelante podremos integrar sus funciones dentro de R&M Motors.
+          Biblioteca de accesos útiles para mecánica, electricidad, diagnosis y repuestos. Los enlaces abren servicios externos; la cobertura y las funciones pueden variar según marca, modelo, año y tipo de cuenta.
         </p>
       </header>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -45,7 +50,7 @@ function HerramientasExternas() {
       </div>
       <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
         <p className="font-medium text-foreground">Más herramientas próximamente</p>
-        <p className="mt-1">Vamos a poder agregar nuevos enlaces y, por etapas, convertir los accesos más usados en funciones integradas a la plataforma.</p>
+        <p className="mt-1">Vamos a poder agregar nuevos enlaces y, por etapas, convertir los accesos más usados en funciones integradas a R&M Motors.</p>
       </div>
     </div>
   );
