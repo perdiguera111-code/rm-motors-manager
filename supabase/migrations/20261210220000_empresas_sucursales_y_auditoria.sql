@@ -107,12 +107,12 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.empresa_miembros em
     WHERE em.empresa_id = _empresa_id AND em.user_id = auth.uid()
   )
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.es_propietario_empresa(_empresa_id uuid)
 RETURNS boolean
@@ -120,14 +120,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.empresa_miembros em
     WHERE em.empresa_id = _empresa_id
       AND em.user_id = auth.uid()
       AND em.rol = 'propietario'
   )
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.es_miembro_empresa(uuid) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.es_propietario_empresa(uuid) FROM PUBLIC, anon;
@@ -171,7 +171,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
 BEGIN
   IF NEW.taller_id IS DISTINCT FROM OLD.taller_id THEN
     RAISE EXCEPTION 'El taller de origen del perfil no se puede modificar';
@@ -199,7 +199,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS perfiles_usuarios_validar_sucursal_activa ON public.perfiles_usuarios;
 CREATE TRIGGER perfiles_usuarios_validar_sucursal_activa
@@ -513,7 +513,7 @@ BEGIN
 
   IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.registrar_auditoria_taller() FROM PUBLIC, anon, authenticated;
 
@@ -648,7 +648,7 @@ GRANT EXECUTE ON FUNCTION public.crear_taller(text,text,text,text) TO authentica
 
   IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.registrar_auditoria_taller() FROM PUBLIC, anon, authenticated;
 
