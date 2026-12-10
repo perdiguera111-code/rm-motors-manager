@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { cn } from "@/lib/utils";
 import { GuiaInicial } from "@/components/GuiaInicial";
 import { usePreferencias } from "@/components/PreferenciasProvider";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/panel")({
   head: () => ({ meta: [{ title: "Panel · R&M Motors" }] }),
@@ -34,9 +35,41 @@ function PanelLayout() {
   const { traducir } = usePreferencias();
   const [colapsado, setColapsado] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
+  const [sucursales, setSucursales] = useState<Array<{ taller_id: string; nombre: string; direccion: string | null; telefono: string | null; rol: string; es_activa: boolean }>>([]);
+  const [cambiandoSucursal, setCambiandoSucursal] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
   if (!taller) return null;
+
+  useEffect(() => {
+    let vigente = true;
+    void supabase.rpc("mis_sucursales").then(({ data, error }) => {
+      if (!vigente) return;
+      if (error) {
+        toast.error("No se pudieron cargar las sucursales.");
+        return;
+      }
+      setSucursales(data ?? []);
+    });
+    return () => { vigente = false; };
+  }, [taller.id]);
+
+  async function cambiarSucursal(tallerId: string) {
+    if (!tallerId || tallerId === taller.id || cambiandoSucursal) return;
+    setCambiandoSucursal(true);
+    try {
+      const { error } = await supabase.rpc("seleccionar_sucursal", { _taller_id: tallerId });
+      if (error) throw error;
+      await qc.cancelQueries();
+      qc.clear();
+      await qc.ensureQueryData(miTallerQuery);
+      toast.success("Sucursal cambiada correctamente.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo cambiar de sucursal.");
+    } finally {
+      setCambiandoSucursal(false);
+    }
+  }
 
   async function salir() {
     await qc.cancelQueries();
@@ -85,9 +118,23 @@ function PanelLayout() {
               <div className="grid size-10 shrink-0 place-items-center rounded-full bg-red-600 text-lg font-bold text-white">R</div>
               <div className="min-w-0">
                 <p className="truncate font-display font-bold leading-tight">{taller.nombre || "rym motors"}</p>
-                <div className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono || "3815431715"}</span>
                   {taller.direccion && <span className="hidden items-center gap-1 truncate sm:flex"><MapPin className="size-3" />{taller.direccion}</span>}
+                  {sucursales.length > 1 && (
+                    <label className="flex items-center gap-1 font-medium text-foreground">
+                      <span className="sr-only">Sucursal activa</span>
+                      <select
+                        aria-label="Cambiar sucursal"
+                        value={taller.id}
+                        disabled={cambiandoSucursal}
+                        onChange={(event) => void cambiarSucursal(event.target.value)}
+                        className="max-w-[190px] rounded-md border border-gray-200 bg-white px-2 py-1 text-xs"
+                      >
+                        {sucursales.map((s) => <option key={s.taller_id} value={s.taller_id}>{s.nombre}</option>)}
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
             </div>
