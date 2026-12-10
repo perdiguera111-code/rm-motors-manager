@@ -99,8 +99,8 @@ WITH CHECK (
 );
 DROP POLICY IF EXISTS "Taller actualiza checklists entrega" ON public.checklists_entrega;
 CREATE POLICY "Taller actualiza checklists entrega" ON public.checklists_entrega FOR UPDATE TO authenticated
-USING (taller_id = public.mi_taller_id()) WITH CHECK (
-  taller_id = public.mi_taller_id()
+USING (taller_id = public.mi_taller_id() AND verificado_por = auth.uid()) WITH CHECK (
+  taller_id = public.mi_taller_id() AND verificado_por = auth.uid()
   AND EXISTS (SELECT 1 FROM public.ordenes_trabajo o WHERE o.id = orden_id AND o.taller_id = checklists_entrega.taller_id AND o.vehiculo_id = checklists_entrega.vehiculo_id)
 );
 
