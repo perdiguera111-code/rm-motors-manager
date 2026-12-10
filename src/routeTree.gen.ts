@@ -242,6 +242,7 @@ export interface FileRouteTypes {
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
+    | '/panel/auditoria'
     | '/panel/ordenes'
     | '/panel/revisiones'
     | '/panel/herramientas-mecanico'
@@ -261,6 +262,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
+    | '/_authenticated/panel/auditoria'
     | '/_authenticated/panel/ordenes'
     | '/_authenticated/panel/revisiones'
     | '/_authenticated/panel/herramientas-mecanico'
@@ -358,6 +360,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracion'
       fullPath: '/panel/configuracion'
       preLoaderRoute: typeof AuthenticatedPanelConfiguracionRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/auditoria': {
+      id: '/_authenticated/panel/auditoria'
+      path: '/auditoria'
+      fullPath: '/panel/auditoria'
+      preLoaderRoute: typeof AuthenticatedPanelAuditoriaRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
     '/_authenticated/panel/ordenes': {
