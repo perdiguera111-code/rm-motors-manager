@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     if (observaciones.length === 0 && comentario.length < 3) return json({ error: "Agregá al menos una observación o un comentario general" }, 400);
 
     const fotosInput = Array.isArray(body.fotos) ? body.fotos : [];
-    if (fotosInput.length > 5) return json({ error: "Podés adjuntar hasta 5 fotos" }, 400);
+    if (fotosInput.length > 3) return json({ error: "Podés adjuntar hasta 3 fotos" }, 400);
     const fotos: Array<{ nombre: string; path: string; tipo: string }> = [];
     for (const foto of fotosInput) {
       if (!foto || typeof foto.nombre !== "string" || typeof foto.tipo !== "string" || typeof foto.base64 !== "string") {
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       if (!["image/jpeg", "image/png", "image/webp"].includes(foto.tipo)) return json({ error: "Formato de foto no permitido" }, 400);
       const base64 = foto.base64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
       const binary = atob(base64);
-      if (binary.length > 5 * 1024 * 1024) return json({ error: "Cada foto debe pesar hasta 5 MB" }, 400);
+      if (binary.length > 800 * 1024) return json({ error: "La foto comprimida supera el límite permitido" }, 400);
       const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
       const ext = foto.tipo === "image/png" ? "png" : foto.tipo === "image/webp" ? "webp" : "jpg";
       const path = `${revision.id}/${crypto.randomUUID()}.${ext}`;
