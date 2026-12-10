@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, Save, Languages, Palette, ShieldCheck, Smartphone, Mail, Link2, LoaderCircle, ImagePlus } from "lucide-react";
@@ -119,6 +119,7 @@ function ConfiguracionPage(){
     <Button type="submit" disabled={guardando||taller?.rol!=="dueno"}><Save className="size-4"/>{guardando?"Guardando…":"Guardar datos del taller"}</Button>
    </form>
   </section>
+  <section className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Personalización del panel principal</h2><p className="mt-1 text-sm text-muted-foreground">Cada integrante puede ordenar, ocultar o volver a mostrar los accesos directos de su inicio.</p><Button asChild variant="outline" className="mt-3"><Link to="/panel">Abrir inicio y personalizar</Link></Button></section>
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Palette className="size-5"/> {traducir("Apariencia y color")}</h2>
    <p className="mb-3 text-sm text-muted-foreground">{traducir("Elegí el color principal de los botones, indicadores y detalles del panel.")}</p>
