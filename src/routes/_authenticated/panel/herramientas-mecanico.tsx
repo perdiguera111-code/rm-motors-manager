@@ -38,6 +38,9 @@ const dateLabel = (v: string) => new Date(v).toLocaleString("es-AR", { dateStyle
 function HerramientasMecanicoPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
+  // Las tablas nuevas se incorporan con la migración de esta funcionalidad.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
   const [tab, setTab] = useState<Tab>("checklist");
   const [vehiculoId, setVehiculoId] = useState("");
   const [ordenId, setOrdenId] = useState("");
@@ -76,7 +79,7 @@ function HerramientasMecanicoPage() {
   const mediciones = useQuery({
     queryKey: ["herramientas-mediciones", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Medicion[]> => {
-      const { data, error } = await supabase.from("mediciones_tecnicas").select("*").eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await db.from("mediciones_tecnicas").select("*").eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
     },
@@ -84,7 +87,7 @@ function HerramientasMecanicoPage() {
   const tiempos = useQuery({
     queryKey: ["herramientas-tiempos", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Tiempo[]> => {
-      const { data, error } = await supabase.from("tiempos_orden").select("*").eq("taller_id", taller!.id).order("inicio", { ascending: false }).limit(100);
+      const { data, error } = await db.from("tiempos_orden").select("*").eq("taller_id", taller!.id).order("inicio", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
     },
@@ -92,7 +95,7 @@ function HerramientasMecanicoPage() {
   const checklists = useQuery({
     queryKey: ["herramientas-checklists", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Checklist[]> => {
-      const { data, error } = await supabase.from("checklists_entrega").select("*").eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
+      const { data, error } = await db.from("checklists_entrega").select("*").eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return (data ?? []) as unknown as Checklist[];
     },
@@ -180,7 +183,7 @@ function HerramientasMecanicoPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link to="/panel/diagnostico" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><Activity className="mb-2 size-5 text-primary" /><p className="font-semibold">Diagnóstico técnico</p><p className="mt-1 text-xs text-muted-foreground">DTC, síntomas, pruebas y conclusiones.</p></Link>
-        <Link to="/panel/biblioteca-tecnica" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><BookOpen className="mb-2 size-5 text-primary" /><p className="font-semibold">Procedimientos</p><p className="mt-1 text-xs text-muted-foreground">Biblioteca técnica y recursos de consulta.</p></Link>
+        <Link to="/panel/herramientas-externas" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><BookOpen className="mb-2 size-5 text-primary" /><p className="font-semibold">Procedimientos</p><p className="mt-1 text-xs text-muted-foreground">Biblioteca técnica y recursos de consulta.</p></Link>
         <Link to="/panel/stock" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><Package className="mb-2 size-5 text-primary" /><p className="font-semibold">Repuestos y materiales</p><p className="mt-1 text-xs text-muted-foreground">Stock, movimientos y faltantes.</p></Link>
         <Link to="/panel/ia" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><Wrench className="mb-2 size-5 text-primary" /><p className="font-semibold">Asistente R&M AI</p><p className="mt-1 text-xs text-muted-foreground">Ayuda para orientar diagnósticos.</p></Link>
       </div>
