@@ -73,8 +73,8 @@ function Inicio() {
     guardar(next, ocultas);
   }
 
-  const visibles = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x) => x && !ocultas.includes(x.to) && (x.to !== "/panel/facturacion" || taller?.rol === "dueno"));
-  const editables = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x) => x && (x.to !== "/panel/facturacion" || taller?.rol === "dueno"));
+  const visibles = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && !ocultas.includes(x.to) && (x.to !== "/panel/facturacion" || taller?.rol === "dueno")));
+  const editables = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && (x.to !== "/panel/facturacion" || taller?.rol === "dueno")));
   const iconos = new Map(SECCIONES.map((s) => [s.to, s.icon]));
 
   return (
