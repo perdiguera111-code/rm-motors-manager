@@ -19,13 +19,29 @@ type Sector = typeof sectores[number][0];
 type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
 type Foto = { nombre: string; tipo: string; base64: string };
 
-function leerFoto(file: File): Promise<Foto> {
-  return new Promise((resolve, reject) => {
+async function leerFoto(file: File): Promise<Foto> {
+  const bitmap = await createImageBitmap(file);
+  const escala = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * escala));
+  canvas.height = Math.max(1, Math.round(bitmap.height * escala));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No se pudo preparar una foto.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
+  if (!blob) throw new Error("No se pudo comprimir una foto.");
+  if (blob.size > 700 * 1024) {
+    blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.52));
+  }
+  if (!blob || blob.size > 800 * 1024) throw new Error("Una foto sigue siendo demasiado pesada. Elegí otra imagen.");
+  const base64 = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve({ nombre: file.name, tipo: file.type, base64: String(reader.result) });
+    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error("No se pudo leer una foto."));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   });
+  return { nombre: file.name, tipo: "image/jpeg", base64 };
 }
 
 function HojaRevision() {
@@ -61,12 +77,12 @@ function HojaRevision() {
 
   function actualizarFoto(files: FileList | null) {
     const nuevos = Array.from(files ?? []);
-    if (nuevos.length + archivos.length > 5) {
-      setError("Podés adjuntar hasta 5 fotos.");
+    if (nuevos.length + archivos.length > 3) {
+      setError("Podés adjuntar hasta 3 fotos.");
       return;
     }
-    if (nuevos.some((f) => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) {
-      setError("Usá fotos JPG, PNG o WebP de hasta 5 MB cada una.");
+    if (nuevos.some((f) => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 12 * 1024 * 1024)) {
+      setError("Usá fotos JPG, PNG o WebP de hasta 12 MB cada una; se comprimen antes de enviarlas.");
       return;
     }
     setError("");
