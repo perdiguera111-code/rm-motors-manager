@@ -78,6 +78,8 @@ Deno.serve(async (req) => {
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
+    const mecanicoNombre = typeof body.mecanico_nombre === "string" ? body.mecanico_nombre.trim() : "";
+    if (mecanicoNombre.length < 2 || mecanicoNombre.length > 100) return json({ error: "Ingresá tu nombre o identificación de trabajo" }, 400);
     const observaciones = validarObservaciones(body.observaciones);
     const comentario = typeof body.comentario_general === "string" ? body.comentario_general.trim() : "";
     if (!observaciones || comentario.length > 5000) return json({ error: "Revisá las observaciones ingresadas" }, 400);
