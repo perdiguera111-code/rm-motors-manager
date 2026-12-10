@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      auditoria_actividad: {
+        Row: {
+          accion: string
+          actor_nombre: string
+          actor_user_id: string | null
+          campos_modificados: string[]
+          datos_anteriores: Json | null
+          datos_nuevos: Json | null
+          empresa_id: string | null
+          id: number
+          ocurrido_en: string
+          registro_id: string | null
+          sucursal_id: string | null
+          sucursal_nombre: string
+          tabla: string
+        }
+        Insert: {
+          accion: string
+          actor_nombre: string
+          actor_user_id?: string | null
+          campos_modificados?: string[]
+          datos_anteriores?: Json | null
+          datos_nuevos?: Json | null
+          empresa_id?: string | null
+          id?: number
+          ocurrido_en?: string
+          registro_id?: string | null
+          sucursal_id?: string | null
+          sucursal_nombre: string
+          tabla: string
+        }
+        Update: {
+          accion?: string
+          actor_nombre?: string
+          actor_user_id?: string | null
+          campos_modificados?: string[]
+          datos_anteriores?: Json | null
+          datos_nuevos?: Json | null
+          empresa_id?: string | null
+          id?: number
+          ocurrido_en?: string
+          registro_id?: string | null
+          sucursal_id?: string | null
+          sucursal_nombre?: string
+          tabla?: string
+        }
+        Relationships: []
+      }
       certificados_garantia: {
         Row: {
           aplica: boolean
