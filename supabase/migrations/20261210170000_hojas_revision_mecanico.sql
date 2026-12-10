@@ -102,3 +102,17 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 VALUES ('revisiones-mecanico', 'revisiones-mecanico', false, 5242880, ARRAY['image/jpeg','image/png','image/webp'])
 ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 5242880,
   allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp'];
+
+-- El dueño puede leer evidencias privadas de revisiones de su propio taller mediante URLs firmadas.
+DROP POLICY IF EXISTS "Dueño lee fotos de revisiones de su taller" ON storage.objects;
+CREATE POLICY "Dueño lee fotos de revisiones de su taller"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'revisiones-mecanico'
+    AND EXISTS (
+      SELECT 1 FROM public.revisiones_mecanico r
+      WHERE r.id::text = split_part(storage.objects.name, '/', 1)
+        AND r.taller_id = public.mi_taller_id()
+        AND EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role = 'dueno')
+    )
+  );
