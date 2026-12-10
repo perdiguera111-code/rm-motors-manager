@@ -18,7 +18,7 @@ type Vehiculo = { id: string; patente: string; marca: string | null; modelo: str
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type Observacion = { sector: string; descripcion: string; estado: string };
 type Foto = { nombre: string; path: string; tipo: string; url?: string };
-type RevisionRow = { id: string; vehiculo_id: string; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[] };
+type RevisionRow = { id: string; vehiculo_id: string; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; mecanico_nombre: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[] };
 
 const sectores: Record<string, string> = {
   motor: "Motor", transmision: "Transmisión", tren_delantero: "Tren delantero",
@@ -42,7 +42,9 @@ async function hashToken(token: string) {
 function RevisionesPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
-  // La tabla se incorpora mediante una migración nueva; los tipos generados se regeneran al validar el esquema local.\n  // eslint-disable-next-line @typescript-eslint/no-explicit-any\n  const db = supabase as any;
+  // La tabla se incorpora mediante una migración nueva; los tipos generados se regeneran al validar el esquema local.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
   const [vehiculoId, setVehiculoId] = useState("");
   const [ordenId, setOrdenId] = useState("");
   const [duracion, setDuracion] = useState("48");
@@ -70,7 +72,7 @@ function RevisionesPage() {
     queryKey: ["revisiones-mecanico", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async () => {
-      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,observaciones,comentario_general,fotos").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
+      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,mecanico_nombre,observaciones,comentario_general,fotos").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
       if (error) throw error;
       const fotosFirmadas = await Promise.all((data ?? []).map(async (r: RevisionRow) => {
         const fotos = await Promise.all(((r.fotos ?? []) as Foto[]).map(async (foto) => {
@@ -172,7 +174,7 @@ function RevisionesPage() {
           const obs = (r.observaciones ?? []) as Observacion[];
           return <article key={r.id} className="space-y-3 rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><p className="font-semibold">{v?.patente ?? "Vehículo"} · {[v?.marca,v?.modelo].filter(Boolean).join(" ")}</p><p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}</p></div>
+              <div><p className="font-semibold">{v?.patente ?? "Vehículo"} · {[v?.marca,v?.modelo].filter(Boolean).join(" ")}</p><p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}{r.mecanico_nombre ? ` · Mecánico: ${r.mecanico_nombre}` : ""}</p></div>
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{estados[r.estado] ?? r.estado}</span>
             </div>
             {r.estado === "pendiente" && <p className="text-xs text-muted-foreground">Enlace vence: {r.vence_en ? fecha(r.vence_en) : "Sin vencimiento"}</p>}
