@@ -39,7 +39,7 @@ function PresupuestosPage(){
   let cancelado=false;
   void (async()=>{
    try{
-    const db=supabase as any;
+    // La tabla se incorpora mediante una migración nueva; los tipos generados se regeneran al validar el esquema local.\n    // eslint-disable-next-line @typescript-eslint/no-explicit-any\n    const db=supabase as any;
     const {data:revision,error}=await db.from("revisiones_mecanico").select("id,vehiculo_id,observaciones,comentario_general,enviada_en").eq("id",revisionId).eq("taller_id",taller.id).eq("estado","enviada").single();
     if(error)throw error;
     const {data:v,error:ev}=await supabase.from("vehiculos").select("id,cliente_id,patente,marca,modelo,anio").eq("id",revision.vehiculo_id).eq("taller_id",taller.id).single();
