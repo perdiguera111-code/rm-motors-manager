@@ -14,7 +14,8 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
   component: CajaPage,
 });
 
-type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string };
+type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null };
+type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
 type Orden = { id: string; numero: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 const fechaHoy = () => new Date().toLocaleDateString("en-CA");
@@ -30,12 +31,26 @@ function CajaPage() {
   const [ordenId, setOrdenId] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
+  const [saldoInicial, setSaldoInicial] = useState("0");
+  const [notaApertura, setNotaApertura] = useState("");
+  const [efectivoContado, setEfectivoContado] = useState("");
+  const [notaCierre, setNotaCierre] = useState("");
 
+  const sesion = useQuery({
+    queryKey: ["caja-sesion-abierta", taller?.id], enabled: !!taller?.id,
+    queryFn: async (): Promise<CajaSesion | null> => {
+      const { data, error } = await supabase.from("caja_sesiones")
+        .select("id,estado,saldo_inicial,abierta_en")
+        .eq("taller_id", taller!.id).eq("estado", "abierta").maybeSingle();
+      if (error) throw error;
+      return data as CajaSesion | null;
+    },
+  });
   const movimientos = useQuery({
     queryKey: ["movimientos-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Movimiento[]> => {
-      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha").eq("taller_id", taller!.id).order("fecha", { ascending: false });
+      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id").eq("taller_id", taller!.id).order("fecha", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Movimiento[];
     },
@@ -49,15 +64,55 @@ function CajaPage() {
       return (data ?? []) as Orden[];
     },
   });
+  const abrirSesion = useMutation({
+    mutationFn: async () => {
+      const saldo = Number(saldoInicial.replace(",", "."));
+      if (!Number.isFinite(saldo) || saldo < 0) throw new Error("El saldo inicial debe ser igual o mayor a cero.");
+      const { error } = await supabase.from("caja_sesiones").insert({
+        taller_id: taller!.id, saldo_inicial: saldo,
+        observaciones_apertura: notaApertura.trim() || null, estado: "abierta",
+      });
+      if (error?.code === "23505") throw new Error("Ya existe una caja abierta para este taller.");
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["caja-sesion-abierta", taller?.id] });
+      toast.success("Caja abierta correctamente");
+      setSaldoInicial("0"); setNotaApertura("");
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : "No se pudo abrir la caja"),
+  });
+  const cerrarSesion = useMutation({
+    mutationFn: async () => {
+      const contado = Number(efectivoContado.replace(",", "."));
+      if (!sesion.data) throw new Error("No hay una caja abierta.");
+      if (!Number.isFinite(contado) || contado < 0) throw new Error("Ingresá el efectivo contado.");
+      const { error } = await supabase.rpc("cerrar_sesion_caja", {
+        _sesion_id: sesion.data.id, _efectivo_contado: contado,
+        _observaciones: notaCierre.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["caja-sesion-abierta", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+      ]);
+      toast.success("Caja cerrada. El cierre quedó registrado.");
+      setEfectivoContado(""); setNotaCierre("");
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : "No se pudo cerrar la caja"),
+  });
   const guardar = useMutation({
     mutationFn: async () => {
       const valor = Number(monto.replace(",", "."));
       if (!concepto.trim()) throw new Error("Ingresá el concepto del movimiento.");
       if (!Number.isFinite(valor) || valor <= 0) throw new Error("El monto debe ser mayor a cero.");
       if (!fecha) throw new Error("Elegí la fecha del movimiento.");
+      if (!sesion.data) throw new Error("Primero tenés que abrir la caja para registrar movimientos.");
       const { error } = await supabase.from("movimientos_caja").insert({
         taller_id: taller!.id, tipo, concepto: concepto.trim(), monto: valor,
-        medio_pago: medio || null, orden_id: ordenId || null,
+        medio_pago: medio || null, orden_id: ordenId || null, sesion_id: sesion.data.id,
         fecha: new Date(fecha + "T12:00:00").toISOString(),
       });
       if (error) throw error;
@@ -84,6 +139,10 @@ function CajaPage() {
     else acc.egresos += Number(item.monto);
     return acc;
   }, { ingresos: 0, egresos: 0 }), [lista]);
+  const efectivoSesion = lista
+    .filter(item => item.sesion_id === sesion.data?.id && item.medio_pago === "efectivo")
+    .reduce((total, item) => total + (item.tipo === "ingreso" ? 1 : -1) * Number(item.monto), 0);
+  const saldoTeoricoEfectivo = Number(sesion.data?.saldo_inicial ?? 0) + efectivoSesion;
   const filtrados = lista.filter((item) => {
     const coincideTipo = filtro === "todos" || item.tipo === filtro;
     const q = busqueda.trim().toLocaleLowerCase("es");
@@ -92,6 +151,31 @@ function CajaPage() {
 
   return <div className="space-y-5">
     <header><h1 className="font-display text-2xl font-bold">Caja</h1><p className="text-sm text-muted-foreground">Registrá ingresos y egresos, vinculalos a órdenes y controlá el saldo acumulado.</p></header>
+    <section className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Apertura y cierre diario</h2>
+        <span className={sesion.data ? "rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700" : "rounded-full bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground"}>{sesion.isLoading ? "Consultando…" : sesion.data ? "Caja abierta" : "Caja cerrada"}</span>
+      </div>
+      {sesion.error ? <p role="alert" className="text-sm text-destructive">No se pudo consultar la caja: {String(sesion.error)}</p> : sesion.data ? <>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div><p className="text-xs text-muted-foreground">Saldo inicial</p><p className="text-lg font-semibold">{money(Number(sesion.data.saldo_inicial))}</p></div>
+          <div><p className="text-xs text-muted-foreground">Efectivo teórico actual</p><p className="text-lg font-semibold">{money(saldoTeoricoEfectivo)}</p></div>
+          <div><p className="text-xs text-muted-foreground">Abierta desde</p><p className="text-sm font-medium">{new Date(sesion.data.abierta_en).toLocaleString("es-AR")}</p></div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm">Efectivo contado al cierre<Input type="number" min="0" step="0.01" value={efectivoContado} onChange={e => setEfectivoContado(e.target.value)} placeholder="0,00"/></label>
+          <label className="space-y-1 text-sm">Observaciones de cierre<Input value={notaCierre} onChange={e => setNotaCierre(e.target.value)} placeholder="Diferencias, novedades…"/></label>
+        </div>
+        <Button variant="destructive" disabled={cerrarSesion.isPending || sesion.isLoading} onClick={() => cerrarSesion.mutate()}>{cerrarSesion.isPending ? "Cerrando…" : "Cerrar caja y registrar arqueo"}</Button>
+      </> : <>
+        <p className="text-sm text-muted-foreground">Abrí la caja al comenzar la jornada. Los movimientos nuevos quedarán asociados a esta sesión.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm">Efectivo inicial (ARS)<Input type="number" min="0" step="0.01" value={saldoInicial} onChange={e => setSaldoInicial(e.target.value)}/></label>
+          <label className="space-y-1 text-sm">Observaciones de apertura<Input value={notaApertura} onChange={e => setNotaApertura(e.target.value)} placeholder="Fondo inicial, responsable…"/></label>
+        </div>
+        <Button disabled={abrirSesion.isPending || sesion.isLoading} onClick={() => abrirSesion.mutate()}>{abrirSesion.isPending ? "Abriendo…" : "Abrir caja"}</Button>
+      </>}
+    </section>
     <div className="grid gap-3 sm:grid-cols-3">
       <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Ingresos registrados</p><p className="mt-1 text-xl font-bold text-emerald-600">{money(resumen.ingresos)}</p></div>
       <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Egresos registrados</p><p className="mt-1 text-xl font-bold text-rose-600">{money(resumen.egresos)}</p></div>
@@ -110,7 +194,7 @@ function CajaPage() {
         <label className="space-y-1 text-sm">Medio de pago<select className="h-10 w-full rounded-md border bg-background px-3" value={medio} onChange={e => setMedio(e.target.value)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="debito">Débito</option><option value="credito">Crédito</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></label>
         <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => setOrdenId(e.target.value)}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
       </div>
-      <Button disabled={guardar.isPending} onClick={() => guardar.mutate()}><Plus className="size-4"/>{guardar.isPending ? "Guardando…" : "Guardar movimiento"}</Button>
+      <Button disabled={guardar.isPending || !sesion.data || sesion.isLoading} onClick={() => guardar.mutate()}><Plus className="size-4"/>{guardar.isPending ? "Guardando…" : "Guardar movimiento"}</Button>
     </section>
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Movimientos</h2><span className="text-xs text-muted-foreground">{filtrados.length} registros</span></div>
