@@ -58,8 +58,8 @@ function PanelLayout() {
         <nav className="flex-1 space-y-1 px-3">
           {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").map((s) => (
             <Link key={s.to} to={s.to} activeOptions={{ exact: true }} title={s.label}
-              className={linkCls}
-              activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground" }}>
+              className={cn(linkCls, "text-gray-300 hover:bg-white/10 hover:text-white")}
+              activeProps={{ className: "bg-[#F97316] text-white hover:bg-[#F97316] hover:text-white" }}>
               <s.icon className="size-5 shrink-0" />
               {!colapsado && <span className="truncate">{traducir(s.label)}</span>}
             </Link>
@@ -86,7 +86,7 @@ function PanelLayout() {
               <div className="min-w-0">
                 <p className="truncate font-display font-bold leading-tight">{taller.nombre || "rym motors"}</p>
                 <div className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground">
-                  {taller.telefono && <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono}</span>}
+                  <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono || "3815431715"}</span>
                   {taller.direccion && <span className="hidden items-center gap-1 truncate sm:flex"><MapPin className="size-3" />{taller.direccion}</span>}
                 </div>
               </div>
@@ -109,7 +109,7 @@ function PanelLayout() {
         {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(0, 4).map((s) => (
           <Link key={s.to} to={s.to} activeOptions={{ exact: true }}
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
-            activeProps={{ className: "text-primary" }}>
+            activeProps={{ className: "text-[#F97316]" }}>
             <s.icon className="size-5" />
             {"corto" in s ? traducir(s.corto) : traducir(s.label)}
           </Link>
