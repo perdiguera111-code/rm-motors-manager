@@ -107,3 +107,62 @@ USING (taller_id = public.mi_taller_id()) WITH CHECK (
 COMMENT ON TABLE public.mediciones_tecnicas IS 'Mediciones técnicas estructuradas vinculadas a vehículo y opcionalmente a una orden.';
 COMMENT ON TABLE public.tiempos_orden IS 'Registro de tiempo de trabajo por orden y usuario mecánico.';
 COMMENT ON TABLE public.checklists_entrega IS 'Lista de verificación de calidad antes de entregar un vehículo.';
+
+-- Validación defensiva de relaciones para impedir vincular datos entre talleres.
+CREATE OR REPLACE FUNCTION public.validar_relaciones_herramientas_mecanico()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.vehiculos v
+    WHERE v.id = NEW.vehiculo_id AND v.taller_id = NEW.taller_id
+  ) THEN
+    RAISE EXCEPTION 'El vehículo no pertenece a este taller' USING ERRCODE = '23503';
+  END IF;
+
+  IF TG_TABLE_NAME = 'mediciones_tecnicas' AND NEW.orden_id IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.ordenes_trabajo o
+      WHERE o.id = NEW.orden_id AND o.taller_id = NEW.taller_id AND o.vehiculo_id = NEW.vehiculo_id
+    ) THEN
+      RAISE EXCEPTION 'La orden no corresponde al vehículo y taller' USING ERRCODE = '23503';
+    END IF;
+  ELSIF TG_TABLE_NAME IN ('tiempos_orden', 'checklists_entrega') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.ordenes_trabajo o
+      WHERE o.id = NEW.orden_id AND o.taller_id = NEW.taller_id AND o.vehiculo_id = NEW.vehiculo_id
+    ) THEN
+      RAISE EXCEPTION 'La orden no corresponde al vehículo y taller' USING ERRCODE = '23503';
+    END IF;
+  END IF;
+
+  IF TG_TABLE_NAME = 'checklists_entrega' THEN
+    NEW.updated_at := now();
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS mediciones_tecnicas_validar_relaciones ON public.mediciones_tecnicas;
+CREATE TRIGGER mediciones_tecnicas_validar_relaciones
+BEFORE INSERT OR UPDATE OF taller_id, vehiculo_id, orden_id ON public.mediciones_tecnicas
+FOR EACH ROW EXECUTE FUNCTION public.validar_relaciones_herramientas_mecanico();
+
+DROP TRIGGER IF EXISTS tiempos_orden_validar_relaciones ON public.tiempos_orden;
+CREATE TRIGGER tiempos_orden_validar_relaciones
+BEFORE INSERT OR UPDATE OF taller_id, vehiculo_id, orden_id ON public.tiempos_orden
+FOR EACH ROW EXECUTE FUNCTION public.validar_relaciones_herramientas_mecanico();
+
+DROP TRIGGER IF EXISTS checklists_entrega_validar_relaciones ON public.checklists_entrega;
+CREATE TRIGGER checklists_entrega_validar_relaciones
+BEFORE INSERT OR UPDATE OF taller_id, vehiculo_id, orden_id ON public.checklists_entrega
+FOR EACH ROW EXECUTE FUNCTION public.validar_relaciones_herramientas_mecanico();
+
+DROP TRIGGER IF EXISTS checklists_entrega_updated_at ON public.checklists_entrega;
+CREATE TRIGGER checklists_entrega_updated_at
+BEFORE UPDATE ON public.checklists_entrega
+FOR EACH ROW EXECUTE FUNCTION public.validar_relaciones_herramientas_mecanico();
+
+REVOKE ALL ON FUNCTION public.validar_relaciones_herramientas_mecanico() FROM PUBLIC, anon, authenticated;
