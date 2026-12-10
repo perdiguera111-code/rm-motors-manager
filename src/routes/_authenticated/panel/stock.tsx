@@ -54,7 +54,7 @@ function StockPage() {
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["stock-productos", taller?.id] }); toast.success("Producto eliminado"); },
     onError: error => toast.error(error instanceof Error ? error.message : "No se pudo eliminar; puede estar vinculado a una orden"),
   });
-  const lista = productos.data ?? [];
+  const lista = useMemo(() => productos.data ?? [], [productos.data]);
   const bajo = lista.filter(p => Number(p.cantidad) <= Number(p.stock_minimo));
   const filtrados = useMemo(() => lista.filter(p => (!soloBajo || Number(p.cantidad) <= Number(p.stock_minimo)) && (!busqueda.trim() || [p.nombre, p.codigo ?? ""].some(v => v.toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es"))))), [lista, soloBajo, busqueda]);
   const editar = (p: Producto) => { setEditando(p.id); setForm({ codigo: p.codigo ?? "", nombre: p.nombre, cantidad: String(p.cantidad), stock_minimo: String(p.stock_minimo), precio_costo: String(p.precio_costo), precio_venta: String(p.precio_venta) }); };
