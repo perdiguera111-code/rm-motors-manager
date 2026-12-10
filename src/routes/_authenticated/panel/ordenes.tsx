@@ -333,7 +333,7 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo actualizar la reparación"),
   });
 
-  const ordenes = ordenesQuery.data ?? [];
+  const ordenes = useMemo(() => ordenesQuery.data ?? [], [ordenesQuery.data]);
   const ordenesFiltradas = useMemo(() => {
     const q = busquedaOrden.trim().toLocaleLowerCase("es");
     return ordenes.filter((orden) => {
