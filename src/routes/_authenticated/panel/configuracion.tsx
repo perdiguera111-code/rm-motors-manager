@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Building2, Save, Languages, Palette, ShieldCheck, Smartphone, Mail, Link2, LoaderCircle, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,6 +109,7 @@ function ConfiguracionPage(){
  }
  return <div className="space-y-6">
   <header><h1 className="font-display text-2xl font-bold">{traducir("Configuración")}</h1><p className="text-sm text-muted-foreground">{traducir("Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.")}</p></header>
+  <GestionSucursales />
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> {traducir("Datos del taller")}</h2>
    {taller?.rol!=="dueno"&&<p className="mb-3 rounded-lg bg-muted p-3 text-sm">{traducir("Tu usuario puede consultar esta información, pero sólo el dueño puede editarla.")}</p>}
@@ -152,4 +153,57 @@ function ConfiguracionPage(){
    <div className="mt-4 space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2 font-medium"><Smartphone className="size-4"/> {traducir("Teléfono verificado para recuperar el acceso")}</div><p className="text-sm text-muted-foreground">{telefonoVerificado ? `${traducir("Teléfono verificado")}: ${telefonoCuenta}. ${traducir("Podés usarlo para recuperar el acceso mediante SMS.")}` : traducir("Al verificar un número, podrás recibir un código SMS para volver a ingresar si olvidás tu correo o contraseña. Debe estar habilitado el proveedor SMS en Supabase.")}</p><form className="flex flex-col gap-2 sm:flex-row" onSubmit={vincularTelefono}><Input aria-label="Teléfono con código de país" type="tel" placeholder="+5493815555555" value={telefonoCuenta} onChange={e=>{setTelefonoCuenta(e.target.value);setTelefonoVerificado(false);}}/><Button type="submit" variant="outline" disabled={verificando}><Smartphone className="size-4"/> {traducir("Enviar código")}</Button></form><form className="flex flex-col gap-2 sm:flex-row" onSubmit={confirmarTelefono}><Input aria-label="Código SMS" inputMode="numeric" autoComplete="one-time-code" placeholder={traducir("Código de 6 dígitos")} value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button type="submit" disabled={verificando||!codigo.trim()}>{verificando?<LoaderCircle className="size-4 animate-spin"/> :traducir("Verificar teléfono")}</Button></form><p className="text-xs text-muted-foreground">{traducir("No usamos DNI como clave de búsqueda ni mostramos correos a partir de un documento. El teléfono se valida por SMS antes de permitir acceso.")}</p></div>
   </section>
  </div>;
+}
+
+
+function GestionSucursales() {
+ const {data:taller}=useSuspenseQuery(miTallerQuery);
+ const qc=useQueryClient();
+ const [nombre,setNombre]=useState("");
+ const [direccion,setDireccion]=useState("");
+ const [telefono,setTelefono]=useState("");
+ const [creando,setCreando]=useState(false);
+ const sucursalesQuery=useQuery({
+  queryKey:["mis-sucursales"],
+  queryFn:async()=>{
+   const {data,error}=await supabase.rpc("mis_sucursales");
+   if(error)throw error;
+   return data;
+  },
+  enabled:taller?.rol==="dueno",
+ });
+ if(taller?.rol!=="dueno")return null;
+ async function crear(e:React.FormEvent){
+  e.preventDefault();
+  if(nombre.trim().length<2){toast.error("Ingresá un nombre para la sucursal.");return;}
+  setCreando(true);
+  try{
+   const {error}=await supabase.rpc("crear_sucursal",{_nombre:nombre.trim(),_direccion:direccion.trim()||null,_telefono:telefono.trim()||null});
+   if(error)throw error;
+   setNombre("");setDireccion("");setTelefono("");
+   await Promise.all([
+    qc.invalidateQueries({queryKey:["mis-sucursales"]}),
+    qc.invalidateQueries({queryKey:miTallerQuery.queryKey}),
+   ]);
+   toast.success("Sucursal creada. Ya podés seleccionarla desde el encabezado.");
+  }catch(error){
+   toast.error(error instanceof Error?error.message:"No se pudo crear la sucursal.");
+  }finally{setCreando(false);}
+ }
+ return <section className="rounded-xl border bg-card p-5 space-y-4">
+  <div><h2 className="flex items-center gap-2 font-semibold"><Building2 className="size-5"/> Empresa y sucursales</h2><p className="mt-1 text-sm text-muted-foreground">Administrá las sucursales de una misma empresa. Cada una conserva su caja, clientes, vehículos, órdenes y stock separados.</p></div>
+  <div className="grid gap-2 sm:grid-cols-2">
+   {(sucursalesQuery.data??[]).map((s)=> <div key={s.taller_id} className="rounded-lg border p-3">
+    <p className="font-medium">{s.nombre}{s.es_activa?<span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">Activa</span>:null}</p>
+    <p className="text-xs text-muted-foreground">{s.direccion||"Sin dirección"}{s.telefono?" · "+s.telefono:""}</p>
+   </div>)}
+  </div>
+  <form onSubmit={crear} className="grid gap-3 rounded-lg bg-muted/40 p-4 sm:grid-cols-2">
+   <div className="sm:col-span-2"><h3 className="font-medium">Agregar sucursal</h3><p className="text-xs text-muted-foreground">La sucursal nueva quedará dentro de esta empresa y los propietarios autorizados tendrán acceso.</p></div>
+   <div className="space-y-1"><Label htmlFor="sucursal-nombre">Nombre *</Label><Input id="sucursal-nombre" required minLength={2} maxLength={140} value={nombre} onChange={e=>setNombre(e.target.value)} placeholder="Ej. Sucursal Yerba Buena"/></div>
+   <div className="space-y-1"><Label htmlFor="sucursal-direccion">Dirección</Label><Input id="sucursal-direccion" value={direccion} onChange={e=>setDireccion(e.target.value)} placeholder="Dirección de la sucursal"/></div>
+   <div className="space-y-1"><Label htmlFor="sucursal-telefono">Teléfono</Label><Input id="sucursal-telefono" value={telefono} onChange={e=>setTelefono(e.target.value)} placeholder="Teléfono de contacto"/></div>
+   <div className="flex items-end"><Button type="submit" disabled={creando||nombre.trim().length<2} className="w-full">{creando?<LoaderCircle className="size-4 animate-spin"/>:<Building2 className="size-4"/>}Crear sucursal</Button></div>
+  </form>
+ </section>;
 }
