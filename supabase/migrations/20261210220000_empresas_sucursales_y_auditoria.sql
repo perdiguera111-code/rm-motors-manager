@@ -439,6 +439,8 @@ DECLARE
   v_fila jsonb;
   v_antes jsonb := '{}'::jsonb;
   v_despues jsonb := '{}'::jsonb;
+  v_antes_raw jsonb := '{}'::jsonb;
+  v_despues_raw jsonb := '{}'::jsonb;
   v_sucursal_id uuid;
   v_empresa_id uuid;
   v_sucursal_nombre text;
@@ -449,12 +451,15 @@ DECLARE
 BEGIN
   IF TG_OP = 'DELETE' THEN
     v_fila := to_jsonb(OLD);
+    v_antes_raw := v_fila;
     v_antes := v_fila - ARRAY['dni_cuit','telefono','email','direccion','qr_token','token_hash','fotos','logo_url'];
   ELSE
     v_fila := to_jsonb(NEW);
+    v_despues_raw := v_fila;
     v_despues := v_fila - ARRAY['dni_cuit','telefono','email','direccion','qr_token','token_hash','fotos','logo_url'];
     IF TG_OP = 'UPDATE' THEN
-      v_antes := to_jsonb(OLD) - ARRAY['dni_cuit','telefono','email','direccion','qr_token','token_hash','fotos','logo_url'];
+      v_antes_raw := to_jsonb(OLD);
+      v_antes := v_antes_raw - ARRAY['dni_cuit','telefono','email','direccion','qr_token','token_hash','fotos','logo_url'];
     END IF;
   END IF;
 
@@ -487,17 +492,17 @@ BEGIN
 
   SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
     INTO v_campos
-  FROM jsonb_object_keys(v_antes || v_despues) AS keys(k)
-  WHERE v_antes -> k IS DISTINCT FROM v_despues -> k;
+  FROM jsonb_object_keys(v_antes_raw || v_despues_raw) AS keys(k)
+  WHERE v_antes_raw -> k IS DISTINCT FROM v_despues_raw -> k;
 
   IF TG_OP = 'INSERT' THEN
     SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
       INTO v_campos
-    FROM jsonb_object_keys(v_despues) AS keys(k);
+    FROM jsonb_object_keys(v_despues_raw) AS keys(k);
   ELSIF TG_OP = 'DELETE' THEN
     SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
       INTO v_campos
-    FROM jsonb_object_keys(v_antes) AS keys(k);
+    FROM jsonb_object_keys(v_antes_raw) AS keys(k);
   END IF;
 
   INSERT INTO public.auditoria_actividad (
