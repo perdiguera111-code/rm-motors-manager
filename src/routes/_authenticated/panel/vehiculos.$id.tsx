@@ -36,7 +36,7 @@ function FichaVehiculo() {
   const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
   const borrarQr=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
   if (!v) return null;
-  const tokenQr = qrAsignado.data?.codigo ?? null;
+  const tokenQr = qrAsignado.data?.codigo ?? v.qr_token ?? null;
   const url = tokenQr ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${tokenQr}` : "";
   const wa = linkWhatsApp(v.cliente?.telefono);
   const ordenes = [...(v.ordenes ?? [])].sort((a, b) => b.fecha_ingreso.localeCompare(a.fecha_ingreso));
