@@ -26,6 +26,7 @@ function CodigosQRPage(){
  useEffect(()=>{
   if(!scanOpen)return;
   let detenido=false;let frame=0;let stream:MediaStream|null=null;
+  const video=videoRef.current;
   const iniciar=async()=>{
    const Detector=(window as unknown as {BarcodeDetector?:DetectorQR}).BarcodeDetector;
    if(!Detector){setScanError("Este navegador no admite lectura QR por cámara. Podés pegar o importar los códigos manualmente.");return;}
@@ -33,7 +34,7 @@ function CodigosQRPage(){
    try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
     if(detenido){stream.getTracks().forEach(track=>track.stop());return;}
-    const video=videoRef.current;if(!video)throw new Error("No se pudo iniciar la vista de cámara.");
+    if(!video)throw new Error("No se pudo iniciar la vista de cámara.");
     video.srcObject=stream;await video.play();
     const detector=new Detector({formats:["qr_code"]});
     const leer=async()=>{
@@ -56,7 +57,7 @@ function CodigosQRPage(){
    }catch(err){setScanError(err instanceof Error?err.message:"No se pudo acceder a la cámara.");}
   };
   void iniciar();
-  return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());if(videoRef.current)videoRef.current.srcObject=null;};
+  return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());if(video)video.srcObject=null;};
  },[scanOpen]);
  const generar=useMutation({mutationFn:async()=>{const n=Number(cantidad);if(!Number.isInteger(n)||n<1||n>300)throw new Error("Elegí una cantidad entre 1 y 300.");const rows=Array.from({length:n},()=>({taller_id:taller!.id,codigo:crypto.randomUUID().replace(/-/g,""),estado:"disponible"}));const {error}=await supabase.from("codigos_qr").insert(rows);if(error)throw error;},onSuccess:async()=>{await refrescar();toast.success("Códigos QR generados y agregados al inventario.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudieron generar los QR")});
  const importarCodigos=useMutation({mutationFn:async()=>{const tokens=[...new Set(importar.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean))];if(!tokens.length)throw new Error("Pegá uno o más identificadores QR.");if(tokens.some(t=>t.length<16))throw new Error("Cada token debe tener al menos 16 caracteres.");const rows=tokens.map(token=>({taller_id:taller!.id,codigo:token,estado:"disponible"}));const {error}=await supabase.from("codigos_qr").insert(rows);if(error)throw error;return tokens.length;},onSuccess:async(n)=>{setImportar("");await refrescar();toast.success(n+" códigos importados.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudieron importar los códigos")});
