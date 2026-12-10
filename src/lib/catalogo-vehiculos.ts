@@ -59,7 +59,7 @@ const MODELOS: Record<string, string[]> = {
   "volvo":["C30","C40","S40","S60","S80","V40","XC40","XC60","XC90"],
 };
 function normalizarClave(valor: string): string {
-  return valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
 }
 
 const MODELOS_NORMALIZADOS = new Map(
