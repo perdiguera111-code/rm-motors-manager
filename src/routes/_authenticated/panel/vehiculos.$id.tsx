@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer } from "lucide-react";
+import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer, Trash2 } from "lucide-react";
 import { vehiculoQuery } from "@/lib/clientes";
 import { miTallerQuery } from "@/lib/taller";
 import { linkWhatsApp } from "@/lib/whatsapp";
@@ -31,10 +31,10 @@ function FichaVehiculo() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc=useQueryClient();
   const [codigoQrId,setCodigoQrId]=useState("");
-  const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
+  const qrAsignado=useQuery({queryKey:["qr-asignado-vehiculo",id,taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("vehiculo_id",id).eq("estado","asignado").maybeSingle();if(error)throw error;return data;}});\n  const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
   const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
-  if (!v) return null;
-  const url = `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${v.qr_token}`;
+  const borrarQr=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});\n  if (!v) return null;
+  const tokenQr = qrAsignado.data?.codigo ?? null;\n  const url = tokenQr ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${tokenQr}` : "";
   const wa = linkWhatsApp(v.cliente?.telefono);
   const ordenes = [...(v.ordenes ?? [])].sort((a, b) => b.fecha_ingreso.localeCompare(a.fecha_ingreso));
   const dato = (l: string, val: string | number | null | undefined) => (
@@ -95,7 +95,9 @@ function FichaVehiculo() {
         <aside className="space-y-3">
           <section className="no-print mx-auto w-full max-w-[340px] space-y-3 rounded-xl border bg-card p-4">
             <h2 className="font-semibold">Asignar / reemplazar QR</h2>
-            <p className="text-xs text-muted-foreground">Elegí un código disponible del inventario para esta ficha. El QR anterior se desactiva, pero su registro histórico se conserva.</p>
+            <p className="text-xs text-muted-foreground">Elegí un código disponible del inventario para esta ficha. Si borrás la vinculación, el código anterior queda desactivado y el historial del vehículo se conserva.</p>
+            {tokenQr&&<div className="rounded-md border bg-muted/40 p-2 text-xs"><p className="font-medium text-foreground">QR actualmente asignado</p><p className="mt-1 break-all font-mono text-muted-foreground">{tokenQr.slice(0,16)}…</p><Button type="button" className="mt-2 w-full" size="sm" variant="destructive" disabled={borrarQr.isPending} onClick={()=>{if(window.confirm("¿Borrar la asignación del QR de este vehículo? El código quedará desactivado y el historial se conservará."))borrarQr.mutate();}}><Trash2 className="size-4"/> {borrarQr.isPending?"Borrando…":"Borrar QR"}</Button></div>}
+            {!tokenQr&&<p className="text-xs text-muted-foreground">Este vehículo todavía no tiene un QR asignado.</p>}
             <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={codigoQrId} onChange={e=>setCodigoQrId(e.target.value)}>
               <option value="">Seleccionar QR disponible…</option>
               {(codigosDisponibles.data??[]).map((q)=><option key={q.id} value={q.id}>{q.codigo.slice(0,12)}…</option>)}
@@ -108,14 +110,15 @@ function FichaVehiculo() {
               {taller?.logoUrl && <img src={taller.logoUrl} alt="" className="size-10 rounded-md object-cover" />}
               <p className="font-display text-lg font-bold leading-tight">{taller?.nombre}</p>
             </div>
-            <div className="my-4 flex justify-center"><QRCodeSVG value={url} size={200} level="M" marginSize={1} /></div>
+            <div className="my-4 flex h-[220px] items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-white">
+              {qrAsignado.isLoading ? <span className="text-xs text-neutral-400">Consultando QR…</span> : tokenQr ? <QRCodeSVG value={url} size={200} level="M" marginSize={1}/> : null}
+            </div>
             <p className="font-mono text-2xl font-bold tracking-widest">{v.patente}</p>
-            <p className="mt-1 text-xs">Escaneá para ver el historial de servicio</p>
+            <p className="mt-1 text-xs">{tokenQr ? "Escaneá para ver el historial de servicio" : "QR pendiente de asignación"}</p>
           </div>
           <div className="no-print mx-auto grid w-[300px] gap-2">
-            <Button size="lg" onClick={() => window.print()}><Printer className="size-4" /> Imprimir / Descargar Oblea QR</Button>
-            <Button variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Ver portal público</a></Button>
-            <p className="text-center text-xs text-muted-foreground">Para descargarla, elegí “Guardar como PDF” al imprimir.</p>
+            {tokenQr&&<><Button size="lg" onClick={() => window.print()}><Printer className="size-4" /> Imprimir / Descargar Oblea QR</Button><Button variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Ver portal público</a></Button><p className="text-center text-xs text-muted-foreground">Para descargarla, elegí “Guardar como PDF” al imprimir.</p></>}
+            {!tokenQr&&<p className="text-center text-xs text-muted-foreground">La oblea quedará sin código hasta que asignes uno del inventario.</p>}
           </div>
         </aside>
       </div>
