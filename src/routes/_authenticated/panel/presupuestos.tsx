@@ -45,28 +45,36 @@ function PresupuestosPage(){
  const convertir=useMutation({mutationFn:async(p:Presupuesto)=>{const {data,error}=await supabase.rpc("convertir_presupuesto_a_orden",{_presupuesto_id:p.id});if(error)throw error;return data;},onSuccess:async()=>{await qc.invalidateQueries({queryKey:["presupuestos",taller?.id]});await qc.invalidateQueries({queryKey:["ordenes-trabajo",taller?.id]});toast.success("Presupuesto convertido en orden de trabajo");reset();},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo convertir")});
  return <div className="space-y-5">
   <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="font-display text-2xl font-bold">Presupuestos</h1><p className="text-sm text-muted-foreground">Cotizá antes del ingreso y convertí la aprobación en una orden de trabajo.</p></div><Button onClick={nuevo}><Plus className="size-4"/> Nuevo presupuesto</Button></header>
-  <style>{`@media print { body * { visibility: hidden !important; } .presupuesto-print, .presupuesto-print * { visibility: visible !important; } .presupuesto-print { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 12mm; color: #111 !important; background: #fff !important; } .presupuesto-print table { width: 100%; border-collapse: collapse; } .presupuesto-print th, .presupuesto-print td { border-bottom: 1px solid #ddd; padding: 7px 5px; text-align: left; } .presupuesto-print .num { text-align: right; } .presupuesto-no-print { display: none !important; } }`}</style>
+  <style>{`@page { size: A4; margin: 10mm; } @media print { body * { visibility: hidden !important; } .presupuesto-print, .presupuesto-print * { visibility: visible !important; } .presupuesto-print { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; color: #111 !important; background: #fff !important; font-family: Arial, sans-serif; font-size: 11px; } .presupuesto-print table { width: 100%; border-collapse: collapse; } .presupuesto-print th, .presupuesto-print td { border: 1px solid #bbb; padding: 7px 8px; text-align: left; vertical-align: top; } .presupuesto-print .num { text-align: right; white-space: nowrap; } .presupuesto-print .brand-red { color: #b5121b !important; } .presupuesto-print .red-panel { background: #bd1018 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .presupuesto-print .black-panel { background: #111 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .presupuesto-print .gray-panel { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .presupuesto-no-print { display: none !important; } }`}</style>
   {lineas.length>0&&<section className="presupuesto-print hidden text-black">
-   <div className="flex items-start justify-between border-b-2 border-black pb-4">
-    <div><h1 className="text-2xl font-bold">{taller?.nombre??"R&M Motors"}</h1><p className="text-sm">{taller?.telefono??""}</p><p className="text-sm">{taller?.direccion??""}</p></div>
-    <div className="text-right"><h2 className="text-xl font-bold">PRESUPUESTO</h2><p className="font-mono">N.º {actual?.numero??"BORRADOR"}</p><p>{new Date().toLocaleDateString("es-AR")}</p></div>
+   <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
+    <div className="flex items-start gap-3">
+     {taller?.logoUrl&&<img src={taller.logoUrl} alt="Logo del taller" className="h-16 w-16 object-contain"/>}
+     <div><h1 className="text-2xl font-black tracking-tight">{taller?.nombre??"R&M MOTORS"} <span className="brand-red">TUCUMÁN</span></h1><p className="brand-red text-xs font-bold uppercase">Donde la pasión y la confianza se encuentran</p><p className="mt-2 text-sm font-semibold">{taller?.telefono??""}</p><p className="text-sm">{taller?.direccion??""}</p></div>
+    </div>
+    <div className="red-panel p-3">
+     <h2 className="text-lg font-black">PRESUPUESTO DE REPARACIÓN</h2>
+     <p className="mt-2 text-sm font-semibold">Fecha: {new Date(actual?.created_at??Date.now()).toLocaleDateString("es-AR")}</p>
+     <p className="text-sm font-semibold">Presupuesto N.º: {actual?.numero??"BORRADOR"}</p>
+     <p className="text-sm font-semibold">Validez: 15 días</p>
+    </div>
    </div>
-   <div className="grid grid-cols-2 gap-6 py-5 text-sm">
-    <div><p className="font-bold uppercase">Cliente</p><p>{cliente||"—"}</p><p>{telefono}</p></div>
-    <div><p className="font-bold uppercase">Vehículo</p><p>{[patente,marca,modelo,anio].filter(Boolean).join(" · ")||"A confirmar"}</p></div>
-   </div>
-   {observaciones&&<p className="mb-4 whitespace-pre-wrap text-sm">{observaciones}</p>}
-   <table className="text-sm"><thead><tr><th>Renglón / Descripción</th><th className="num">Importe</th></tr></thead><tbody>
-    {lineas.map((i,n)=><tr key={i.id}><td>{i.descripcion||"—"}</td><td className="num">{money(i.cantidad*i.precioUnitario)}</td></tr>)}
+   <table className="mt-3 text-sm"><tbody>
+    <tr><td><b>Cliente:</b> {cliente||"—"}</td><td><b>Vehículo:</b> {[marca,modelo,anio].filter(Boolean).join(" ")||"—"}</td></tr>
+    <tr><td><b>Patente:</b> {patente||"—"}</td><td><b>Teléfono:</b> {telefono||"—"}</td></tr>
    </tbody></table>
-   <div className="ml-auto mt-5 w-64 space-y-1 text-sm">
-    <p className="flex justify-between"><span>Subtotal</span><b>{money(calc.subtotal)}</b></p>
-    {calc.descuentoManual>0&&<p className="flex justify-between"><span>Descuento</span><b>-{money(calc.descuentoManual)}</b></p>}
-    {calc.bonificacionAutomatica>0&&<p className="flex justify-between"><span>Bonificación</span><b>-{money(calc.bonificacionAutomatica)}</b></p>}
-    {iva&&<p className="flex justify-between"><span>IVA ({ivaPct}%)</span><b>{money(calc.iva)}</b></p>}
-    <p className="flex justify-between border-t-2 border-black pt-2 text-lg"><strong>TOTAL</strong><strong>{money(calc.total)}</strong></p>
+   <div className="black-panel mt-3 px-3 py-2 text-base font-black">TRABAJOS A REALIZAR</div>
+   <table className="text-sm"><thead><tr className="gray-panel"><th style={{width:"72%"}}>Descripción del trabajo / repuesto</th><th className="num">Importe</th></tr></thead><tbody>
+    {lineas.map((i,n)=><tr key={i.id}><td><b>{n+1}.</b> &nbsp;{i.descripcion||"—"}</td><td className="num"><b>{money(i.cantidad*i.precioUnitario)}</b></td></tr>)}
+   </tbody></table>
+   <div className="red-panel mt-3 flex items-center justify-between px-4 py-3 text-lg font-black"><span>TOTAL DEL PRESUPUESTO</span><span>{money(calc.total)}</span></div>
+   {(calc.descuentoManual>0||calc.bonificacionAutomatica>0)&&<div className="gray-panel border border-neutral-300 p-2 text-center text-sm font-semibold">{calc.descuentoManual>0&&<>Descuento: {money(calc.descuentoManual)}. </>}{calc.bonificacionAutomatica>0&&<>Bonificación: {money(calc.bonificacionAutomatica)}. </>}Total final: {money(calc.total)}</div>}
+   <div className="mt-3">
+    <div className="black-panel px-3 py-2 text-base font-black">CONDICIONES Y OBSERVACIONES</div>
+    <div className="min-h-16 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{observaciones||"• El presupuesto contempla únicamente los trabajos y conceptos detallados.\n• Cualquier trabajo adicional será informado y presupuestado antes de realizarse.\n• Los repuestos y materiales se detallan según lo acordado con el cliente."}</div>
    </div>
-   <div className="mt-16 grid grid-cols-2 gap-16 text-center text-xs"><div className="border-t border-black pt-2">Firma del cliente</div><div className="border-t border-black pt-2">R&M Motors</div></div>
+   <div className="mt-12 grid grid-cols-2 gap-16 text-center text-sm"><div className="border-t border-black pt-2">Firma del cliente</div><div className="border-t border-black pt-2">R&M Motors</div></div>
+   <div className="brand-red mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold">R&M MOTORS &nbsp; | &nbsp; Donde la pasión y la confianza se encuentran.</div>
   </section>}
   {lineas.length>0&&<section className="space-y-4 rounded-xl border bg-card p-4">
    <div className="flex items-center justify-between"><h2 className="font-semibold">{actual?"Editar presupuesto #"+actual.numero:"Nuevo presupuesto"}</h2><Button size="sm" variant="ghost" onClick={reset}>Cerrar</Button></div>
