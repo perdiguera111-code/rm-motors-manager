@@ -49,7 +49,7 @@ function PresupuestosPage(){
     const observacionesRevision=(revision.observaciones??[]) as Array<{sector:string;descripcion:string;estado:string}>;
     const nombres:Record<string,string>={motor:"Motor",transmision:"Transmisión",tren_delantero:"Tren delantero",frenos:"Frenos",electricidad:"Electricidad",refrigeracion:"Refrigeración",carroceria:"Carrocería",otros:"Otros"};
     const detalles=observacionesRevision.map(o=>`• ${nombres[o.sector]??o.sector} (${o.estado==="requiere_reparacion"?"Requiere reparación":o.estado==="recomendacion"?"Recomendación":"Informativo"}): ${o.descripcion}`);
-    setObservaciones([`Revisión del mecánico · ${revision.enviada_en?new Date(revision.enviada_en).toLocaleString("es-AR"):""}`,...detalles,revision.comentario_general??""].filter(Boolean).join("\\n"));
+    setObservaciones([`Revisión del mecánico · ${revision.enviada_en?new Date(revision.enviada_en).toLocaleString("es-AR"):""}`,...detalles,revision.comentario_general??""].filter(Boolean).join("\n"));
     setLineas(observacionesRevision.length?observacionesRevision.map(o=>({...line("reparacion"),descripcion:`[${nombres[o.sector]??o.sector}] ${o.descripcion}` })): [line()]);
     if(v.cliente_id){
       const {data:c}=await supabase.from("clientes").select("id,nombre,telefono").eq("id",v.cliente_id).eq("taller_id",taller.id).maybeSingle();
@@ -62,7 +62,7 @@ function PresupuestosPage(){
  },[taller?.id]);
 
  const calc=useMemo(()=>calcularPresupuesto(lineas.map(({id,tipo,descripcion,cantidad,precioUnitario,completado})=>({id,tipo,descripcion:descripcion||"—",cantidad,precioUnitario,completado})),{ivaActivo:iva,ivaPorcentaje:Number(ivaPct)||0,descuentoManualActivo:desc,descuentoManualPorcentaje:Number(descPct)||0,ivaSobre}),[lineas,iva,ivaPct,desc,descPct,ivaSobre]);
- function reset(){setActual(null);setLineas([]);setClienteId("");setCliente("");setTelefono("");setVehiculoId("");setPatente("");setMarca("");setModelo("");setAnio("");setObservaciones("");setIva(false);setIvaPct("21");setDesc(false);setDescPct("0");setIvaSobre("neto_con_descuentos");}
+ function reset(){setRevisionImportada(false);setActual(null);setLineas([]);setClienteId("");setCliente("");setTelefono("");setVehiculoId("");setPatente("");setMarca("");setModelo("");setAnio("");setObservaciones("");setIva(false);setIvaPct("21");setDesc(false);setDescPct("0");setIvaSobre("neto_con_descuentos");}
  function nuevo(){reset();setLineas([line()]);}
  async function editar(p:Presupuesto){setActual(p);setClienteId(p.cliente_id??"");setCliente(p.cliente_nombre??"");setTelefono(p.cliente_telefono??"");setVehiculoId(p.vehiculo_id??"");setPatente(p.patente??"");setMarca(p.marca??"");setModelo(p.modelo??"");setAnio(p.anio?String(p.anio):"");setObservaciones(p.observaciones??"");setIva(p.iva_activo);setIvaPct(String(p.iva_porcentaje));setDesc(p.descuento_manual_activo);setDescPct(String(p.descuento_manual_porcentaje));setIvaSobre(p.iva_sobre);const xs=(renglones.data??[]).filter((x)=>x.presupuesto_id===p.id);setLineas(xs.map((x)=>({id:x.id,tipo:x.tipo,descripcion:x.descripcion,cantidad:Number(x.cantidad),costoUnitario:Number(x.costo_unitario),precioUnitario:Number(x.precio_unitario),completado:x.completado})));if(!xs.length)setLineas([line()]);}
  const guardar=useMutation({mutationFn:async()=>{
