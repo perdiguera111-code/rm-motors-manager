@@ -128,7 +128,7 @@ function GarantiasPage() {
 
   const presets = presetsQuery.data ?? [];
   const reparaciones = reparacionesQuery.data ?? [];
-  const certificados = certificadosQuery.data ?? [];
+  const certificados = useMemo(() => certificadosQuery.data ?? [], [certificadosQuery.data]);
   const ordenes = useMemo(() => new Map((ordenesQuery.data ?? []).map((o) => [o.id, o])), [ordenesQuery.data]);
   const patentes = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v.patente])), [vehiculosQuery.data]);
   const certificadosPorTrabajo = useMemo(() => new Map(certificados.map((c) => [c.trabajo_id, c])), [certificados]);
