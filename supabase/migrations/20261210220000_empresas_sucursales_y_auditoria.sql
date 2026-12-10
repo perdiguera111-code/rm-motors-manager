@@ -101,30 +101,55 @@ GRANT SELECT ON public.empresas, public.empresa_miembros, public.empresa_sucursa
 GRANT ALL ON public.empresas, public.empresa_miembros, public.empresa_sucursal_accesos
   TO service_role;
 
+CREATE OR REPLACE FUNCTION public.es_miembro_empresa(_empresa_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.empresa_miembros em
+    WHERE em.empresa_id = _empresa_id AND em.user_id = auth.uid()
+  )
+$;
+
+CREATE OR REPLACE FUNCTION public.es_propietario_empresa(_empresa_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.empresa_miembros em
+    WHERE em.empresa_id = _empresa_id
+      AND em.user_id = auth.uid()
+      AND em.rol = 'propietario'
+  )
+$;
+
+REVOKE ALL ON FUNCTION public.es_miembro_empresa(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.es_propietario_empresa(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.es_miembro_empresa(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.es_propietario_empresa(uuid) TO authenticated;
+
 CREATE POLICY "Miembros ven su empresa"
   ON public.empresas FOR SELECT TO authenticated
-  USING (EXISTS (
-    SELECT 1 FROM public.empresa_miembros em
-    WHERE em.empresa_id = empresas.id AND em.user_id = auth.uid()
-  ));
+  USING (public.es_miembro_empresa(id));
 
 CREATE POLICY "Miembros ven integrantes de su empresa"
   ON public.empresa_miembros FOR SELECT TO authenticated
-  USING (user_id = auth.uid() OR EXISTS (
-    SELECT 1 FROM public.empresa_miembros propio
-    WHERE propio.empresa_id = empresa_miembros.empresa_id
-      AND propio.user_id = auth.uid() AND propio.rol = 'propietario'
-  ));
+  USING (
+    user_id = auth.uid()
+    OR public.es_propietario_empresa(empresa_id)
+  );
 
 CREATE POLICY "Miembros ven sucursales autorizadas"
   ON public.empresa_sucursal_accesos FOR SELECT TO authenticated
   USING (
     user_id = auth.uid()
-    OR EXISTS (
-      SELECT 1 FROM public.empresa_miembros propio
-      WHERE propio.empresa_id = empresa_sucursal_accesos.empresa_id
-        AND propio.user_id = auth.uid() AND propio.rol = 'propietario'
-    )
+    OR public.es_propietario_empresa(empresa_id)
   );
 
 -- Sólo devuelve una sucursal si el usuario es propietario de la empresa
@@ -173,7 +198,12 @@ SET search_path = public
 AS $$
   SELECT t.id, t.nombre, t.direccion, t.telefono,
          CASE WHEN em.rol = 'propietario' THEN 'dueno'
-              ELSE coalesce(a.puede_administrar::text, 'false') END,
+              ELSE coalesce((
+                SELECT ur.role::text FROM public.user_roles ur
+                WHERE ur.user_id = auth.uid() AND ur.taller_id = t.id
+                ORDER BY CASE ur.role WHEN 'dueno' THEN 0 ELSE 1 END
+                LIMIT 1
+              ), 'mecanico') END,
          t.id = p.taller_activo_id
   FROM public.perfiles_usuarios p
   JOIN public.talleres actual ON actual.id = p.taller_activo_id
@@ -340,7 +370,10 @@ CREATE POLICY "Dueños consultan auditoría de sus sucursales"
   ON public.auditoria_actividad FOR SELECT TO authenticated
   USING (
     sucursal_id IS NOT NULL
-    AND public.has_role(auth.uid(), sucursal_id, 'dueno'::public.rol_taller)
+    AND (
+      public.has_role(auth.uid(), sucursal_id, 'dueno'::public.rol_taller)
+      OR public.es_propietario_empresa(empresa_id)
+    )
   );
 
 CREATE OR REPLACE FUNCTION public.registrar_auditoria_taller()
@@ -378,7 +411,7 @@ BEGIN
     v_sucursal_id := nullif(v_fila->>'taller_id', '')::uuid;
   END IF;
   IF v_sucursal_id IS NULL THEN
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
   END IF;
 
   v_registro_id := nullif(v_fila->>'id', '')::uuid;
@@ -421,9 +454,9 @@ BEGIN
     CASE WHEN TG_OP = 'DELETE' THEN NULL ELSE v_despues END
   );
 
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.registrar_auditoria_taller() FROM PUBLIC, anon, authenticated;
 
