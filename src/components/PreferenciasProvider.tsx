@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Idioma = "es" | "en" | "pt";
-export type Tema = "rojo" | "azul" | "verde" | "violeta" | "ambar";
-type Preferencias = { idioma: Idioma; tema: Tema; setIdioma: (v: Idioma) => void; setTema: (v: Tema) => void; traducir: (texto: string) => string };
+export type Tema = "rojo" | "azul" | "verde" | "violeta" | "ambar" | "celeste" | "turquesa" | "rosa" | "gris";
+export type ModoColor = "claro" | "oscuro" | "sistema";
+type Preferencias = { idioma: Idioma; tema: Tema; modoColor: ModoColor; setIdioma: (v: Idioma) => void; setTema: (v: Tema) => void; setModoColor: (v: ModoColor) => void; traducir: (texto: string) => string };
 const Contexto = createContext<Preferencias | null>(null);
 const IDIOMA_KEY = "rm-motors-idioma";
 const TEMA_KEY = "rm-motors-tema";
+const MODO_COLOR_KEY = "rm-motors-modo-color";
 
 const traducciones: Record<Idioma, Record<string, string>> = {
  es: {},
@@ -177,15 +179,21 @@ const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
  azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)"},
  verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)"},
  violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)"},
- ambar:{primary:"oklch(0.66 0.17 75)",accent:"oklch(0.95 0.045 75)",sidebar:"oklch(0.66 0.17 75)"}
+ ambar:{primary:"oklch(0.66 0.17 75)",accent:"oklch(0.95 0.045 75)",sidebar:"oklch(0.66 0.17 75)"},
+ celeste:{primary:"oklch(0.62 0.14 230)",accent:"oklch(0.94 0.035 230)",sidebar:"oklch(0.62 0.14 230)"},
+ turquesa:{primary:"oklch(0.62 0.13 185)",accent:"oklch(0.94 0.035 185)",sidebar:"oklch(0.62 0.13 185)"},
+ rosa:{primary:"oklch(0.62 0.19 5)",accent:"oklch(0.95 0.035 5)",sidebar:"oklch(0.62 0.19 5)"},
+ gris:{primary:"oklch(0.48 0.025 255)",accent:"oklch(0.94 0.008 255)",sidebar:"oklch(0.48 0.025 255)"}
 };
 
 export function PreferenciasProvider({children}:{children:ReactNode}) {
  const [idioma,setIdioma] = useState<Idioma>("es");
  const [tema,setTema] = useState<Tema>("rojo");
+ const [modoColor,setModoColor] = useState<ModoColor>("claro");
  useEffect(()=>{
   const i=localStorage.getItem(IDIOMA_KEY); if(i==="es"||i==="en"||i==="pt")setIdioma(i);
-  const t=localStorage.getItem(TEMA_KEY); if(t==="rojo"||t==="azul"||t==="verde"||t==="violeta"||t==="ambar")setTema(t);
+  const t=localStorage.getItem(TEMA_KEY); if(t==="rojo"||t==="azul"||t==="verde"||t==="violeta"||t==="ambar"||t==="celeste"||t==="turquesa"||t==="rosa"||t==="gris")setTema(t);
+  const m=localStorage.getItem(MODO_COLOR_KEY); if(m==="claro"||m==="oscuro"||m==="sistema")setModoColor(m);
  },[]);
  useEffect(()=>{
   document.documentElement.lang=idioma==="es"?"es-AR":idioma==="pt"?"pt-BR":"en";
@@ -196,7 +204,17 @@ export function PreferenciasProvider({children}:{children:ReactNode}) {
   root.style.setProperty("--primary",c.primary);root.style.setProperty("--ring",c.primary);root.style.setProperty("--sidebar-primary",c.sidebar);root.style.setProperty("--accent",c.accent);root.style.setProperty("--accent-foreground",c.primary);
   localStorage.setItem(TEMA_KEY,tema);
  },[tema]);
- const value=useMemo(()=>({idioma,tema,setIdioma,setTema,traducir:(texto:string)=>traducciones[idioma][texto]??texto}),[idioma,tema]);
+ useEffect(()=>{
+  const root=document.documentElement;
+  const aplicar=()=>root.classList.toggle("dark",modoColor==="oscuro"||(modoColor==="sistema"&&window.matchMedia("(prefers-color-scheme: dark)").matches));
+  aplicar();
+  localStorage.setItem(MODO_COLOR_KEY,modoColor);
+  if(modoColor!=="sistema")return;
+  const media=window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change",aplicar);
+  return ()=>media.removeEventListener("change",aplicar);
+ },[modoColor]);
+ const value=useMemo(()=>({idioma,tema,modoColor,setIdioma,setTema,setModoColor,traducir:(texto:string)=>traducciones[idioma][texto]??texto}),[idioma,tema,modoColor]);
  return <Contexto.Provider value={value}>{children}</Contexto.Provider>;
 }
 export function usePreferencias(){const value=useContext(Contexto);if(!value)throw new Error("usePreferencias debe usarse dentro de PreferenciasProvider");return value;}
