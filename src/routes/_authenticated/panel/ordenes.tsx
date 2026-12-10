@@ -101,6 +101,15 @@ function OrdenesPage() {
       return (data ?? []) as Orden[];
     },
   });
+  const clientesOrdenQuery = useQuery({
+    queryKey: ["clientes-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<{ id: string; nombre: string; telefono: string | null }[]> => {
+      const { data, error } = await supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", taller!.id).order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const vehiculosQuery = useQuery({
     queryKey: ["vehiculos-ordenes", taller?.id],
     enabled: Boolean(taller?.id),
@@ -165,7 +174,7 @@ function OrdenesPage() {
     },
   });
 
-  const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);
+  const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);\n  const clientesOrden = useMemo(() => new Map((clientesOrdenQuery.data ?? []).map((cliente) => [cliente.id, cliente])), [clientesOrdenQuery.data]);
   const nombresUsuarios = useMemo(
     () => new Map((perfilesQuery.data ?? []).map((perfil) => [perfil.user_id, perfil.nombre || "Usuario del taller"])),
     [perfilesQuery.data],
@@ -381,8 +390,8 @@ function OrdenesPage() {
             <div className="red-panel p-3"><h2 className="text-lg font-black">ORDEN DE TRABAJO</h2><p className="mt-2 text-sm font-semibold">Orden N.º: {o.numero}</p><p className="text-sm">Fecha de ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</p><p className="text-sm">Estado: {LABEL[o.estado] ?? o.estado}</p><p className="text-sm">Entrega estimada: {o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega).toLocaleString("es-AR") : "A confirmar"}</p></div>
           </div>
           <table className="mt-3 text-sm"><tbody>
-            <tr><td><b>Cliente:</b> {o.cliente_id ? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
-            <tr><td><b>Patente:</b> {v?.patente ?? "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
+            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
           </tbody></table>
           <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
           <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
