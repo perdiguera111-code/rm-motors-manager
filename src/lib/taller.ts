@@ -20,13 +20,13 @@ export const miTallerQuery = queryOptions({
     if (!user) return null;
     const { data: perfil, error } = await supabase
       .from("perfiles_usuarios")
-      .select("taller_id")
+      .select("taller_id, taller_activo_id")
       .eq("user_id", user.id)
       .maybeSingle();
     if (error) throw error;
     if (!perfil) return null;
     const [{ data: taller, error: e2 }, { data: roles }] = await Promise.all([
-      supabase.from("talleres").select("*").eq("id", perfil.taller_id).single(),
+      supabase.from("talleres").select("*").eq("id", perfil.taller_activo_id).single(),
       supabase.from("user_roles").select("role").eq("user_id", user.id),
     ]);
     if (e2) throw e2;
