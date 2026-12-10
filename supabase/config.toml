@@ -2,3 +2,6 @@ project_id = "rm-motors-manager-dev"
 
 [functions.billing-webhook]
 verify_jwt = false
+
+[functions.revision-mecanico]
+verify_jwt = false
