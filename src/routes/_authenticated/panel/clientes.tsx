@@ -111,7 +111,7 @@ function ClientesPage() {
           })}
         </div>
       )}
-      <NuevoIngreso abierto={abierto} onClose={() => setAbierto(false)} />
+      <NuevoIngreso abierto={abierto} onClose={() => setAbierto(false)} vehiculosExistentes={vehiculos} />
     </div>
   );
 }
@@ -119,10 +119,33 @@ function ClientesPage() {
 type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string };
 const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "" });
 
-function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => void }) {
+function claveMarca(valor: string): string {
+  return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
+}
+
+function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: boolean; onClose: () => void; vehiculosExistentes: Array<{ marca: string | null; modelo: string | null }> }) {
   const qc = useQueryClient();
   const [cli, setCli] = useState({ nombre: "", telefono: "", dni_cuit: "", notas: "" });
   const [autos, setAutos] = useState<AutoForm[]>([autoVacio()]);
+  const marcasSugeridas = useMemo(() => [...new Set([
+    ...MARCAS_VEHICULOS,
+    ...vehiculosExistentes.map((v) => v.marca?.trim()).filter((marca): marca is string => Boolean(marca)),
+  ])].sort((a, b) => a.localeCompare(b, "es")), [vehiculosExistentes]);
+  const modelosGuardados = useMemo(() => {
+    const resultado = new Map<string, Set<string>>();
+    for (const vehiculo of vehiculosExistentes) {
+      if (!vehiculo.marca || !vehiculo.modelo?.trim()) continue;
+      const clave = claveMarca(vehiculo.marca);
+      const modelos = resultado.get(clave) ?? new Set<string>();
+      modelos.add(vehiculo.modelo.trim());
+      resultado.set(clave, modelos);
+    }
+    return resultado;
+  }, [vehiculosExistentes]);
+  const opcionesModelo = (marca: string) => [...new Set([
+    ...modelosDeMarca(marca),
+    ...(modelosGuardados.get(claveMarca(marca)) ?? []),
+  ])].sort((a, b) => a.localeCompare(b, "es"));
 
   const guardar = useMutation({
     mutationFn: async () => {
@@ -175,7 +198,7 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
             guardar.mutate();
           }}
         >
-          <datalist id="rm-marcas-vehiculos">{MARCAS_VEHICULOS.map((marca) => <option key={marca} value={marca} />)}</datalist>
+          <datalist id="rm-marcas-vehiculos">{marcasSugeridas.map((marca) => <option key={marca} value={marca} />)}</datalist>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 flex items-center gap-2 font-semibold"><User className="size-4" /> Cliente</legend>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="c-nombre">Nombre *</Label><Input id="c-nombre" required value={cli.nombre} onChange={(e) => setCli({ ...cli, nombre: e.target.value })} /></div>
@@ -193,7 +216,7 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
               <legend className="flex items-center gap-2 px-1 font-semibold"><Car className="size-4" /> Vehículo {autos.length > 1 ? i + 1 : ""}</legend>
               <div className="space-y-1.5"><Label htmlFor={`patente-${i}`}>Patente</Label><Input id={`patente-${i}`} className="font-mono uppercase tracking-widest" placeholder="AB123CD" value={a.patente} onChange={(e) => setAuto(i, "patente", normalizarPatente(e.target.value))} /></div>
               <div className="space-y-1.5"><Label htmlFor={`marca-${i}`}>Marca</Label><Input id={`marca-${i}`} list="rm-marcas-vehiculos" autoComplete="off" placeholder="Buscá o escribí una marca" value={a.marca} onChange={(e) => { setAuto(i, "marca", e.target.value); }} /><p className="text-xs text-muted-foreground">Podés elegir una sugerencia o cargar una marca nueva.</p></div>
-              <div className="space-y-1.5"><Label htmlFor={`modelo-${i}`}>Modelo</Label><Input id={`modelo-${i}`} list={`rm-modelos-${i}`} autoComplete="off" placeholder={a.marca.trim() ? "Buscá o escribí un modelo" : "Primero indicá la marca"} value={a.modelo} onChange={(e) => setAuto(i, "modelo", e.target.value)} /><datalist id={`rm-modelos-${i}`}>{modelosDeMarca(a.marca).map((modelo) => <option key={modelo} value={modelo} />)}</datalist><p className="text-xs text-muted-foreground">La lista cambia según la marca; también acepta modelos nuevos.</p></div>
+              <div className="space-y-1.5"><Label htmlFor={`modelo-${i}`}>Modelo</Label><Input id={`modelo-${i}`} list={`rm-modelos-${i}`} autoComplete="off" placeholder={a.marca.trim() ? "Buscá o escribí un modelo" : "Primero indicá la marca"} value={a.modelo} onChange={(e) => setAuto(i, "modelo", e.target.value)} /><datalist id={`rm-modelos-${i}`}>{opcionesModelo(a.marca).map((modelo) => <option key={modelo} value={modelo} />)}</datalist><p className="text-xs text-muted-foreground">Los modelos guardados en este taller también aparecen como sugerencias. Podés escribir uno nuevo.</p></div>
               <div className="space-y-1.5"><Label htmlFor={`anio-${i}`}>Año</Label><Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`km-${i}`}>Kilometraje actual</Label><Input id={`km-${i}`} type="number" inputMode="numeric" min={0} value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`vin-${i}`}>N° Chasis / VIN</Label><Input id={`vin-${i}`} placeholder="Opcional" value={a.vin} onChange={(e) => setAuto(i, "vin", e.target.value)} /></div>
