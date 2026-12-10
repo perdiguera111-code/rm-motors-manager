@@ -105,6 +105,7 @@ function Facturacion() {
         <Button variant="outline" onClick={() => void cargar()} disabled={cargando}><RefreshCw className="mr-2 size-4" />Actualizar</Button>
       </header>
 
+      {errorCarga && !cargando && <section role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm"><p className="font-semibold">Facturación no disponible</p><p className="mt-1 text-muted-foreground">No se pudo consultar el estado de pagos. No inicies una compra hasta que el servicio de facturación esté desplegado y verificado. Actualizá para volver a intentar.</p></section>}
       <section className="rounded-2xl border bg-card p-5">
         <div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><CreditCard /></div><div><h2 className="font-semibold">Un solo producto. Todas las funciones.</h2><p className="text-sm text-muted-foreground">Elegí cómo pagar; las herramientas son exactamente las mismas.</p></div></div>
         {cargando ? <div className="mt-5"><Loader2 className="size-5 animate-spin" /></div> : subscription ? (
@@ -127,7 +128,7 @@ function Facturacion() {
           </article>
           <article className="rounded-2xl border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pago único</p><h2 className="mt-2 text-xl font-bold">De por vida</h2><p className="mt-2 text-sm text-muted-foreground">Un único pago mayor. La licencia permanente incluye el mismo producto y las mismas funciones.</p>
-            <Button variant="outline" className="mt-5 w-full" onClick={() => void comprar("de_por_vida")} disabled={Boolean(comprando) || cargando}>{comprando === "de_por_vida" && <Loader2 className="mr-2 size-4 animate-spin" />}Comprar licencia permanente <ExternalLink className="ml-2 size-4" /></Button>
+            <Button variant="outline" className="mt-5 w-full" onClick={() => void comprar("de_por_vida")} disabled={Boolean(comprando) || cargando || Boolean(errorCarga)}>{comprando === "de_por_vida" && <Loader2 className="mr-2 size-4 animate-spin" />}Comprar licencia permanente <ExternalLink className="ml-2 size-4" /></Button>
           </article>
         </section>
       )}
