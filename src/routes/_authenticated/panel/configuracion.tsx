@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/panel/configuracion")({
 });
 
 const TEMAS: {id:Tema;nombre:string;color:string}[] = [
- {id:"rojo",nombre:"Rojo R&M",color:"#c43d2b"},
+ {id:"rojo",nombre:"Naranja R&M",color:"#F97316"},
  {id:"azul",nombre:"Azul",color:"#2563eb"},
  {id:"verde",nombre:"Verde",color:"#16845b"},
  {id:"violeta",nombre:"Violeta",color:"#8b45c7"},
