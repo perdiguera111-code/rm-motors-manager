@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator,
+  Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator, Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -79,6 +79,8 @@ function OrdenesPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
   const [crearAbierto, setCrearAbierto] = useState(false);
+  const [busquedaOrden, setBusquedaOrden] = useState("");
+  const [estadoFiltro, setEstadoFiltro] = useState("todas");
   const [vehiculoId, setVehiculoId] = useState("");
   const [km, setKm] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -332,6 +334,18 @@ function OrdenesPage() {
   });
 
   const ordenes = ordenesQuery.data ?? [];
+  const ordenesFiltradas = useMemo(() => {
+    const q = busquedaOrden.trim().toLocaleLowerCase("es");
+    return ordenes.filter((orden) => {
+      if (estadoFiltro !== "todas" && orden.estado !== estadoFiltro) return false;
+      if (!q) return true;
+      const vehiculo = orden.vehiculo_id ? vehiculos.get(orden.vehiculo_id) : undefined;
+      return [
+        String(orden.numero), orden.descripcion ?? "", orden.estado,
+        vehiculo?.patente ?? "", vehiculo?.marca ?? "", vehiculo?.modelo ?? "",
+      ].some((valor) => valor.toLocaleLowerCase("es").includes(q));
+    });
+  }, [ordenes, vehiculos, busquedaOrden, estadoFiltro]);
   const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading;
   const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error;
 
@@ -340,10 +354,18 @@ function OrdenesPage() {
       <div><h1 className="font-display text-2xl font-bold">Órdenes de trabajo</h1><p className="text-sm text-muted-foreground">Ingresos, seguimiento individual, fechas estimadas y entrega.</p></div>
       <Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button>
     </div>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="relative"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Buscar órdenes" placeholder="Buscar por número, patente, marca, modelo o trabajo…" className="h-11 pl-10" value={busquedaOrden} onChange={(event) => setBusquedaOrden(event.target.value)} /></div>
+      <select aria-label="Filtrar órdenes por estado" value={estadoFiltro} onChange={(event) => setEstadoFiltro(event.target.value)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+        <option value="todas">Todos los estados</option>
+        {ESTADOS.map((estado) => <option key={estado} value={estado}>{LABEL[estado]}</option>)}
+      </select>
+    </div>
     {cargando ? <div className="flex items-center justify-center gap-2 rounded-xl border p-10 text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> Cargando órdenes…</div>
     : error ? <p className="rounded-xl border border-destructive/40 p-5 text-sm text-destructive">{error instanceof Error ? error.message : "No se pudieron cargar las órdenes."}</p>
     : ordenes.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><ClipboardList className="mx-auto mb-3 size-9 text-muted-foreground" /><p className="font-semibold">Todavía no hay órdenes de trabajo</p><p className="mt-1 text-sm text-muted-foreground">Creá una orden para registrar el ingreso de un vehículo.</p><Button className="mt-4" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Crear primera orden</Button></div>
-    : <div className="grid gap-3 lg:grid-cols-2">{ordenes.map((o) => {
+    : ordenesFiltradas.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay órdenes que coincidan con la búsqueda o el estado seleccionado.</div>
+    : <div className="grid gap-3 lg:grid-cols-2">{ordenesFiltradas.map((o) => {
       const v = o.vehiculo_id ? vehiculos.get(o.vehiculo_id) : undefined;
       const actual = ESTADOS.includes(o.estado as EstadoOrden) ? o.estado as EstadoOrden : o.estado === "pendiente" ? "recibido" : null;
       const lineas = reparacionesPorOrden.get(o.id) ?? [];
