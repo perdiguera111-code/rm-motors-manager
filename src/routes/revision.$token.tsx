@@ -1,0 +1,141 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Camera, CheckCircle2, ClipboardCheck, LoaderCircle, Wrench } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+
+export const Route = createFileRoute("/revision/$token")({
+  head: () => ({ meta: [{ title: "Hoja de revisión · R&M Motors" }, { name: "robots", content: "noindex,nofollow" }] }),
+  component: HojaRevision,
+});
+
+const sectores = [
+  ["motor", "Motor"], ["transmision", "Transmisión"], ["tren_delantero", "Tren delantero"],
+  ["frenos", "Frenos"], ["electricidad", "Electricidad"], ["refrigeracion", "Refrigeración"],
+  ["carroceria", "Carrocería"], ["otros", "Otros"],
+] as const;
+type Sector = typeof sectores[number][0];
+type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
+type Foto = { nombre: string; tipo: string; base64: string };
+
+function leerFoto(file: File): Promise<Foto> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ nombre: file.name, tipo: file.type, base64: String(reader.result) });
+    reader.onerror = () => reject(new Error("No se pudo leer una foto."));
+    reader.readAsDataURL(file);
+  });
+}
+
+function HojaRevision() {
+  const { token } = Route.useParams();
+  const [cargando, setCargando] = useState(true);
+  const [vehiculo, setVehiculo] = useState<{ patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null } | null>(null);
+  const [taller, setTaller] = useState("");
+  const [error, setError] = useState("");
+  const [observaciones, setObservaciones] = useState<Partial<Record<Sector, string>>>({});
+  const [niveles, setNiveles] = useState<Partial<Record<Sector, Nivel>>>({});
+  const [comentario, setComentario] = useState("");
+  const [archivos, setArchivos] = useState<File[]>([]);
+  const [enviando, setEnviando] = useState(false);
+  const [enviada, setEnviada] = useState(false);
+
+  useEffect(() => {
+    let activa = true;
+    void supabase.functions.invoke("revision-mecanico", { body: { action: "obtener", token } }).then(({ data, error: invokeError }) => {
+      if (!activa) return;
+      if (invokeError || !data || data.estado !== "pendiente") {
+        setError(data?.error ?? "Este enlace no está disponible. Pedile al dueño del taller que genere uno nuevo.");
+      } else {
+        setVehiculo(data.vehiculo);
+        setTaller(data.taller);
+      }
+    }).catch(() => {
+      if (activa) setError("No se pudo verificar el enlace. Comprobá tu conexión e intentá nuevamente.");
+    }).finally(() => { if (activa) setCargando(false); });
+    return () => { activa = false; };
+  }, [token]);
+
+  const cantidadObservaciones = useMemo(() => Object.values(observaciones).filter((v) => Boolean(v?.trim())).length, [observaciones]);
+
+  function actualizarFoto(files: FileList | null) {
+    const nuevos = Array.from(files ?? []);
+    if (nuevos.length + archivos.length > 5) {
+      setError("Podés adjuntar hasta 5 fotos.");
+      return;
+    }
+    if (nuevos.some((f) => !["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 5 * 1024 * 1024)) {
+      setError("Usá fotos JPG, PNG o WebP de hasta 5 MB cada una.");
+      return;
+    }
+    setError("");
+    setArchivos((actuales) => [...actuales, ...nuevos]);
+  }
+
+  async function enviar() {
+    setError("");
+    if (cantidadObservaciones === 0 && comentario.trim().length < 3) {
+      setError("Agregá al menos una observación o un comentario general.");
+      return;
+    }
+    setEnviando(true);
+    try {
+      const items = sectores.flatMap(([sector]) => {
+        const descripcion = observaciones[sector]?.trim();
+        return descripcion ? [{ sector, descripcion, estado: niveles[sector] ?? "requiere_reparacion" }] : [];
+      });
+      const fotos = await Promise.all(archivos.map(leerFoto));
+      const { data, error: invokeError } = await supabase.functions.invoke("revision-mecanico", {
+        body: { action: "enviar", token, observaciones: items, comentario_general: comentario.trim(), fotos },
+      });
+      if (invokeError || data?.estado !== "enviada") {
+        throw new Error(data?.error ?? "No se pudo enviar. El enlace quizá ya fue utilizado o venció.");
+      }
+      setEnviada(true);
+      setArchivos([]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo enviar la revisión.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-muted/40 px-3 py-6 sm:px-5">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <header className="rounded-2xl bg-[#111827] p-5 text-white shadow-sm">
+          <div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-red-600"><Wrench className="size-6" /></div><div><p className="text-xs uppercase tracking-wider text-white/60">R&M Motors Manager</p><h1 className="font-display text-xl font-bold">{taller || "Hoja de revisión"}</h1></div></div>
+          <p className="mt-4 text-sm text-white/80">Completá la inspección del vehículo. Al tocar «Guardar y enviar», la hoja se cierra y el enlace no se puede volver a utilizar.</p>
+        </header>
+
+        {cargando ? <div className="flex items-center justify-center gap-2 rounded-xl border bg-card p-10 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin" />Verificando enlace privado…</div>
+        : enviada ? <section className="space-y-3 rounded-xl border bg-card p-8 text-center"><CheckCircle2 className="mx-auto size-14 text-green-600" /><h2 className="font-display text-xl font-bold">¡Revisión enviada!</h2><p className="text-sm text-muted-foreground">La información ya llegó al taller. Esta hoja quedó cerrada y el enlace no permite volver a editar ni enviar otra revisión.</p></section>
+        : error && !vehiculo ? <section className="rounded-xl border bg-card p-7 text-center"><ClipboardCheck className="mx-auto mb-3 size-10 text-muted-foreground" /><h2 className="font-semibold">Enlace no disponible</h2><p className="mt-2 text-sm text-muted-foreground">{error}</p></section>
+        : vehiculo && <><section className="rounded-xl border bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Vehículo a inspeccionar</p>
+          <p className="mt-2 inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-xl font-bold tracking-widest">{vehiculo.patente}</p>
+          <p className="mt-2 font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p>
+          {vehiculo.km != null && <p className="text-sm text-muted-foreground">Kilometraje registrado: {vehiculo.km.toLocaleString("es-AR")} km</p>}
+        </section>
+
+        <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+          <div><h2 className="font-display text-lg font-bold">Inspección por sector</h2><p className="text-sm text-muted-foreground">Completá sólo los sectores que revisaste. Podés dejar los demás vacíos.</p></div>
+          {sectores.map(([key, label]) => <div key={key} className="space-y-2 rounded-lg border p-3">
+            <label htmlFor={`obs-${key}`} className="font-semibold">{label}</label>
+            <Textarea id={`obs-${key}`} rows={2} placeholder={`Observaciones de ${label.toLowerCase()}…`} value={observaciones[key] ?? ""} onChange={(e) => setObservaciones((a) => ({ ...a, [key]: e.target.value }))} />
+            <select aria-label={`Tipo de observación: ${label}`} value={niveles[key] ?? "requiere_reparacion"} onChange={(e) => setNiveles((a) => ({ ...a, [key]: e.target.value as Nivel }))} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <option value="requiere_reparacion">Requiere reparación</option><option value="recomendacion">Recomendación</option><option value="informativo">Sólo informativo</option>
+            </select>
+          </div>)}
+          <div className="space-y-2"><label htmlFor="comentario-general" className="font-semibold">Observación general</label><Textarea id="comentario-general" rows={3} placeholder="Comentarios adicionales sobre el estado general del vehículo…" value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
+          <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
+        </section>
+
+        {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+        <div className="space-y-2"><Button className="h-12 w-full text-base" disabled={enviando} onClick={() => void enviar()}>{enviando ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Enviando revisión…</> : <><ClipboardCheck className="mr-2 size-4" />Guardar y enviar</>}</Button><p className="text-center text-xs text-muted-foreground">Al enviar, la hoja se cierra definitivamente. Si necesitás otra inspección, el dueño deberá enviarte un enlace nuevo.</p></div>
+        </>}
+      </div>
+    </main>
+  );
+}
