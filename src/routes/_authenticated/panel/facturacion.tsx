@@ -40,6 +40,7 @@ function Facturacion() {
   const [cargando, setCargando] = useState(true);
   const [comprando, setComprando] = useState<"mensual" | "de_por_vida" | null>(null);
   const [cancelando, setCancelando] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   async function cargar() {
     setCargando(true);
@@ -48,8 +49,11 @@ function Facturacion() {
       if (error) throw error;
       if (result?.error) throw new Error(result.error);
       setData(result as BillingData);
+      setErrorCarga(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo consultar la facturación.");
+      setData(null);
+      setErrorCarga(error instanceof Error ? error.message : "No se pudo consultar la facturación.");
+      toast.error("No se pudo verificar el servicio de facturación.");
     } finally {
       setCargando(false);
     }
@@ -119,7 +123,7 @@ function Facturacion() {
         <section className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pago recurrente</p><h2 className="mt-2 text-xl font-bold">Mensual</h2><p className="mt-2 text-sm text-muted-foreground">Un cobro por mes. Podés cancelar la renovación y conservar el acceso hasta el período ya abonado.</p>
-            <Button className="mt-5 w-full" onClick={() => void comprar("mensual")} disabled={Boolean(comprando) || cargando}>{comprando === "mensual" && <Loader2 className="mr-2 size-4 animate-spin" />}Continuar con pago mensual <ExternalLink className="ml-2 size-4" /></Button>
+            <Button className="mt-5 w-full" onClick={() => void comprar("mensual")} disabled={Boolean(comprando) || cargando || Boolean(errorCarga)}>{comprando === "mensual" && <Loader2 className="mr-2 size-4 animate-spin" />}Continuar con pago mensual <ExternalLink className="ml-2 size-4" /></Button>
           </article>
           <article className="rounded-2xl border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pago único</p><h2 className="mt-2 text-xl font-bold">De por vida</h2><p className="mt-2 text-sm text-muted-foreground">Un único pago mayor. La licencia permanente incluye el mismo producto y las mismas funciones.</p>
