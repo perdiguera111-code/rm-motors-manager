@@ -1,10 +1,11 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck } from "lucide-react";
 
 // Orden visual principal solicitado para R&M Motors. Presupuestos y QR se mantienen
 // al final para conservar el acceso a las funciones ya implementadas.
 export const SECCIONES = [
   { to: "/panel", label: "Inicio", icon: Home },
   { to: "/panel/ordenes", label: "Órdenes de Trabajo", corto: "Órdenes", icon: ClipboardList },
+  { to: "/panel/revisiones", label: "Hojas de revisión", corto: "Revisiones", icon: ClipboardCheck },
   { to: "/panel/diagnostico", label: "Diagnóstico automotor", corto: "Diagnóstico", icon: Activity },
   { to: "/panel/recordatorios", label: "Recordatorios", corto: "Avisos", icon: BellRing },
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
