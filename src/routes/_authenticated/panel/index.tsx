@@ -33,7 +33,7 @@ function Inicio() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
-      <h1 className="font-display text-2xl font-bold tracking-tight text-[#111827] sm:text-[28px]">
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">
         {traducir("Bienvenido a")} {taller?.nombre || "rym motors"}
       </h1>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
@@ -41,12 +41,12 @@ function Inicio() {
           const Icono = iconos.get(tarjeta.to);
           return (
             <Link key={tarjeta.to} to={tarjeta.to}
-              className="group flex min-h-36 flex-col rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#FDBA74] hover:shadow-md sm:p-5">
-              <div className="grid size-11 place-items-center rounded-xl bg-[#FFF1E7] text-[#F97316] transition group-hover:bg-[#F97316] group-hover:text-white">
+              className="group flex min-h-36 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md sm:p-5">
+              <div className="grid size-11 place-items-center rounded-xl bg-accent text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
                 {Icono && <Icono className="size-5" />}
               </div>
-              <p className="mt-3 font-semibold text-[#111827]">{traducir(tarjeta.titulo)}</p>
-              <p className="mt-1 text-xs leading-5 text-[#6B7280]">{traducir(tarjeta.descripcion)}</p>
+              <p className="mt-3 font-semibold text-card-foreground">{traducir(tarjeta.titulo)}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{traducir(tarjeta.descripcion)}</p>
             </Link>
           );
         })}
