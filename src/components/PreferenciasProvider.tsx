@@ -88,7 +88,7 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "No disponible":"Not available",
   "Teléfono verificado":"Verified phone",
   "Podés usarlo para recuperar el acceso mediante SMS.":"You can use it to recover access by SMS.",
-  "Rojo R&M":"R&M Red","Azul":"Blue","Verde":"Green","Violeta":"Purple","Ámbar":"Amber"
+  "Naranja R&M":"R&M Orange","Azul":"Blue","Verde":"Green","Violeta":"Purple","Ámbar":"Amber"
  },
  pt: {
   "Inicio":"Início","Órdenes de Trabajo":"Ordens de serviço","Órdenes":"Ordens","Presupuestos":"Orçamentos","Gestión de códigos QR":"Gestão de códigos QR","Códigos QR":"Códigos QR","Garantías y Evidencias":"Garantias e evidências","Garantías":"Garantias","R&M AI":"R&M AI","Biblioteca técnica Toyota":"Biblioteca técnica Toyota","Biblioteca":"Biblioteca","Clientes y Autos":"Clientes e veículos","Clientes":"Clientes","Turnos":"Agendamentos","Caja":"Caixa","Stock":"Estoque","Configuración del Taller":"Configurações da oficina","Ajustes":"Ajustes","Mi plan y pagos":"Meu plano e pagamentos","Mi plan":"Meu plano","Cerrar sesión":"Sair","Colapsar":"Recolher","Más secciones":"Mais seções","Guía":"Guia","Bienvenido a":"Bem-vindo à","¡Hola!":"Olá!","Todavía no hay órdenes de trabajo":"Ainda não há ordens de serviço","Crear primera orden":"Criar primeira ordem","Nueva orden":"Nova ordem","Ingresos, seguimiento individual, fechas estimadas y entrega.":"Entrada de veículos, acompanhamento, prazos estimados e entrega.","Ingresar":"Entrar","Crear cuenta":"Criar conta","Email":"Email","Contraseña":"Senha","Continuar con Google":"Continuar com Google","¿Olvidaste tu contraseña o correo?":"Esqueceu a senha ou o email?","Bienvenido a R&M Motors":"Bem-vindo à R&M Motors","Recuperar acceso":"Recuperar acesso","Configuración":"Configurações","Datos del taller":"Dados da oficina","Apariencia y color":"Aparência e cor","Elegí el color principal de los botones, indicadores y detalles del panel.":"Escolha a cor principal dos botões, indicadores e detalhes do painel.","Idioma":"Idioma","La selección se guarda en este dispositivo y podés cambiarla cuando quieras.":"Sua seleção fica salva neste dispositivo e pode ser alterada a qualquer momento.","Seguridad y recuperación de cuenta":"Segurança e recuperação da conta","Nombre del taller":"Nome da oficina","Teléfono público del taller":"Telefone da oficina","Dirección":"Endereço","Guardar datos del taller":"Salvar dados da oficina",
@@ -169,11 +169,11 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "No disponible":"Indisponível",
   "Teléfono verificado":"Telefone verificado",
   "Podés usarlo para recuperar el acceso mediante SMS.":"Você pode usá-lo para recuperar o acesso por SMS.",
-  "Rojo R&M":"Vermelho R&M","Azul":"Azul","Verde":"Verde","Violeta":"Violeta","Ámbar":"Âmbar"
+  "Naranja R&M":"Laranja R&M","Azul":"Azul","Verde":"Verde","Violeta":"Violeta","Ámbar":"Âmbar"
  }
 };
 const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
- rojo:{primary:"oklch(0.58 0.22 28)",accent:"oklch(0.94 0.035 28)",sidebar:"oklch(0.58 0.22 28)"},
+ rojo:{primary:"oklch(0.68 0.19 45)",accent:"oklch(0.96 0.035 55)",sidebar:"oklch(0.68 0.19 45)"},
  azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)"},
  verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)"},
  violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)"},
