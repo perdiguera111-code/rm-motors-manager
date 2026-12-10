@@ -18,6 +18,7 @@ type Vehiculo = { id: string; patente: string; marca: string | null; modelo: str
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type Observacion = { sector: string; descripcion: string; estado: string };
 type Foto = { nombre: string; path: string; tipo: string; url?: string };
+type RevisionRow = { id: string; vehiculo_id: string; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[] };
 
 const sectores: Record<string, string> = {
   motor: "Motor", transmision: "Transmisión", tren_delantero: "Tren delantero",
@@ -41,7 +42,7 @@ async function hashToken(token: string) {
 function RevisionesPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
-  const db = supabase as any;
+  // La tabla se incorpora mediante una migración nueva; los tipos generados se regeneran al validar el esquema local.\n  // eslint-disable-next-line @typescript-eslint/no-explicit-any\n  const db = supabase as any;
   const [vehiculoId, setVehiculoId] = useState("");
   const [ordenId, setOrdenId] = useState("");
   const [duracion, setDuracion] = useState("48");
@@ -71,7 +72,7 @@ function RevisionesPage() {
     queryFn: async () => {
       const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,observaciones,comentario_general,fotos").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
       if (error) throw error;
-      const fotosFirmadas = await Promise.all((data ?? []).map(async (r: any) => {
+      const fotosFirmadas = await Promise.all((data ?? []).map(async (r: RevisionRow) => {
         const fotos = await Promise.all(((r.fotos ?? []) as Foto[]).map(async (foto) => {
           const { data: signed } = await db.storage.from("revisiones-mecanico").createSignedUrl(foto.path, 60 * 30);
           return { ...foto, url: signed?.signedUrl };
@@ -166,7 +167,7 @@ function RevisionesPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-bold">Historial de revisiones</h2><Button variant="ghost" size="sm" onClick={() => void revisiones.refetch()}><RefreshCw className="mr-2 size-4" />Actualizar</Button></div>
-        {revisiones.isLoading ? <p className="text-sm text-muted-foreground">Cargando revisiones…</p> : revisiones.data?.length ? revisiones.data.map((r: any) => {
+        {revisiones.isLoading ? <p className="text-sm text-muted-foreground">Cargando revisiones…</p> : revisiones.data?.length ? revisiones.data.map((r: RevisionRow) => {
           const v = vehiculoPorId.get(r.vehiculo_id);
           const obs = (r.observaciones ?? []) as Observacion[];
           return <article key={r.id} className="space-y-3 rounded-xl border bg-card p-4">
