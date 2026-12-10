@@ -39,8 +39,9 @@ function PanelLayout() {
   const [cambiandoSucursal, setCambiandoSucursal] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const tallerId = taller?.id;
   useEffect(() => {
-    if (!taller) return;
+    if (!tallerId) return;
     let vigente = true;
     void supabase.rpc("mis_sucursales").then(({ data, error }) => {
       if (!vigente) return;
@@ -51,7 +52,7 @@ function PanelLayout() {
       setSucursales(data ?? []);
     });
     return () => { vigente = false; };
-  }, [taller?.id]);
+  }, [tallerId]);
 
   if (!taller) return null;
 
