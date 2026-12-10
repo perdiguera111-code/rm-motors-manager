@@ -420,6 +420,63 @@ export type Database = {
           },
         ]
       }
+      diagnosticos: {
+        Row: {
+          codigos_dtc: Json
+          created_at: string
+          creado_por: string | null
+          datos_registrados: Json
+          diagnostico: string | null
+          estado: string
+          id: string
+          kilometraje: number | null
+          orden_id: string | null
+          pruebas_realizadas: string | null
+          recomendacion: string | null
+          sistema: string
+          sintomas: string
+          taller_id: string
+          updated_at: string
+          vehiculo_id: string
+        }
+        Insert: {
+          codigos_dtc?: Json
+          created_at?: string
+          creado_por?: string | null
+          datos_registrados?: Json
+          diagnostico?: string | null
+          estado?: string
+          id?: string
+          kilometraje?: number | null
+          orden_id?: string | null
+          pruebas_realizadas?: string | null
+          recomendacion?: string | null
+          sistema?: string
+          sintomas: string
+          taller_id?: string
+          updated_at?: string
+          vehiculo_id: string
+        }
+        Update: {
+          codigos_dtc?: Json
+          created_at?: string
+          creado_por?: string | null
+          datos_registrados?: Json
+          diagnostico?: string | null
+          estado?: string
+          id?: string
+          kilometraje?: number | null
+          orden_id?: string | null
+          pruebas_realizadas?: string | null
+          recomendacion?: string | null
+          sistema?: string
+          sintomas?: string
+          taller_id?: string
+          updated_at?: string
+          vehiculo_id?: string
+        }
+        Relationships: []
+      }
       movimientos_caja: {
         Row: {
           concepto: string
