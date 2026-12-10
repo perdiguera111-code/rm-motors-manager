@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authenticated/panel/herramientas-externa
 });
 
 const HERRAMIENTAS = [
-  { nombre: "Toyota", descripcion: "Sitio oficial de Toyota Argentina.", url: "https://www.toyota.com.ar/", icono: CarFront, color: "bg-red-500/10 text-red-600" },
+  { nombre: "Toyota Manuals", descripcion: "Manuales técnicos Toyota.", url: "https://toyotamanuals.gitlab.io/toyotamanuals/", icono: CarFront, color: "bg-red-500/10 text-red-600" },
   { nombre: "WhatsApp Web", descripcion: "Abrí tus conversaciones desde la computadora.", url: "https://web.whatsapp.com/", icono: MessageCircle, color: "bg-green-500/10 text-green-600" },
   { nombre: "DATACAR", descripcion: "Consultá informes e historial automotor.", url: "https://www.datacar.com.ar/", icono: Globe, color: "bg-blue-500/10 text-blue-600" },
   { nombre: "ChatGPT", descripcion: "Asistencia, consultas y apoyo técnico.", url: "https://chatgpt.com/", icono: Bot, color: "bg-muted text-foreground" },
