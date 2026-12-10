@@ -52,10 +52,10 @@ function PanelLayout() {
       {/* Menú lateral (computadora) */}
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-[#111827] text-gray-200 transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
         <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-white">
-          <Wrench className="size-5 shrink-0 text-sidebar-primary" />
+          <Wrench className="size-5 shrink-0 text-[#F97316]" />
           {!colapsado && <span className="truncate">R&M Motors</span>}
         </div>
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
           {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").map((s) => (
             <Link key={s.to} to={s.to} activeOptions={{ exact: true }} title={s.label}
               className={cn(linkCls, "text-gray-300 hover:bg-white/10 hover:text-white")}
@@ -105,7 +105,7 @@ function PanelLayout() {
       </div>
 
       {/* Menú inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-gray-200 bg-white md:hidden">
         {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(0, 4).map((s) => (
           <Link key={s.to} to={s.to} activeOptions={{ exact: true }}
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
@@ -121,7 +121,7 @@ function PanelLayout() {
       <Sheet open={masAbierto} onOpenChange={setMasAbierto}>
         <SheetContent side="bottom" className="rounded-t-2xl">
           <SheetHeader><SheetTitle className="flex items-center gap-2"><Menu className="size-4" /> {traducir("Más secciones")}</SheetTitle></SheetHeader>
-          <div className="grid gap-1 px-4 pb-6">
+          <div className="grid max-h-[65vh] gap-1 overflow-y-auto px-4 pb-6">
             {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(4).map((s) => (
               <Link key={s.to} to={s.to} onClick={() => setMasAbierto(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-muted"
