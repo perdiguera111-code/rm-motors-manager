@@ -468,7 +468,10 @@ BEGIN
   END IF;
 
   v_registro_id := CASE
-    WHEN coalesce(v_fila->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    WHEN coalesce(v_fila->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      THEN (v_fila->>'id')::uuid
+    ELSE NULL
+  END;
   v_empresa_id := nullif(v_fila->>'empresa_id', '')::uuid;
   SELECT t.nombre, coalesce(v_empresa_id, t.empresa_id)
     INTO v_sucursal_nombre, v_empresa_id
@@ -673,7 +676,7 @@ $$;
 
 DROP TRIGGER IF EXISTS auditoria_automatica_taller ON public.talleres;
 CREATE TRIGGER auditoria_automatica_taller
-AFTER UPDATE OR DELETE ON public.talleres
+AFTER INSERT OR UPDATE OR DELETE ON public.talleres
 FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller();
 
 COMMENT ON TABLE public.auditoria_actividad IS
