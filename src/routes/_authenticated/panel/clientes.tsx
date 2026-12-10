@@ -40,6 +40,8 @@ function ClientesPage() {
         if (!filtro) return true;
         return (
           (filtroPat && v.patente.includes(filtroPat)) ||
+          (v.marca ?? "").toLowerCase().includes(filtro) ||
+          (v.modelo ?? "").toLowerCase().includes(filtro) ||
           (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||
           (filtroDig.length >= 3 && (v.cliente?.telefono ?? "").replace(/\D/g, "").includes(filtroDig))
         );
@@ -63,7 +65,7 @@ function ClientesPage() {
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por patente, nombre o teléfono…"
+          placeholder="Buscar por patente, marca, modelo, nombre o teléfono…"
           aria-label="Buscar"
           className="h-14 rounded-xl pl-12 text-base shadow-sm"
         />
