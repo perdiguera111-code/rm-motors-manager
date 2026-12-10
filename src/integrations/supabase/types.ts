@@ -1001,6 +1001,57 @@ export type Database = {
           },
         ]
       }
+      recordatorios: {
+        Row: {
+          cliente_id: string | null
+          completado_en: string | null
+          created_at: string
+          creado_por: string | null
+          descripcion: string | null
+          estado: string
+          id: string
+          orden_id: string | null
+          programado_para: string
+          tipo: string
+          titulo: string
+          taller_id: string
+          updated_at: string
+          vehiculo_id: string | null
+        }
+        Insert: {
+          cliente_id?: string | null
+          completado_en?: string | null
+          created_at?: string
+          creado_por?: string | null
+          descripcion?: string | null
+          estado?: string
+          id?: string
+          orden_id?: string | null
+          programado_para: string
+          tipo?: string
+          titulo: string
+          taller_id?: string
+          updated_at?: string
+          vehiculo_id?: string | null
+        }
+        Update: {
+          cliente_id?: string | null
+          completado_en?: string | null
+          created_at?: string
+          creado_por?: string | null
+          descripcion?: string | null
+          estado?: string
+          id?: string
+          orden_id?: string | null
+          programado_para?: string
+          tipo?: string
+          titulo?: string
+          taller_id?: string
+          updated_at?: string
+          vehiculo_id?: string | null
+        }
+        Relationships: []
+      }
       stock_movimientos: {
         Row: {
           cantidad: number
