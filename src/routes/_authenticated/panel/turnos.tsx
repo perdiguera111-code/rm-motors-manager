@@ -5,6 +5,7 @@ import { CalendarClock, Plus, Search, CheckCircle2, XCircle, Clock, LoaderCircle
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
+import { detectarConflictosTurno, type EstadoTurno } from "@/lib/turnos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -17,7 +18,8 @@ export const Route = createFileRoute("/_authenticated/panel/turnos")({
 type Cliente = { id: string; nombre: string; telefono: string | null };
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; cliente_id: string | null };
 type Turno = { id: string; cliente_id: string | null; vehiculo_id: string | null; fecha_hora: string; motivo: string | null; estado: string };
-const estados: Record<string, string> = { pendiente: "Pendiente", confirmado: "Confirmado", atendido: "Atendido", cancelado: "Cancelado" };
+const estados: Record<string, string> = { reservado: "Reservado", pendiente: "Reservado", confirmado: "Confirmado", en_curso: "En curso", finalizado: "Finalizado", atendido: "Finalizado", cancelado: "Cancelado" };
+const normalizarEstado = (estado: string): EstadoTurno => estado === "pendiente" ? "reservado" : estado === "atendido" ? "finalizado" : (["reservado", "confirmado", "en_curso", "finalizado", "cancelado"].includes(estado) ? estado as EstadoTurno : "reservado");
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 function TurnosPage() {
@@ -47,7 +49,23 @@ function TurnosPage() {
       if (!clienteId && !motivo.trim()) throw new Error("Elegí un cliente o indicá el motivo del turno.");
       const vehiculo = vehiculoId ? (vehiculos.data ?? []).find(v => v.id === vehiculoId) : null;
       if (vehiculo && clienteId && vehiculo.cliente_id && vehiculo.cliente_id !== clienteId) throw new Error("El vehículo seleccionado no pertenece al cliente elegido.");
-      const { error } = await supabase.from("turnos").insert({ taller_id: taller!.id, cliente_id: clienteId || vehiculo?.cliente_id || null, vehiculo_id: vehiculoId || null, fecha_hora: new Date(fecha).toISOString(), motivo: motivo.trim() || null, estado: "pendiente" });
+      if (turnos.isLoading) throw new Error("Esperá a que cargue la agenda antes de guardar.");
+      const nuevoTurno = {
+        id: crypto.randomUUID(), tallerId: taller!.id, fechaInicio: new Date(fecha).toISOString(),
+        duracionMinutos: 60, estado: "reservado" as const, vehiculoId: vehiculoId || undefined,
+        motivo: motivo.trim() || "Turno de revisión",
+      };
+      const existentes = (turnos.data ?? []).map(t => ({
+        id: t.id, tallerId: taller!.id, fechaInicio: t.fecha_hora, duracionMinutos: 60,
+        estado: normalizarEstado(t.estado), vehiculoId: t.vehiculo_id ?? undefined,
+        motivo: t.motivo || "Turno agendado",
+      }));
+      const conflictos = detectarConflictosTurno(nuevoTurno, existentes);
+      if (conflictos.length) {
+        const cuando = new Date(conflictos[0].fechaInicio).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+        throw new Error("Ese vehículo ya tiene un turno que se superpone (" + cuando + "). Elegí otro horario.");
+      }
+      const { error } = await supabase.from("turnos").insert({ taller_id: taller!.id, cliente_id: clienteId || vehiculo?.cliente_id || null, vehiculo_id: vehiculoId || null, fecha_hora: new Date(fecha).toISOString(), motivo: motivo.trim() || null, estado: "reservado" });
       if (error) throw error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["turnos", taller?.id] }); toast.success("Turno agendado"); setMotivo(""); setVehiculoId(""); setClienteId(""); setFecha(localInput(new Date(Date.now() + 60 * 60 * 1000))); },
@@ -66,12 +84,12 @@ function TurnosPage() {
   const lista = turnos.data ?? [];
   const nombres = useMemo(() => new Map((clientes.data ?? []).map(c => [c.id, c.nombre])), [clientes.data]);
   const autos = useMemo(() => new Map((vehiculos.data ?? []).map(v => [v.id, [v.patente, v.marca, v.modelo].filter(Boolean).join(" · ")])), [vehiculos.data]);
-  const filtrados = lista.filter(t => (filtro === "todos" || t.estado === filtro) && (!busqueda.trim() || [nombres.get(t.cliente_id ?? "") ?? "", autos.get(t.vehiculo_id ?? "") ?? "", t.motivo ?? ""].some(x => x.toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")))));
-  const proximos = lista.filter(t => t.estado !== "cancelado" && t.estado !== "atendido" && new Date(t.fecha_hora).getTime() >= Date.now()).length;
+  const filtrados = lista.filter(t => (filtro === "todos" || normalizarEstado(t.estado) === filtro) && (!busqueda.trim() || [nombres.get(t.cliente_id ?? "") ?? "", autos.get(t.vehiculo_id ?? "") ?? "", t.motivo ?? ""].some(x => x.toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")))));
+  const proximos = lista.filter(t => !["cancelado", "finalizado", "atendido"].includes(t.estado) && new Date(t.fecha_hora).getTime() >= Date.now()).length;
 
   return <div className="space-y-5">
     <header><h1 className="font-display text-2xl font-bold">Turnos</h1><p className="text-sm text-muted-foreground">Agendá visitas, asociá clientes y vehículos y mantené el calendario del taller ordenado.</p></header>
-    <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Próximos turnos</p><p className="text-2xl font-bold">{proximos}</p></div><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Pendientes</p><p className="text-2xl font-bold">{lista.filter(t => t.estado === "pendiente").length}</p></div><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Confirmados</p><p className="text-2xl font-bold">{lista.filter(t => t.estado === "confirmado").length}</p></div></div>
+    <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Próximos turnos</p><p className="text-2xl font-bold">{proximos}</p></div><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Pendientes</p><p className="text-2xl font-bold">{lista.filter(t => normalizarEstado(t.estado) === "reservado").length}</p></div><div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Confirmados</p><p className="text-2xl font-bold">{lista.filter(t => normalizarEstado(t.estado) === "confirmado").length}</p></div></div>
     <section className="space-y-3 rounded-xl border bg-card p-4"><h2 className="flex items-center gap-2 font-semibold"><Plus className="size-4"/> Agendar turno</h2>
       <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-sm">Fecha y hora<Input type="datetime-local" value={fecha} onChange={e => setFecha(e.target.value)}/></label><label className="space-y-1 text-sm">Cliente<select className="h-10 w-full rounded-md border bg-background px-3" value={clienteId} onChange={e => { setClienteId(e.target.value); setVehiculoId(""); }}><option value="">Sin cliente / a confirmar</option>{(clientes.data ?? []).map(c => <option key={c.id} value={c.id}>{c.nombre}{c.telefono ? " · " + c.telefono : ""}</option>)}</select></label>
       <label className="space-y-1 text-sm sm:col-span-2">Vehículo (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={vehiculoId} onChange={e => { const id = e.target.value; setVehiculoId(id); const v = (vehiculos.data ?? []).find(x => x.id === id); if (v?.cliente_id) setClienteId(v.cliente_id); }}><option value="">Sin vehículo asociado</option>{(vehiculos.data ?? []).filter(v => !clienteId || !v.cliente_id || v.cliente_id === clienteId).map(v => <option key={v.id} value={v.id}>{v.patente} · {v.marca ?? ""} {v.modelo ?? ""}</option>)}</select></label>
@@ -81,7 +99,7 @@ function TurnosPage() {
     <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Agenda</h2><span className="text-xs text-muted-foreground">{filtrados.length} turnos</span></div>
       <div className="grid gap-2 sm:grid-cols-[1fr_200px]"><div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Buscar cliente, patente o motivo…" value={busqueda} onChange={e => setBusqueda(e.target.value)}/></div><select className="h-10 rounded-md border bg-background px-3 text-sm" value={filtro} onChange={e => setFiltro(e.target.value)}><option value="todos">Todos los estados</option>{Object.entries(estados).map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></div>
       {turnos.isLoading ? <div className="flex justify-center p-8"><LoaderCircle className="size-5 animate-spin"/></div> : turnos.error ? <p role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{String(turnos.error)}</p> : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay turnos que coincidan.</div> : <div className="space-y-2">{filtrados.map(t => <article key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"><div className="flex min-w-0 items-start gap-3"><div className="rounded-lg bg-muted p-2"><CalendarClock className="size-5"/></div><div className="min-w-0"><p className="font-medium">{new Date(t.fecha_hora).toLocaleString("es-AR", { dateStyle: "medium", timeStyle: "short" })}</p><p className="text-sm">{nombres.get(t.cliente_id ?? "") ?? "Cliente a confirmar"}{t.vehiculo_id ? " · " + (autos.get(t.vehiculo_id) ?? "Vehículo") : ""}</p>{t.motivo && <p className="text-xs text-muted-foreground">{t.motivo}</p>}</div></div>
-        <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{estados[t.estado] ?? t.estado}</span><select aria-label="Estado del turno" className="h-9 rounded-md border bg-background px-2 text-xs" value={t.estado} onChange={e => cambiarEstado.mutate({ id: t.id, estado: e.target.value })}><option value="pendiente">Pendiente</option><option value="confirmado">Confirmado</option><option value="atendido">Atendido</option><option value="cancelado">Cancelado</option></select><Button size="icon" variant="ghost" aria-label="Eliminar turno" disabled={borrar.isPending} onClick={() => { if (window.confirm("¿Eliminar este turno?")) borrar.mutate(t.id); }}><Trash2 className="size-4 text-muted-foreground"/></Button></div></article>)}</div>}
+        <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-muted px-2.5 py-1 text-xs">{estados[t.estado] ?? t.estado}</span><select aria-label="Estado del turno" className="h-9 rounded-md border bg-background px-2 text-xs" value={t.estado} onChange={e => cambiarEstado.mutate({ id: t.id, estado: e.target.value })}><option value="reservado">Reservado</option><option value="confirmado">Confirmado</option><option value="en_curso">En curso</option><option value="finalizado">Finalizado</option><option value="cancelado">Cancelado</option></select><Button size="icon" variant="ghost" aria-label="Eliminar turno" disabled={borrar.isPending} onClick={() => { if (window.confirm("¿Eliminar este turno?")) borrar.mutate(t.id); }}><Trash2 className="size-4 text-muted-foreground"/></Button></div></article>)}</div>}
     </section>
     <p className="text-xs text-muted-foreground"><Clock className="mr-1 inline size-3"/> Los turnos se muestran por fecha y hora; los cambios de estado quedan guardados en el taller.</p>
   </div>;
