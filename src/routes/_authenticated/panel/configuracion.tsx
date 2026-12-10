@@ -5,7 +5,7 @@ import { Building2, Save, Languages, Palette, ShieldCheck, Smartphone, Mail, Lin
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
-import { usePreferencias, type Idioma, type Tema } from "@/components/PreferenciasProvider";
+import { usePreferencias, type Idioma, type Tema, type ModoColor } from "@/components/PreferenciasProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,12 +22,16 @@ const TEMAS: {id:Tema;nombre:string;color:string}[] = [
  {id:"verde",nombre:"Verde",color:"#16845b"},
  {id:"violeta",nombre:"Violeta",color:"#8b45c7"},
  {id:"ambar",nombre:"Ámbar",color:"#c58b17"},
+ {id:"celeste",nombre:"Celeste",color:"#38a6d8"},
+ {id:"turquesa",nombre:"Turquesa",color:"#159e99"},
+ {id:"rosa",nombre:"Rosa",color:"#df527c"},
+ {id:"gris",nombre:"Grafito",color:"#596273"},
 ];
 
 function ConfiguracionPage(){
  const {data:taller}=useSuspenseQuery(miTallerQuery);
  const qc=useQueryClient();
- const {idioma,tema,setIdioma,setTema,traducir}=usePreferencias();
+ const {idioma,tema,setIdioma,setTema,modoColor,setModoColor,traducir}=usePreferencias();
  const [nombre,setNombre]=useState(taller?.nombre??"");
  const [telefono,setTelefono]=useState(taller?.telefono??"");
  const [direccion,setDireccion]=useState(taller?.direccion??"");
@@ -118,7 +122,12 @@ function ConfiguracionPage(){
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Palette className="size-5"/> {traducir("Apariencia y color")}</h2>
    <p className="mb-3 text-sm text-muted-foreground">{traducir("Elegí el color principal de los botones, indicadores y detalles del panel.")}</p>
-   <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{TEMAS.map(t=><button key={t.id} type="button" onClick={()=>setTema(t.id)} aria-pressed={tema===t.id} className={"flex items-center gap-2 rounded-lg border p-3 text-sm font-medium "+(tema===t.id?"border-primary ring-2 ring-primary/30":"hover:bg-muted")}><span className="size-5 rounded-full" style={{backgroundColor:t.color}}/><span>{traducir(t.nombre)}</span>{tema===t.id&&<span className="ml-auto text-primary">✓</span>}</button>)}</div>
+   <div className="mb-5 grid grid-cols-3 gap-2">
+    {([{id:"claro",label:"Claro"},{id:"oscuro",label:"Oscuro"},{id:"sistema",label:"Automático"}] as {id:ModoColor;label:string}[]).map(m=><button key={m.id} type="button" onClick={()=>setModoColor(m.id)} aria-pressed={modoColor===m.id} className={"rounded-lg border px-3 py-3 text-sm font-semibold transition "+(modoColor===m.id?"border-primary bg-accent text-foreground ring-2 ring-primary/20":"hover:bg-muted")}>{m.label}{modoColor===m.id&&<span className="ml-1 text-primary">✓</span>}</button>)}
+   </div>
+   <p className="mb-3 text-sm font-medium">{traducir("Color principal")}</p>
+   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{TEMAS.map(t=><button key={t.id} type="button" onClick={()=>setTema(t.id)} aria-pressed={tema===t.id} className={"flex items-center gap-2 rounded-lg border p-3 text-sm font-medium "+(tema===t.id?"border-primary ring-2 ring-primary/30":"hover:bg-muted")}><span className="size-5 shrink-0 rounded-full" style={{backgroundColor:t.color}}/><span>{traducir(t.nombre)}</span>{tema===t.id&&<span className="ml-auto text-primary">✓</span>}</button>)}</div>
+   <p className="mt-3 text-xs text-muted-foreground">{traducir("La apariencia se guarda en este dispositivo. El modo automático sigue la configuración de tu teléfono o computadora.")}</p>
   </section>
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Languages className="size-5"/> {traducir("Idioma")}</h2>
