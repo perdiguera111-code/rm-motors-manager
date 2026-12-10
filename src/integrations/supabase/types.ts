@@ -429,6 +429,7 @@ export type Database = {
           medio_pago: string | null
           monto: number
           orden_id: string | null
+          sesion_id: string | null
           taller_id: string
           tipo: string
           usuario_id: string | null
@@ -442,6 +443,7 @@ export type Database = {
           medio_pago?: string | null
           monto: number
           orden_id?: string | null
+          sesion_id?: string | null
           taller_id?: string
           tipo: string
           usuario_id?: string | null
@@ -454,6 +456,7 @@ export type Database = {
           medio_pago?: string | null
           monto?: number
           orden_id?: string | null
+          sesion_id?: string | null
           taller_id?: string
           tipo?: string
           usuario_id?: string | null
@@ -467,6 +470,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "movimientos_caja_sesion_id_fkey"
+            columns: ["sesion_id"]
+            isOneToOne: false
+            referencedRelation: "caja_sesiones"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "movimientos_caja_taller_id_fkey"
             columns: ["taller_id"]
             isOneToOne: false
@@ -474,6 +484,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      caja_sesiones: {
+        Row: {
+          abierta_en: string
+          abierta_por: string | null
+          cerrada_en: string | null
+          cerrada_por: string | null
+          diferencia: number | null
+          efectivo_contado: number | null
+          estado: string
+          id: string
+          observaciones_apertura: string | null
+          observaciones_cierre: string | null
+          saldo_inicial: number
+          saldo_teorico_cierre: number | null
+          taller_id: string
+        }
+        Insert: {
+          abierta_en?: string
+          abierta_por?: string | null
+          cerrada_en?: string | null
+          cerrada_por?: string | null
+          diferencia?: number | null
+          efectivo_contado?: number | null
+          estado?: string
+          id?: string
+          observaciones_apertura?: string | null
+          observaciones_cierre?: string | null
+          saldo_inicial?: number
+          saldo_teorico_cierre?: number | null
+          taller_id?: string
+        }
+        Update: {
+          abierta_en?: string
+          abierta_por?: string | null
+          cerrada_en?: string | null
+          cerrada_por?: string | null
+          diferencia?: number | null
+          efectivo_contado?: number | null
+          estado?: string
+          id?: string
+          observaciones_apertura?: string | null
+          observaciones_cierre?: string | null
+          saldo_inicial?: number
+          saldo_teorico_cierre?: number | null
+          taller_id?: string
+        }
+        Relationships: []
       }
       orden_items: {
         Row: {
@@ -886,6 +944,36 @@ export type Database = {
           },
         ]
       }
+      stock_movimientos: {
+        Row: {
+          cantidad: number
+          cantidad_anterior: number
+          cantidad_resultante: number
+          created_at: string
+          id: string
+          motivo: string
+          orden_id: string | null
+          producto_id: string
+          taller_id: string
+          tipo: string
+          usuario_id: string | null
+        }
+        Insert: {
+          cantidad: number
+          cantidad_anterior?: number
+          cantidad_resultante?: number
+          created_at?: string
+          id?: string
+          motivo: string
+          orden_id?: string | null
+          producto_id: string
+          taller_id?: string
+          tipo: string
+          usuario_id?: string | null
+        }
+        Update: never
+        Relationships: []
+      }
       stock_productos: {
         Row: {
           cantidad: number
@@ -1175,6 +1263,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cerrar_sesion_caja: {
+        Args: { _efectivo_contado: number; _observaciones?: string | null; _sesion_id: string }
+        Returns: Database["public"]["Tables"]["caja_sesiones"]["Row"]
+      }
       asignar_codigo_qr: {
         Args: { _codigo_id: string; _vehiculo_id: string }
         Returns: boolean
