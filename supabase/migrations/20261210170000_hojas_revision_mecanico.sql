@@ -78,8 +78,8 @@ REVOKE ALL ON FUNCTION public.validar_revision_mecanico_relaciones() FROM PUBLIC
 
 -- Evidencias privadas: las subidas y lecturas se realizan sólo desde la Edge Function.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('revisiones-mecanico', 'revisiones-mecanico', false, 5242880, ARRAY['image/jpeg','image/png','image/webp'])
-ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 5242880,
+VALUES ('revisiones-mecanico', 'revisiones-mecanico', false, 1048576, ARRAY['image/jpeg','image/png','image/webp'])
+ON CONFLICT (id) DO UPDATE SET public = false, file_size_limit = 1048576,
   allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp'];
 
 -- El dueño puede leer evidencias privadas de revisiones de su propio taller mediante URLs firmadas.
