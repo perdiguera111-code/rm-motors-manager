@@ -12,6 +12,7 @@ export const Route = createFileRoute("/_authenticated/panel/")({
 const TARJETAS_INICIO = [
   { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Creá órdenes, registrá reparaciones y seguí su progreso" },
   { to: "/panel/diagnostico", titulo: "Diagnóstico automotor", descripcion: "Registrá DTC, mediciones, pruebas y conclusiones por vehículo" },
+  { to: "/panel/herramientas-mecanico", titulo: "Herramientas del mecánico", descripcion: "Checklist de entrega, mediciones, horas y calculadoras técnicas" },
   { to: "/panel/recordatorios", titulo: "Recordatorios", descripcion: "Programá mantenimientos, seguimientos y avisos del taller" },
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
   { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
