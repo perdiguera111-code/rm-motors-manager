@@ -50,8 +50,8 @@ function PanelLayout() {
   return (
     <div className="min-h-screen bg-background md:flex">
       {/* Menú lateral (computadora) */}
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
-        <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-sidebar-accent-foreground">
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-[#111827] text-gray-200 transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
+        <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-white">
           <Wrench className="size-5 shrink-0 text-sidebar-primary" />
           {!colapsado && <span className="truncate">R&M Motors</span>}
         </div>
@@ -65,7 +65,7 @@ function PanelLayout() {
             </Link>
           ))}
         </nav>
-        <div className="space-y-1 border-t border-sidebar-border p-3">
+        <div className="space-y-1 border-t border-white/10 p-3">
           <button onClick={() => setColapsado((v) => !v)} className={cn(linkCls, "w-full")} aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}>
             {colapsado ? <PanelLeftOpen className="size-5 shrink-0" /> : <PanelLeftClose className="size-5 shrink-0" />}
             {!colapsado && "Colapsar"}
@@ -82,9 +82,9 @@ function PanelLayout() {
         <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <Logo url={taller.logoUrl} nombre={taller.nombre} className="size-10 shrink-0 text-lg" />
+              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-red-600 text-lg font-bold text-white">R</div>
               <div className="min-w-0">
-                <p className="truncate font-display font-bold leading-tight">{taller.nombre}</p>
+                <p className="truncate font-display font-bold leading-tight">{taller.nombre || "rym motors"}</p>
                 <div className="flex min-w-0 flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {taller.telefono && <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono}</span>}
                   {taller.direccion && <span className="hidden items-center gap-1 truncate sm:flex"><MapPin className="size-3" />{taller.direccion}</span>}
@@ -93,7 +93,7 @@ function PanelLayout() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <GuiaInicial tallerId={taller.id} nombreTaller={taller.nombre} />
-              <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-foreground">
+              <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">
                 {traducir(taller.rol === "mecanico" ? "Mecánico" : "Dueño")}
               </span>
             </div>
