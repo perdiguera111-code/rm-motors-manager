@@ -40,13 +40,13 @@ const MODELOS: Record<string, string[]> = {
   "lada":["Niva","Samara"],
   "land rover":["Defender","Discovery","Freelander","Range Rover","Range Rover Evoque"],
   "lexus":["CT","ES","IS","NX","RX"],
-  "lifan":["320"," Foison","X50","X60"],
+  "lifan":["320","Foison","X50","X60"],
   "mahindra":["Pick Up","Scorpio","Thar"],
   "mazda":["2","3","323","626","BT-50","CX-3","CX-5","MX-5"],
   "mercedes-benz":["Clase A","Clase B","Clase C","Clase E","Clase G","GLA","GLC","GLE","Sprinter","Vito"],
   "mini":["Cooper","Countryman","Clubman"],
   "mitsubishi":["ASX","L200","Lancer","Montero","Outlander","Pajero"],
-  "nissan":["Frontier","Kicks","March","Pathfinder","Sentra","Tiida"," Versa","X-Trail"],
+  "nissan":["Frontier","Kicks","March","Pathfinder","Sentra","Tiida","Versa","X-Trail"],
   "peugeot":["106","205","206","207","208","306","307","308","405","406","408","2008","3008","5008","Partner","Expert","Boxer"],
   "porsche":["911","718","Cayenne","Macan","Panamera"],
   "ram":["1500","2500","Rampage"],
@@ -58,7 +58,14 @@ const MODELOS: Record<string, string[]> = {
   "volkswagen":["Amarok","Bora","CrossFox","Fox","Gol","Golf","Nivus","Passat","Polo","Saveiro","Scirocco","Suran","T-Cross","Taos","Tiguan","Touareg","Up!","Vento","Virtus"],
   "volvo":["C30","C40","S40","S60","S80","V40","XC40","XC60","XC90"],
 };
+function normalizarClave(valor: string): string {
+  return valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
+}
+
+const MODELOS_NORMALIZADOS = new Map(
+  Object.entries(MODELOS).map(([marca, modelos]) => [normalizarClave(marca), modelos]),
+);
+
 export function modelosDeMarca(marca: string): string[] {
-  const clave = marca.trim().toLocaleLowerCase("es");
-  return MODELOS[clave] ?? [];
+  return MODELOS_NORMALIZADOS.get(normalizarClave(marca)) ?? [];
 }
