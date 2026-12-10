@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tansta
 import { useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
-  Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator, Search,
+  Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator, Search, Printer,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,7 +90,7 @@ function OrdenesPage() {
   const [descripcionPublica, setDescripcionPublica] = useState("");
   const [notasInternas, setNotasInternas] = useState("");
   const [ordenParaCostos, setOrdenParaCostos] = useState<Orden | null>(null);
-  const [itemsCostos, setItemsCostos] = useState<BorradorItemOrden[]>([]);
+  const [itemsCostos, setItemsCostos] = useState<BorradorItemOrden[]>([]);\n  const [ordenParaImprimir, setOrdenParaImprimir] = useState<string | null>(null);
 
   const ordenesQuery = useQuery({
     queryKey: ["ordenes-trabajo", taller?.id],
@@ -349,7 +349,7 @@ function OrdenesPage() {
   const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading;
   const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error;
 
-  return <div className="space-y-5">
+  return <div className="space-y-5">\n    <style>{`@page { size: A4; margin: 10mm; } @media print { body * { visibility: hidden !important; } .orden-print[data-printing="true"], .orden-print[data-printing="true"] * { visibility: visible !important; } .orden-print[data-printing="true"] { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; color: #111 !important; background: #fff !important; font-family: Arial, sans-serif; font-size: 10px; } .orden-print table { width: 100%; border-collapse: collapse; } .orden-print th, .orden-print td { border: 1px solid #bbb; padding: 6px; text-align: left; vertical-align: top; } .orden-print .num { text-align: right; white-space: nowrap; } .orden-print .red-panel { background: #bd1018 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .black-panel { background: #111 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .gray-panel { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-no-print { display: none !important; } }`}</style>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="font-display text-2xl font-bold">Órdenes de trabajo</h1><p className="text-sm text-muted-foreground">Ingresos, seguimiento individual, fechas estimadas y entrega.</p></div>
       <Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button>
@@ -374,7 +374,31 @@ function OrdenesPage() {
       const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
       const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
       return <article key={o.id} className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span></div>
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span><Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button></div></div>
+        <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
+          <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
+            <div className="flex items-start gap-3">{taller?.logoUrl && <img src={taller.logoUrl} alt="Logo del taller" className="h-16 w-16 object-contain" />}<div><h1 className="text-2xl font-black">{taller?.nombre ?? "R&M MOTORS"} <span className="text-red-700">TUCUMÁN</span></h1><p className="text-xs font-bold uppercase text-red-700">Donde la pasión y la confianza se encuentran</p><p className="mt-2 text-sm font-semibold">{taller?.telefono ?? ""}</p><p className="text-sm">{taller?.direccion ?? ""}</p></div></div>
+            <div className="red-panel p-3"><h2 className="text-lg font-black">ORDEN DE TRABAJO</h2><p className="mt-2 text-sm font-semibold">Orden N.º: {o.numero}</p><p className="text-sm">Fecha de ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</p><p className="text-sm">Estado: {LABEL[o.estado] ?? o.estado}</p><p className="text-sm">Entrega estimada: {o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega).toLocaleString("es-AR") : "A confirmar"}</p></div>
+          </div>
+          <table className="mt-3 text-sm"><tbody>
+            <tr><td><b>Cliente:</b> {o.cliente_id ? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
+          </tbody></table>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
+          <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">TRABAJOS Y SEGUIMIENTO</div>
+          <table className="text-sm"><thead><tr className="gray-panel"><th>Trabajo / reparación</th><th>Estado</th><th>Observaciones internas</th></tr></thead><tbody>
+            {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td>{index+1}. {linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td><td>{linea.notas_internas || "—"}</td></tr>) : <tr><td colSpan={3}>Sin trabajos individuales cargados.</td></tr>}
+          </tbody></table>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">REPUESTOS, MATERIALES Y COSTOS</div>
+          <table className="text-sm"><thead><tr className="gray-panel"><th>Descripción</th><th className="num">Cant.</th><th className="num">Costo unitario</th><th className="num">Precio unitario</th><th className="num">Total</th></tr></thead><tbody>
+            {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td className="num">{item.cantidad}</td><td className="num">{money(item.costo_unitario)}</td><td className="num">{money(item.precio_unitario)}</td><td className="num">{money(item.cantidad*item.precio_unitario)}</td></tr>) : <tr><td colSpan={5}>Sin conceptos económicos cargados.</td></tr>}
+          </tbody></table>
+          <div className="red-panel mt-3 flex items-center justify-between px-4 py-3 text-lg font-black"><span>TOTAL DE LA ORDEN</span><span>{money(o.total)}</span></div>
+          <div className="mt-3"><div className="black-panel px-3 py-2 text-base font-black">OBSERVACIONES / PENDIENTES</div><div className="min-h-16 border border-neutral-300 p-3 text-sm">________________________________________________________________________________<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div></div>
+          <div className="mt-12 grid grid-cols-2 gap-16 text-center text-sm"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del responsable técnico</div></div>
+          <div className="mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold text-red-700">R&M MOTORS &nbsp; | &nbsp; Documento interno de trabajo</div>
+        </section>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
 
