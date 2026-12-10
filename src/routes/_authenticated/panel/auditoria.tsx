@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { History, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { miTallerQuery } from "@/lib/taller";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,8 @@ type RegistroAuditoria = {
   registro_id: string | null;
   accion: "INSERT" | "UPDATE" | "DELETE";
   campos_modificados: string[];
-  datos_anteriores: Record<string, unknown> | null;
-  datos_nuevos: Record<string, unknown> | null;
+  datos_anteriores: Json | null;
+  datos_nuevos: Json | null;
   ocurrido_en: string;
 };
 
@@ -50,7 +51,7 @@ function AuditoriaPage() {
   const auditoriaQuery = useQuery({
     queryKey: ["auditoria-actividad", sucursalId],
     queryFn: async () => {
-      let consulta = (supabase as any)
+      let consulta = supabase
         .from("auditoria_actividad")
         .select("*")
         .order("ocurrido_en", { ascending: false })
