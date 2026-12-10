@@ -48,7 +48,7 @@ function PanelLayout() {
   const linkCls = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
 
   return (
-    <div className="min-h-screen bg-background md:flex">
+    <div className="min-h-screen bg-[#F9FAFB] md:flex">
       {/* Menú lateral (computadora) */}
       <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-[#111827] text-gray-200 transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
         <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-white">
@@ -79,7 +79,7 @@ function PanelLayout() {
 
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
         {/* Encabezado con datos del taller */}
-        <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/90 backdrop-blur">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid size-10 shrink-0 place-items-center rounded-full bg-red-600 text-lg font-bold text-white">R</div>
