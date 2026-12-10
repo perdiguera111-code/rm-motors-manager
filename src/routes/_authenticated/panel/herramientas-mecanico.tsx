@@ -17,9 +17,9 @@ export const Route = createFileRoute("/_authenticated/panel/herramientas-mecanic
 });
 
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null };
-type Orden = { id: string; numero: number; vehiculo_id: string | null };
+type Orden = { id: string; numero: number; vehiculo_id: string | null; estado: string; fecha_ingreso: string; descripcion: string | null };
 type Medicion = { id: string; vehiculo_id: string; orden_id: string | null; registrado_por: string; sistema: string; magnitud: string; valor: number; unidad: string; condicion: string; observaciones: string | null; created_at: string };
-type Tiempo = { id: string; orden_id: string; mecanico_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
+type Tiempo = { id: string; orden_id: string; vehiculo_id: string; mecanico_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
 type Checklist = { id: string; orden_id: string; vehiculo_id: string; verificado_por: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };
 type EventoTecnico = { id: string; fecha: string; titulo: string; detalle: string; tipo: string };
 type Tab = "checklist" | "mediciones" | "tiempos" | "calculadoras";
@@ -87,7 +87,7 @@ function HerramientasMecanicoPage() {
   const ordenes = useQuery({
     queryKey: ["herramientas-ordenes", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Orden[]> => {
-      const { data, error } = await supabase.from("ordenes_trabajo").select("id,numero,vehiculo_id").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false }).limit(200);
+      const { data, error } = await supabase.from("ordenes_trabajo").select("id,numero,vehiculo_id,estado,fecha_ingreso,descripcion").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false }).limit(200);
       if (error) throw error;
       return data ?? [];
     },
@@ -203,7 +203,7 @@ function HerramientasMecanicoPage() {
       ...(revisiones.data ?? []).filter((x: { vehiculo_id: string }) => x.vehiculo_id === vehiculoId).map((x: { id: string; creada_en: string; enviada_en: string | null; estado: string; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null }) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),
     ];
     return eventos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-  }, [vehiculoId, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap, perfilMap]);
+  }, [vehiculoId, ordenes.data, tiempos.data, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap, perfilMap]);
 
   const tabs: { id: Tab; label: string; icon: typeof ClipboardCheck }[] = [
     { id: "checklist", label: "Checklist", icon: ClipboardCheck },
