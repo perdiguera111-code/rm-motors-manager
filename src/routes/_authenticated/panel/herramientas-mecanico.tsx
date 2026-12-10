@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Activity, BookOpen, Calculator, CheckCircle2, ClipboardCheck, Clock3, Gauge, History, Package, Save, Wrench } from "lucide-react";
 import { toast } from "sonner";
@@ -18,9 +18,9 @@ export const Route = createFileRoute("/_authenticated/panel/herramientas-mecanic
 
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null };
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
-type Medicion = { id: string; vehiculo_id: string; orden_id: string | null; sistema: string; magnitud: string; valor: number; unidad: string; condicion: string; observaciones: string | null; created_at: string };
-type Tiempo = { id: string; orden_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
-type Checklist = { id: string; orden_id: string; vehiculo_id: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };
+type Medicion = { id: string; vehiculo_id: string; orden_id: string | null; registrado_por: string; sistema: string; magnitud: string; valor: number; unidad: string; condicion: string; observaciones: string | null; created_at: string };
+type Tiempo = { id: string; orden_id: string; mecanico_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
+type Checklist = { id: string; orden_id: string; vehiculo_id: string; verificado_por: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };
 type EventoTecnico = { id: string; fecha: string; titulo: string; detalle: string; tipo: string };
 type Tab = "checklist" | "mediciones" | "tiempos" | "calculadoras";
 
@@ -60,6 +60,21 @@ function HerramientasMecanicoPage() {
   const [voltaje, setVoltaje] = useState("12.6");
   const [corriente, setCorriente] = useState("2");
   const [resistencia, setResistencia] = useState("0.2");
+  const [nombreMecanico, setNombreMecanico] = useState("");
+  const [especialidadMecanico, setEspecialidadMecanico] = useState("");
+
+  const usuario = useQuery({
+    queryKey: ["herramientas-usuario"],
+    queryFn: async () => { const { data, error } = await supabase.auth.getUser(); if (error) throw error; return data.user; },
+  });
+  const perfiles = useQuery({
+    queryKey: ["herramientas-perfiles", taller?.id], enabled: !!taller?.id,
+    queryFn: async () => { const { data, error } = await db.from("mecanicos_perfiles").select("user_id,nombre_visible,especialidad").eq("taller_id", taller!.id).order("nombre_visible"); if (error) throw error; return data as { user_id: string; nombre_visible: string; especialidad: string | null }[]; },
+  });
+  useEffect(() => {
+    const perfil = perfiles.data?.find((x) => x.user_id === usuario.data?.id);
+    if (perfil) { setNombreMecanico(perfil.nombre_visible); setEspecialidadMecanico(perfil.especialidad ?? ""); }
+  }, [perfiles.data, usuario.data?.id]);
 
   const vehiculos = useQuery({
     queryKey: ["herramientas-vehiculos", taller?.id], enabled: !!taller?.id,
@@ -102,6 +117,7 @@ function HerramientasMecanicoPage() {
     },
   });
 
+  const perfilMap = useMemo(() => new Map((perfiles.data ?? []).map((p) => [p.user_id, p])), [perfiles.data]);
   const ordenesFiltradas = useMemo(() => ordenes.data?.filter((o) => !vehiculoId || o.vehiculo_id === vehiculoId) ?? [], [ordenes.data, vehiculoId]);
   const vehiculoMap = useMemo(() => new Map((vehiculos.data ?? []).map((v) => [v.id, v])), [vehiculos.data]);
   const ordenMap = useMemo(() => new Map((ordenes.data ?? []).map((o) => [o.id, o.numero])), [ordenes.data]);
@@ -110,6 +126,17 @@ function HerramientasMecanicoPage() {
     qc.invalidateQueries({ queryKey: ["herramientas-tiempos", taller?.id] }),
     qc.invalidateQueries({ queryKey: ["herramientas-checklists", taller?.id] }),
   ]);
+
+  const guardarPerfil = useMutation({
+    mutationFn: async () => {
+      if (!usuario.data?.id) throw new Error("La sesión expiró.");
+      if (nombreMecanico.trim().length < 2) throw new Error("Ingresá tu nombre o apodo de trabajo.");
+      const { error } = await db.from("mecanicos_perfiles").upsert({ user_id: usuario.data.id, taller_id: taller!.id, nombre_visible: nombreMecanico.trim(), especialidad: especialidadMecanico.trim() || null }, { onConflict: "user_id" });
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["herramientas-perfiles", taller?.id] }); toast.success("Perfil del mecánico guardado."); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar el perfil."),
+  });
 
   const guardarMedicion = useMutation({
     mutationFn: async () => {
@@ -172,11 +199,11 @@ function HerramientasMecanicoPage() {
     const eventos: EventoTecnico[] = [
       ...(mediciones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `med-${x.id}`, fecha: x.created_at, titulo: `Medición: ${x.magnitud} = ${x.valor} ${x.unidad}`, detalle: [x.sistema, x.condicion, x.observaciones].filter(Boolean).join(" · "), tipo: "Medición" })),
       ...(checklists.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `chk-${x.id}`, fecha: x.created_at, titulo: `Checklist de entrega · OT #${ordenMap.get(x.orden_id) ?? "—"}`, detalle: `${x.items.filter((i) => i.ok).length}/${x.items.length} puntos verificados · ${x.observaciones ?? "Sin observaciones"}`, tipo: "Checklist" })),
-      ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),
+      ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado, x.creado_por ? `Por: ${perfilMap.get(x.creado_por)?.nombre_visible ?? "Mecánico del taller"}` : null].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),
       ...(revisiones.data ?? []).filter((x: { vehiculo_id: string }) => x.vehiculo_id === vehiculoId).map((x: { id: string; creada_en: string; enviada_en: string | null; estado: string; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null }) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),
     ];
     return eventos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
-  }, [vehiculoId, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap]);
+  }, [vehiculoId, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap, perfilMap]);
 
   const tabs: { id: Tab; label: string; icon: typeof ClipboardCheck }[] = [
     { id: "checklist", label: "Checklist", icon: ClipboardCheck },
@@ -199,6 +226,8 @@ function HerramientasMecanicoPage() {
         <Link to="/panel/ia" className="rounded-xl border bg-card p-4 transition hover:border-primary/50"><Wrench className="mb-2 size-5 text-primary" /><p className="font-semibold">Asistente R&M AI</p><p className="mt-1 text-xs text-muted-foreground">Ayuda para orientar diagnósticos.</p></Link>
       </div>
 
+      <section className="rounded-xl border bg-card p-4 sm:p-5"><div className="mb-3"><h2 className="font-semibold">Perfil del mecánico</h2><p className="text-sm text-muted-foreground">Configurá cómo aparece tu nombre en los registros del taller. Cada usuario administra su propio perfil.</p></div><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label>Nombre o apodo de trabajo</Label><Input value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} placeholder="Ej.: Cristian" /></div><div className="space-y-2"><Label>Especialidad (opcional)</Label><Input value={especialidadMecanico} onChange={(e) => setEspecialidadMecanico(e.target.value)} placeholder="Ej.: electricidad y diagnóstico" /></div></div><div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Equipo registrado: {(perfiles.data ?? []).length} perfil(es)</p><Button onClick={() => guardarPerfil.mutate()} disabled={guardarPerfil.isPending || !nombreMecanico.trim()}><Save className="mr-2 size-4" />Guardar perfil</Button></div>{(perfiles.data ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-2">{(perfiles.data ?? []).map((p) => <span key={p.user_id} className="rounded-full border px-3 py-1 text-xs">{p.nombre_visible}{p.especialidad ? ` · ${p.especialidad}` : ""}</span>)}</div>}</section>
+
       <nav className="flex flex-wrap gap-2" aria-label="Herramientas">
         {tabs.map(({ id, label, icon: Icon }) => <Button key={id} variant={tab === id ? "default" : "outline"} onClick={() => setTab(id)}><Icon className="mr-2 size-4" />{label}</Button>)}
       </nav>
@@ -214,7 +243,7 @@ function HerramientasMecanicoPage() {
           <div className="grid gap-2 sm:grid-cols-2">{items.map((item, i) => <label key={item.texto} className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={item.ok} onChange={(e) => setItems((prev) => prev.map((x, j) => j === i ? { ...x, ok: e.target.checked } : x))} className="size-4 accent-primary" /><span className={item.ok ? "text-foreground" : "text-muted-foreground"}>{item.texto}</span>{item.ok && <CheckCircle2 className="ml-auto size-4 text-emerald-600" />}</label>)}</div>
           <div className="space-y-2"><Label>Observaciones de entrega</Label><Textarea value={checkNota} onChange={(e) => setCheckNota(e.target.value)} placeholder="Ej.: se informó al cliente sobre el desgaste de los neumáticos…" /></div>
           <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{items.filter((x) => x.ok).length} de {items.length} puntos verificados</p><Button onClick={() => guardarChecklist.mutate()} disabled={guardarChecklist.isPending || !ordenId}><Save className="mr-2 size-4" />Guardar checklist</Button></div>
-          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Checklists anteriores</h3>{(checklists.data ?? []).slice(0,5).map((c) => <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"><span>OT #{ordenMap.get(c.orden_id) ?? "—"} · {dateLabel(c.created_at)}</span><span className={c.completado ? "text-emerald-600" : "text-amber-600"}>{c.completado ? "Completo" : `${c.items.filter((x) => x.ok).length}/${c.items.length} verificados`}</span></div>)}</div>
+          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Checklists anteriores</h3>{(checklists.data ?? []).slice(0,5).map((c) => <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-sm"><span>OT #{ordenMap.get(c.orden_id) ?? "—"} · {dateLabel(c.created_at)} · {perfilMap.get(c.verificado_por)?.nombre_visible ?? "Mecánico"}</span><span className={c.completado ? "text-emerald-600" : "text-amber-600"}>{c.completado ? "Completo" : `${c.items.filter((x) => x.ok).length}/${c.items.length} verificados`}</span></div>)}</div>
         </div>}
 
         {tab === "mediciones" && <div className="space-y-4">
@@ -228,7 +257,7 @@ function HerramientasMecanicoPage() {
             <div className="space-y-2 sm:col-span-2"><Label>Observaciones</Label><Textarea value={medicionNota} onChange={(e) => setMedicionNota(e.target.value)} placeholder="Punto de medición, instrumento, valor de referencia…" /></div>
           </div>
           <Button onClick={() => guardarMedicion.mutate()} disabled={guardarMedicion.isPending || !vehiculoId || !valor.trim()}><Save className="mr-2 size-4" />Guardar medición</Button>
-          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Últimas mediciones</h3>{(mediciones.data ?? []).slice(0,12).map((m) => <div key={m.id} className="border-b py-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{m.magnitud}: {m.valor} {m.unidad}</strong><span className="text-muted-foreground">{dateLabel(m.created_at)}</span></div><p className="text-muted-foreground">{vehiculoMap.get(m.vehiculo_id)?.patente ?? "Vehículo"} · {m.sistema} · {m.condicion}{m.orden_id ? ` · OT #${ordenMap.get(m.orden_id) ?? "—"}` : ""}</p>{m.observaciones && <p className="mt-1">{m.observaciones}</p>}</div>)}</div>
+          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Últimas mediciones</h3>{(mediciones.data ?? []).slice(0,12).map((m) => <div key={m.id} className="border-b py-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{m.magnitud}: {m.valor} {m.unidad}</strong><span className="text-muted-foreground">{dateLabel(m.created_at)}</span></div><p className="text-muted-foreground">{vehiculoMap.get(m.vehiculo_id)?.patente ?? "Vehículo"} · {m.sistema} · {m.condicion} · {perfilMap.get(m.registrado_por)?.nombre_visible ?? "Mecánico"}{m.orden_id ? ` · OT #${ordenMap.get(m.orden_id) ?? "—"}` : ""}</p>{m.observaciones && <p className="mt-1">{m.observaciones}</p>}</div>)}</div>
         </div>}
 
         {tab === "tiempos" && <div className="space-y-4">
@@ -240,7 +269,7 @@ function HerramientasMecanicoPage() {
             <div className="space-y-2 sm:col-span-2"><Label>Notas</Label><Textarea value={tiempoNota} onChange={(e) => setTiempoNota(e.target.value)} placeholder="Pausas, dificultad, espera de repuestos…" /></div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Total registrado en los últimos 100 bloques: <strong>{moneyMinutes(totalMinutos)}</strong></p><Button onClick={() => guardarTiempo.mutate()} disabled={guardarTiempo.isPending || !ordenId || !tarea.trim()}><Clock3 className="mr-2 size-4" />Registrar tiempo</Button></div>
-          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Últimos registros</h3>{(tiempos.data ?? []).slice(0,15).map((t) => <div key={t.id} className="flex flex-wrap justify-between gap-2 border-b py-3 text-sm"><div><strong>OT #{ordenMap.get(t.orden_id) ?? "—"} · {t.tarea}</strong><p className="text-muted-foreground">{dateLabel(t.inicio)} – {dateLabel(t.fin)}</p>{t.observaciones && <p className="text-muted-foreground">{t.observaciones}</p>}</div><span className="font-semibold tabular-nums">{moneyMinutes(t.duracion_minutos)}</span></div>)}</div>
+          <div className="border-t pt-4"><h3 className="mb-2 font-semibold">Últimos registros</h3>{(tiempos.data ?? []).slice(0,15).map((t) => <div key={t.id} className="flex flex-wrap justify-between gap-2 border-b py-3 text-sm"><div><strong>OT #{ordenMap.get(t.orden_id) ?? "—"} · {t.tarea}</strong><p className="text-xs text-muted-foreground">Mecánico: {perfilMap.get(t.mecanico_id)?.nombre_visible ?? "Perfil sin configurar"}</p><p className="text-muted-foreground">{dateLabel(t.inicio)} – {dateLabel(t.fin)}</p>{t.observaciones && <p className="text-muted-foreground">{t.observaciones}</p>}</div><span className="font-semibold tabular-nums">{moneyMinutes(t.duracion_minutos)}</span></div>)}</div>
         </div>}
 
         {tab === "calculadoras" && <div className="space-y-4">
