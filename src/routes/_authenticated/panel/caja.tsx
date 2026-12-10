@@ -78,7 +78,7 @@ function CajaPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo eliminar"),
   });
 
-  const lista = movimientos.data ?? [];
+  const lista = useMemo(() => movimientos.data ?? [], [movimientos.data]);
   const resumen = useMemo(() => lista.reduce((acc, item) => {
     if (item.tipo === "ingreso") acc.ingresos += Number(item.monto);
     else acc.egresos += Number(item.monto);
