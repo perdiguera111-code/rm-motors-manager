@@ -1,10 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, ClipboardList, ExternalLink, MessageCircle, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, ExternalLink, MessageCircle, Printer, Trash2 } from "lucide-react";
 import { vehiculoQuery } from "@/lib/clientes";
 import { miTallerQuery } from "@/lib/taller";
 import { linkWhatsApp } from "@/lib/whatsapp";
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
 });
 
 const ESTADOS: Record<string, string> = { pendiente: "Pendiente", en_proceso: "En proceso", terminado: "Terminado", entregado: "Entregado" };
+type DetectorQR = new (options: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 
 function FichaVehiculo() {
   const { id } = Route.useParams();
@@ -31,9 +32,47 @@ function FichaVehiculo() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc=useQueryClient();
   const [codigoQrId,setCodigoQrId]=useState("");
+  const [scanOpen,setScanOpen]=useState(false);
+  const [scanError,setScanError]=useState("");
+  const videoRef=useRef<HTMLVideoElement>(null);
   const qrAsignado=useQuery({queryKey:["qr-asignado-vehiculo",id,taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("vehiculo_id",id).eq("estado","asignado").maybeSingle();if(error)throw error;return data;}});
   const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
-  const asignarQr=useMutation({mutationFn:async()=>{if(!codigoQrId)throw new Error("Seleccioná un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoQrId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
+  const asignarQr=useMutation({mutationFn:async(codigoId:string)=>{if(!codigoId)throw new Error("Seleccioná o escaneá un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
+
+  useEffect(()=>{
+    if(!scanOpen)return;
+    let detenido=false;let frame=0;let stream:MediaStream|null=null;const video=videoRef.current;
+    const iniciar=async()=>{
+      const Detector=(window as unknown as {BarcodeDetector?:DetectorQR}).BarcodeDetector;
+      if(!Detector){setScanError("Este navegador no admite lectura QR por cámara. Podés seleccionar el código desde la lista.");return;}
+      if(!navigator.mediaDevices?.getUserMedia){setScanError("No hay acceso a la cámara en este dispositivo.");return;}
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+        if(detenido){stream.getTracks().forEach(t=>t.stop());return;}
+        if(!video)throw new Error("No se pudo iniciar la cámara.");
+        video.srcObject=stream;await video.play();const detector=new Detector({formats:["qr_code"]});
+        const leer=async()=>{
+          if(detenido)return;
+          if(video.readyState>=HTMLMediaElement.HAVE_CURRENT_DATA){
+            try{
+              const detectados=await detector.detect(video);
+              if(detectados.length){
+                const raw=detectados[0].rawValue;let token=raw;
+                try{const parsed=new URL(raw);if(parsed.pathname.includes("/historial/"))token=parsed.pathname.split("/").filter(Boolean).at(-1)??raw;}catch{/* El QR puede contener el token directamente. */}
+                const encontrado=(codigosDisponibles.data??[]).find(q=>q.codigo===token.trim());
+                if(!encontrado){setScanError("Ese QR no está disponible en el inventario de este taller. Verificá que esté importado y sin asignar.");frame=requestAnimationFrame(()=>void leer());return;}
+                detenido=true;setScanOpen(false);stream?.getTracks().forEach(t=>t.stop());asignarQr.mutate(encontrado.id);return;
+              }
+            }catch{setScanError("No se pudo leer el QR. Probá enfocar nuevamente.");}
+          }
+          frame=requestAnimationFrame(()=>void leer());
+        };
+        void leer();
+      }catch(err){setScanError(err instanceof Error?err.message:"No se pudo acceder a la cámara.");}
+    };
+    void iniciar();
+    return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());if(video)video.srcObject=null;};
+  },[scanOpen,codigosDisponibles.data]);
   const borrarQr=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
   if (!v) return null;
   const tokenQr = qrAsignado.data?.codigo ?? v.qr_token ?? null;
@@ -105,7 +144,7 @@ function FichaVehiculo() {
               <option value="">Seleccionar QR disponible…</option>
               {(codigosDisponibles.data??[]).map((q)=><option key={q.id} value={q.id}>{q.codigo.slice(0,12)}…</option>)}
             </select>
-            <Button className="w-full" disabled={!codigoQrId||asignarQr.isPending} onClick={()=>asignarQr.mutate()}>{asignarQr.isPending?"Asignando…":"Asignar este QR al vehículo"}</Button>
+            <Button className="w-full" disabled={!codigoQrId||asignarQr.isPending} onClick={()=>asignarQr.mutate(codigoQrId)}>{asignarQr.isPending?"Asignando…":"Asignar este QR al vehículo"}</Button>
             {codigosDisponibles.data?.length===0&&<p className="text-xs text-muted-foreground">No hay códigos disponibles. <Link to="/panel/codigos-qr" className="text-primary underline">Generá un lote en Gestión de QR.</Link></p>}
           </section>
           <div className="oblea mx-auto w-[300px] rounded-2xl border-2 border-foreground bg-white p-5 text-center text-black">
@@ -120,6 +159,8 @@ function FichaVehiculo() {
             <p className="mt-1 text-xs">{tokenQr ? "Escaneá para ver el historial de servicio" : "QR pendiente de asignación"}</p>
           </div>
           <div className="no-print mx-auto grid w-[300px] gap-2">
+            <Button type="button" variant="outline" onClick={()=>{setScanError("");setScanOpen(true);}}><Camera className="size-4"/> Escanear QR con cámara y asignar</Button>
+            {scanOpen&&<div className="space-y-2 rounded-lg border bg-card p-2"><video ref={videoRef} autoPlay muted playsInline className="max-h-64 w-full rounded-md bg-black object-contain"/><p className="text-center text-xs text-muted-foreground">Enfocá el QR preimpreso. Si está disponible, se asignará automáticamente a este vehículo.</p>{scanError&&<p role="alert" className="text-xs text-destructive">{scanError}</p>}<Button type="button" variant="ghost" size="sm" className="w-full" onClick={()=>setScanOpen(false)}>Cerrar cámara</Button></div>}
             {tokenQr&&<><Button size="lg" onClick={() => window.print()}><Printer className="size-4" /> Imprimir / Descargar Oblea QR</Button><Button variant="outline" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="size-4" /> Ver portal público</a></Button><p className="text-center text-xs text-muted-foreground">Para descargarla, elegí “Guardar como PDF” al imprimir.</p></>}
             {!tokenQr&&<p className="text-center text-xs text-muted-foreground">La oblea quedará sin código hasta que asignes uno del inventario.</p>}
           </div>
