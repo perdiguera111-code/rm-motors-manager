@@ -111,6 +111,7 @@ Deno.serve(async (req) => {
       .from("revisiones_mecanico")
       .update({
         estado: "enviada",
+        mecanico_nombre: mecanicoNombre,
         observaciones,
         comentario_general: comentario || null,
         fotos,
