@@ -20,7 +20,8 @@ type Vehiculo = { id: string; patente: string; marca: string | null; modelo: str
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type Medicion = { id: string; vehiculo_id: string; orden_id: string | null; sistema: string; magnitud: string; valor: number; unidad: string; condicion: string; observaciones: string | null; created_at: string };
 type Tiempo = { id: string; orden_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
-type Checklist = { id: string; orden_id: string; vehiculo_id: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };\ntype EventoTecnico = { id: string; fecha: string; titulo: string; detalle: string; tipo: string };
+type Checklist = { id: string; orden_id: string; vehiculo_id: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };
+type EventoTecnico = { id: string; fecha: string; titulo: string; detalle: string; tipo: string };
 type Tab = "checklist" | "mediciones" | "tiempos" | "calculadoras";
 
 const CHECKLIST_BASE = [
@@ -116,7 +117,7 @@ function HerramientasMecanicoPage() {
       if (!vehiculoId) throw new Error("Seleccioná un vehículo.");
       if (!Number.isFinite(n)) throw new Error("Ingresá un valor numérico válido.");
       if (magnitud.trim().length < 2 || sistema.trim().length < 2) throw new Error("Completá el sistema y la magnitud.");
-      const { error } = await supabase.from("mediciones_tecnicas").insert({
+      const { error } = await db.from("mediciones_tecnicas").insert({
         taller_id: taller!.id, vehiculo_id: vehiculoId, orden_id: ordenId || null,
         sistema: sistema.trim(), magnitud: magnitud.trim(), valor: n, unidad: unidad.trim(),
         condicion: condicion.trim(), observaciones: medicionNota.trim() || null,
@@ -135,7 +136,7 @@ function HerramientasMecanicoPage() {
       if (!Number.isFinite(desde.getTime()) || !Number.isFinite(hasta.getTime()) || hasta <= desde || hasta.getTime() - desde.getTime() > 24 * 60 * 60 * 1000) throw new Error("Revisá el horario: el bloque debe ser positivo y no superar 24 horas.");
       const orden = ordenes.data?.find((o) => o.id === ordenId);
       if (!orden?.vehiculo_id) throw new Error("La orden no tiene un vehículo asociado.");
-      const { error } = await supabase.from("tiempos_orden").insert({
+      const { error } = await db.from("tiempos_orden").insert({
         taller_id: taller!.id, orden_id: ordenId, vehiculo_id: orden.vehiculo_id,
         tarea: tarea.trim(), inicio: desde.toISOString(), fin: hasta.toISOString(), observaciones: tiempoNota.trim() || null,
       });
@@ -151,7 +152,7 @@ function HerramientasMecanicoPage() {
       const orden = ordenes.data?.find((o) => o.id === ordenId);
       if (!orden?.vehiculo_id) throw new Error("La orden no tiene un vehículo asociado.");
       if (!items.some((i) => i.ok)) throw new Error("Marcá al menos un punto revisado.");
-      const { error } = await supabase.from("checklists_entrega").insert({
+      const { error } = await db.from("checklists_entrega").insert({
         taller_id: taller!.id, orden_id: ordenId, vehiculo_id: orden.vehiculo_id,
         items, observaciones: checkNota.trim() || null, completado: items.every((i) => i.ok),
       });
@@ -165,7 +166,17 @@ function HerramientasMecanicoPage() {
   const potencia = Number.isFinite(v * a) ? v * a : 0;
   const caida = Number.isFinite(a * r) ? a * r : 0;
   const resistenciaCalculada = a !== 0 && Number.isFinite(v / a) ? v / a : null;
-  const totalMinutos = (tiempos.data ?? []).reduce((sum, x) => sum + Number(x.duracion_minutos || 0), 0);\n  const historialTecnico = useMemo(() => {\n    if (!vehiculoId) return [];\n    const eventos: EventoTecnico[] = [\n      ...(mediciones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `med-${x.id}`, fecha: x.created_at, titulo: `Medición: ${x.magnitud} = ${x.valor} ${x.unidad}`, detalle: [x.sistema, x.condicion, x.observaciones].filter(Boolean).join(" · "), tipo: "Medición" })),\n      ...(checklists.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `chk-${x.id}`, fecha: x.created_at, titulo: `Checklist de entrega · OT #${ordenMap.get(x.orden_id) ?? "—"}`, detalle: `${x.items.filter((i) => i.ok).length}/${x.items.length} puntos verificados · ${x.observaciones ?? "Sin observaciones"}`, tipo: "Checklist" })),\n      ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),\n      ...(revisiones.data ?? []).filter((x: { vehiculo_id: string }) => x.vehiculo_id === vehiculoId).map((x: { id: string; creada_en: string; enviada_en: string | null; estado: string; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null }) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),\n    ];\n    return eventos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());\n  }, [vehiculoId, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap]);
+  const totalMinutos = (tiempos.data ?? []).reduce((sum, x) => sum + Number(x.duracion_minutos || 0), 0);
+  const historialTecnico = useMemo(() => {
+    if (!vehiculoId) return [];
+    const eventos: EventoTecnico[] = [
+      ...(mediciones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `med-${x.id}`, fecha: x.created_at, titulo: `Medición: ${x.magnitud} = ${x.valor} ${x.unidad}`, detalle: [x.sistema, x.condicion, x.observaciones].filter(Boolean).join(" · "), tipo: "Medición" })),
+      ...(checklists.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `chk-${x.id}`, fecha: x.created_at, titulo: `Checklist de entrega · OT #${ordenMap.get(x.orden_id) ?? "—"}`, detalle: `${x.items.filter((i) => i.ok).length}/${x.items.length} puntos verificados · ${x.observaciones ?? "Sin observaciones"}`, tipo: "Checklist" })),
+      ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),
+      ...(revisiones.data ?? []).filter((x: { vehiculo_id: string }) => x.vehiculo_id === vehiculoId).map((x: { id: string; creada_en: string; enviada_en: string | null; estado: string; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null }) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),
+    ];
+    return eventos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+  }, [vehiculoId, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap]);
 
   const tabs: { id: Tab; label: string; icon: typeof ClipboardCheck }[] = [
     { id: "checklist", label: "Checklist", icon: ClipboardCheck },
@@ -246,7 +257,8 @@ function HerramientasMecanicoPage() {
       <section className="rounded-xl border bg-muted/30 p-4">
         <div className="flex items-center gap-2 font-semibold"><History className="size-5 text-primary" /> Historial técnico del vehículo</div>
         <p className="mt-1 text-sm text-muted-foreground">Las mediciones, checklist, diagnósticos, órdenes y revisiones quedan asociadas al vehículo u orden para consultar el trabajo anterior.</p>
-        <div className="mt-3 flex flex-wrap gap-2"><Link to="/panel/ordenes" className="text-sm font-medium text-primary underline underline-offset-4">Órdenes de trabajo</Link><Link to="/panel/revisiones" className="text-sm font-medium text-primary underline underline-offset-4">Hojas de revisión</Link><Link to="/panel/diagnostico" className="text-sm font-medium text-primary underline underline-offset-4">Diagnósticos</Link><Link to="/panel/stock" className="text-sm font-medium text-primary underline underline-offset-4">Repuestos y stock</Link><Link to="/panel/herramientas-externas" className="text-sm font-medium text-primary underline underline-offset-4">Procedimientos y recursos</Link></div>\n        {vehiculoId && <div className="mt-4 border-t pt-4"><h3 className="mb-3 font-semibold">Actividad técnica de {vehiculoMap.get(vehiculoId)?.patente ?? "este vehículo"}</h3>{historialTecnico.length ? historialTecnico.slice(0,20).map((evento) => <div key={evento.id} className="border-b py-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{evento.titulo}</strong><span className="text-xs text-muted-foreground">{dateLabel(evento.fecha)}</span></div><p className="mt-1 text-muted-foreground">{evento.tipo} · {evento.detalle || "Sin detalle adicional"}</p></div>) : <p className="text-sm text-muted-foreground">Todavía no hay registros técnicos asociados a este vehículo.</p>}</div>}
+        <div className="mt-3 flex flex-wrap gap-2"><Link to="/panel/ordenes" className="text-sm font-medium text-primary underline underline-offset-4">Órdenes de trabajo</Link><Link to="/panel/revisiones" className="text-sm font-medium text-primary underline underline-offset-4">Hojas de revisión</Link><Link to="/panel/diagnostico" className="text-sm font-medium text-primary underline underline-offset-4">Diagnósticos</Link><Link to="/panel/stock" className="text-sm font-medium text-primary underline underline-offset-4">Repuestos y stock</Link><Link to="/panel/herramientas-externas" className="text-sm font-medium text-primary underline underline-offset-4">Procedimientos y recursos</Link></div>
+        {vehiculoId && <div className="mt-4 border-t pt-4"><h3 className="mb-3 font-semibold">Actividad técnica de {vehiculoMap.get(vehiculoId)?.patente ?? "este vehículo"}</h3>{historialTecnico.length ? historialTecnico.slice(0,20).map((evento) => <div key={evento.id} className="border-b py-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong>{evento.titulo}</strong><span className="text-xs text-muted-foreground">{dateLabel(evento.fecha)}</span></div><p className="mt-1 text-muted-foreground">{evento.tipo} · {evento.detalle || "Sin detalle adicional"}</p></div>) : <p className="text-sm text-muted-foreground">Todavía no hay registros técnicos asociados a este vehículo.</p>}</div>}
       </section>
     </div>
   );
