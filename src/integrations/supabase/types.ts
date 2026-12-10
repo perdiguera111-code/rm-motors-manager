@@ -739,6 +739,7 @@ export type Database = {
         Row: {
           created_at: string
           nombre: string | null
+          taller_activo_id: string
           taller_id: string
           user_id: string
         }
@@ -746,12 +747,14 @@ export type Database = {
         Insert: {
           created_at?: string
           nombre?: string | null
+          taller_activo_id?: string
           taller_id: string
           user_id: string
         }
         Update: {
           created_at?: string
           nombre?: string | null
+          taller_activo_id?: string
           taller_id?: string
           user_id?: string
         }
@@ -1410,6 +1413,12 @@ export type Database = {
       }
       historial_publico: { Args: { _token: string }; Returns: Json }
       mi_taller_id: { Args: Record<PropertyKey, never>; Returns: string }
+      mis_sucursales: {
+        Args: Record<PropertyKey, never>
+        Returns: { taller_id: string; nombre: string; direccion: string | null; telefono: string | null; rol: string; es_activa: boolean }[]
+      }
+      seleccionar_sucursal: { Args: { _taller_id: string }; Returns: string }
+      crear_sucursal: { Args: { _nombre: string; _direccion?: string | null; _telefono?: string | null }; Returns: string }
       solicitar_revision_garantia: {
         Args: { _certificado_id: string; _descripcion: string; _token: string }
         Returns: string
