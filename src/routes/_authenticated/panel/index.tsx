@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
 import { usePreferencias } from "@/components/PreferenciasProvider";
