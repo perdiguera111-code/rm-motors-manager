@@ -116,3 +116,30 @@ CREATE POLICY "Dueño lee fotos de revisiones de su taller"
         AND EXISTS (SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role = 'dueno')
     )
   );
+
+-- La revocación es la única mutación permitida al dueño desde el cliente.
+-- La función valida explícitamente usuario, taller, rol y estado antes de modificar.
+CREATE OR REPLACE FUNCTION public.revocar_revision_mecanico(_revision_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE _actualizado integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur WHERE ur.user_id = auth.uid() AND ur.role = 'dueno'
+  ) THEN
+    RAISE EXCEPTION 'No autorizado' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.revisiones_mecanico
+  SET estado = 'revocada', revocada_en = now()
+  WHERE id = _revision_id
+    AND taller_id = public.mi_taller_id()
+    AND estado = 'pendiente';
+  GET DIAGNOSTICS _actualizado = ROW_COUNT;
+  RETURN _actualizado = 1;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.revocar_revision_mecanico(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.revocar_revision_mecanico(uuid) TO authenticated;
