@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_authenticated/panel/")({
 });
 
 const TARJETAS_INICIO = [
-  { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Próximamente" },
+  { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Creá órdenes, registrá reparaciones y seguí su progreso" },
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
   { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
   { to: "/panel/biblioteca-tecnica", titulo: "Biblioteca técnica Toyota", descripcion: "Manuales Toyota por modelo, motor y chasis" },
@@ -18,7 +18,7 @@ const TARJETAS_INICIO = [
   { to: "/panel/turnos", titulo: "Turnos", descripcion: "Próximamente" },
   { to: "/panel/caja", titulo: "Caja", descripcion: "Próximamente" },
   { to: "/panel/stock", titulo: "Stock", descripcion: "Próximamente" },
-  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Próximamente" },
+  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Datos del taller, seguridad, idioma y apariencia" },
   { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
 ] as const;
 
