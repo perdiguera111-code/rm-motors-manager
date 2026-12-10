@@ -15,7 +15,7 @@ const TARJETAS_INICIO = [
   { to: "/panel/recordatorios", titulo: "Recordatorios", descripcion: "Programá mantenimientos, seguimientos y avisos del taller" },
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
   { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
-  { to: "/panel/biblioteca-tecnica", titulo: "Biblioteca técnica Toyota", descripcion: "Manuales Toyota por modelo, motor y chasis" },
+  { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
   { to: "/panel/clientes", titulo: "Clientes y Autos", descripcion: "Próximamente" },
   { to: "/panel/turnos", titulo: "Turnos", descripcion: "Próximamente" },
   { to: "/panel/caja", titulo: "Caja", descripcion: "Próximamente" },
