@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { FileText, Plus, Trash2, Save, ArrowRight, LoaderCircle, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +30,37 @@ function PresupuestosPage(){
  const renglones=useQuery({queryKey:["presupuesto-items",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("presupuesto_items").select("*").eq("taller_id",taller!.id).order("posicion");if(error)throw error;return data??[]}});
  const clientes=useQuery({queryKey:["clientes-presupuesto",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("clientes").select("id,nombre,telefono").eq("taller_id",taller!.id).order("nombre");if(error)throw error;return data??[]}});
  const vehiculos=useQuery({queryKey:["vehiculos-presupuesto",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("vehiculos").select("id,cliente_id,patente,marca,modelo,anio").eq("taller_id",taller!.id).order("patente");if(error)throw error;return data??[]}});
+ const [revisionImportada,setRevisionImportada]=useState(false);
+ useEffect(()=>{
+  const params=new URLSearchParams(window.location.search);
+  const revisionId=params.get("revision");
+  if(!revisionId||!taller?.id)return;
+  window.history.replaceState({}, "", window.location.pathname);
+  let cancelado=false;
+  void (async()=>{
+   try{
+    const db=supabase as any;
+    const {data:revision,error}=await db.from("revisiones_mecanico").select("id,vehiculo_id,observaciones,comentario_general,enviada_en").eq("id",revisionId).eq("taller_id",taller.id).eq("estado","enviada").single();
+    if(error)throw error;
+    const {data:v,error:ev}=await supabase.from("vehiculos").select("id,cliente_id,patente,marca,modelo,anio").eq("id",revision.vehiculo_id).eq("taller_id",taller.id).single();
+    if(ev)throw ev;
+    if(cancelado)return;
+    setActual(null);setVehiculoId(v.id);setPatente(v.patente);setMarca(v.marca??"");setModelo(v.modelo??"");setAnio(v.anio?String(v.anio):"");
+    const observacionesRevision=(revision.observaciones??[]) as Array<{sector:string;descripcion:string;estado:string}>;
+    const nombres:Record<string,string>={motor:"Motor",transmision:"Transmisión",tren_delantero:"Tren delantero",frenos:"Frenos",electricidad:"Electricidad",refrigeracion:"Refrigeración",carroceria:"Carrocería",otros:"Otros"};
+    const detalles=observacionesRevision.map(o=>`• ${nombres[o.sector]??o.sector} (${o.estado==="requiere_reparacion"?"Requiere reparación":o.estado==="recomendacion"?"Recomendación":"Informativo"}): ${o.descripcion}`);
+    setObservaciones([`Revisión del mecánico · ${revision.enviada_en?new Date(revision.enviada_en).toLocaleString("es-AR"):""}`,...detalles,revision.comentario_general??""].filter(Boolean).join("\\n"));
+    setLineas(observacionesRevision.length?observacionesRevision.map(o=>({...line("reparacion"),descripcion:`[${nombres[o.sector]??o.sector}] ${o.descripcion}` })): [line()]);
+    if(v.cliente_id){
+      const {data:c}=await supabase.from("clientes").select("id,nombre,telefono").eq("id",v.cliente_id).eq("taller_id",taller.id).maybeSingle();
+      if(!cancelado&&c){setClienteId(c.id);setCliente(c.nombre);setTelefono(c.telefono??"");}
+    }
+    if(!cancelado){setRevisionImportada(true);toast.success("Revisión cargada al borrador. Revisá los trabajos y completá los precios.");}
+   }catch(e){if(!cancelado)toast.error(e instanceof Error?e.message:"No se pudo importar la revisión.");}
+  })();
+  return()=>{cancelado=true;};
+ },[taller?.id]);
+
  const calc=useMemo(()=>calcularPresupuesto(lineas.map(({id,tipo,descripcion,cantidad,precioUnitario,completado})=>({id,tipo,descripcion:descripcion||"—",cantidad,precioUnitario,completado})),{ivaActivo:iva,ivaPorcentaje:Number(ivaPct)||0,descuentoManualActivo:desc,descuentoManualPorcentaje:Number(descPct)||0,ivaSobre}),[lineas,iva,ivaPct,desc,descPct,ivaSobre]);
  function reset(){setActual(null);setLineas([]);setClienteId("");setCliente("");setTelefono("");setVehiculoId("");setPatente("");setMarca("");setModelo("");setAnio("");setObservaciones("");setIva(false);setIvaPct("21");setDesc(false);setDescPct("0");setIvaSobre("neto_con_descuentos");}
  function nuevo(){reset();setLineas([line()]);}
@@ -77,7 +108,7 @@ function PresupuestosPage(){
    <div className="brand-red mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold">R&M MOTORS &nbsp; | &nbsp; Donde la pasión y la confianza se encuentran.</div>
   </section>}
   {lineas.length>0&&<section className="space-y-4 rounded-xl border bg-card p-4">
-   <div className="flex items-center justify-between"><h2 className="font-semibold">{actual?"Editar presupuesto #"+actual.numero:"Nuevo presupuesto"}</h2><Button size="sm" variant="ghost" onClick={reset}>Cerrar</Button></div>
+   <div className="flex items-center justify-between"><h2 className="font-semibold">{actual?"Editar presupuesto #"+actual.numero:"Nuevo presupuesto"}</h2><Button size="sm" variant="ghost" onClick={reset}>Cerrar</Button></div>{revisionImportada&&<p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm text-primary">La revisión del mecánico se cargó como borrador. Revisá cada trabajo, eliminá lo que no corresponda y asigná los precios antes de guardar.</p>}
    <div className="grid gap-3 sm:grid-cols-2">
     <div className="space-y-2"><label className="text-sm font-medium">Cliente</label><select className="h-10 w-full rounded-md border bg-background px-3" value={clienteId} onChange={e=>{setClienteId(e.target.value);const c=(clientes.data??[]).find((x)=>x.id===e.target.value);if(c){setCliente(c.nombre);setTelefono(c.telefono??"");}}}><option value="">Nuevo / manual</option>{(clientes.data??[]).map((c)=><option key={c.id} value={c.id}>{c.nombre}</option>)}</select><Input placeholder="Nombre" value={cliente} onChange={e=>setCliente(e.target.value)}/><Input placeholder="Teléfono (opcional)" value={telefono} onChange={e=>setTelefono(e.target.value)}/></div>
     <div className="space-y-2"><label className="text-sm font-medium">Vehículo (no necesita haber ingresado)</label><select className="h-10 w-full rounded-md border bg-background px-3" value={vehiculoId} onChange={e=>{setVehiculoId(e.target.value);const v=(vehiculos.data??[]).find((x)=>x.id===e.target.value);if(v){setPatente(v.patente);setMarca(v.marca??"");setModelo(v.modelo??"");setAnio(v.anio?String(v.anio):"");if(v.cliente_id){const titular=(clientes.data??[]).find((c)=>c.id===v.cliente_id);if(titular){setClienteId(titular.id);setCliente(titular.nombre);setTelefono(titular.telefono??"");}}}}}><option value="">Sin vincular / cargar datos</option>{(vehiculos.data??[]).map((v)=><option key={v.id} value={v.id}>{v.patente} · {v.marca} {v.modelo}</option>)}</select><div className="grid grid-cols-2 gap-2"><Input placeholder="Patente" value={patente} onChange={e=>setPatente(e.target.value)}/><Input placeholder="Año" value={anio} onChange={e=>setAnio(e.target.value)}/><Input placeholder="Marca" value={marca} onChange={e=>setMarca(e.target.value)}/><Input placeholder="Modelo" value={modelo} onChange={e=>setModelo(e.target.value)}/></div></div>
