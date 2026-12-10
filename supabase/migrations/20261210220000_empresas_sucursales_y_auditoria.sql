@@ -542,3 +542,60 @@ FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller();
 
 COMMENT ON TABLE public.auditoria_actividad IS
   'Historial de auditoría append-only de operaciones de sucursales. Los valores personales y tokens sensibles se omiten de las instantáneas.';
+
+
+-- Alta de nuevos clientes: una empresa y su primera sucursal se crean juntas.
+-- Mantiene la firma RPC existente para no romper el formulario de registro.
+CREATE OR REPLACE FUNCTION public.crear_taller(
+  _nombre text,
+  _telefono text,
+  _direccion text,
+  _logo_url text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  _empresa_id uuid;
+  _taller_id uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'No autenticado';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.perfiles_usuarios WHERE user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'El usuario ya tiene una empresa o sucursal asignada';
+  END IF;
+  IF coalesce(trim(_nombre), '') = '' THEN
+    RAISE EXCEPTION 'El nombre es obligatorio';
+  END IF;
+
+  INSERT INTO public.empresas (nombre, creado_por)
+  VALUES (trim(_nombre), auth.uid())
+  RETURNING id INTO _empresa_id;
+
+  INSERT INTO public.talleres (nombre, telefono, direccion, logo_url, creado_por, empresa_id)
+  VALUES (trim(_nombre), _telefono, _direccion, _logo_url, auth.uid(), _empresa_id)
+  RETURNING id INTO _taller_id;
+
+  INSERT INTO public.perfiles_usuarios (user_id, taller_id, taller_activo_id)
+  VALUES (auth.uid(), _taller_id, _taller_id);
+
+  INSERT INTO public.user_roles (user_id, taller_id, role)
+  VALUES (auth.uid(), _taller_id, 'dueno');
+
+  INSERT INTO public.empresa_miembros (empresa_id, user_id, rol)
+  VALUES (_empresa_id, auth.uid(), 'propietario');
+
+  INSERT INTO public.empresa_sucursal_accesos (empresa_id, taller_id, user_id, puede_administrar)
+  VALUES (_empresa_id, _taller_id, auth.uid(), true);
+
+  RETURN _taller_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.crear_taller(text,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.crear_taller(text,text,text,text) TO authenticated;
