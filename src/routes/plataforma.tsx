@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,14 +43,14 @@ function Plataforma() {
   const [gracia, setGracia] = useState("5");
   const [guardando, setGuardando] = useState(false);
 
-  async function llamar(action: string, extra: Record<string, unknown> = {}) {
+  const llamar = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke("billing-admin", { body: { action, ...extra } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     return data;
-  }
+  }, []);
 
-  async function cargar() {
+  const cargar = useCallback(async () => {
     setCargando(true);
     setNoAutorizado(false);
     try {
@@ -73,9 +73,9 @@ function Plataforma() {
     } finally {
       setCargando(false);
     }
-  }
+  }, [llamar]);
 
-  useEffect(() => { void cargar(); }, []);
+  useEffect(() => { void cargar(); }, [cargar]);
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
