@@ -173,6 +173,7 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
             guardar.mutate();
           }}
         >
+          <datalist id="rm-marcas-vehiculos">{MARCAS_VEHICULOS.map((marca) => <option key={marca} value={marca} />)}</datalist>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 flex items-center gap-2 font-semibold"><User className="size-4" /> Cliente</legend>
             <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="c-nombre">Nombre *</Label><Input id="c-nombre" required value={cli.nombre} onChange={(e) => setCli({ ...cli, nombre: e.target.value })} /></div>
@@ -189,7 +190,7 @@ function NuevoIngreso({ abierto, onClose }: { abierto: boolean; onClose: () => v
             <fieldset key={i} className="grid gap-3 rounded-xl border p-4 sm:grid-cols-3">
               <legend className="flex items-center gap-2 px-1 font-semibold"><Car className="size-4" /> Vehículo {autos.length > 1 ? i + 1 : ""}</legend>
               <div className="space-y-1.5"><Label htmlFor={`patente-${i}`}>Patente</Label><Input id={`patente-${i}`} className="font-mono uppercase tracking-widest" placeholder="AB123CD" value={a.patente} onChange={(e) => setAuto(i, "patente", normalizarPatente(e.target.value))} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`marca-${i}`}>Marca</Label><Input id={`marca-${i}`} list="rm-marcas-vehiculos" autoComplete="off" placeholder="Buscá o escribí una marca" value={a.marca} onChange={(e) => { setAuto(i, "marca", e.target.value); }} /><datalist id="rm-marcas-vehiculos">{MARCAS_VEHICULOS.map((marca) => <option key={marca} value={marca} />)}</datalist><p className="text-xs text-muted-foreground">Podés elegir una sugerencia o cargar una marca nueva.</p></div>
+              <div className="space-y-1.5"><Label htmlFor={`marca-${i}`}>Marca</Label><Input id={`marca-${i}`} list="rm-marcas-vehiculos" autoComplete="off" placeholder="Buscá o escribí una marca" value={a.marca} onChange={(e) => { setAuto(i, "marca", e.target.value); }} /><p className="text-xs text-muted-foreground">Podés elegir una sugerencia o cargar una marca nueva.</p></div>
               <div className="space-y-1.5"><Label htmlFor={`modelo-${i}`}>Modelo</Label><Input id={`modelo-${i}`} list={`rm-modelos-${i}`} autoComplete="off" placeholder={a.marca.trim() ? "Buscá o escribí un modelo" : "Primero indicá la marca"} value={a.modelo} onChange={(e) => setAuto(i, "modelo", e.target.value)} /><datalist id={`rm-modelos-${i}`}>{modelosDeMarca(a.marca).map((modelo) => <option key={modelo} value={modelo} />)}</datalist><p className="text-xs text-muted-foreground">La lista cambia según la marca; también acepta modelos nuevos.</p></div>
               <div className="space-y-1.5"><Label htmlFor={`anio-${i}`}>Año</Label><Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`km-${i}`}>Kilometraje actual</Label><Input id={`km-${i}`} type="number" inputMode="numeric" min={0} value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} /></div>
