@@ -8,7 +8,7 @@ const solicitudSchema = z.object({
 });
 
 export const solicitarRevisionGarantia = createServerFn({ method: "POST" })
-  .inputValidator((input) => solicitudSchema.parse(input))
+  .validator((input) => solicitudSchema.parse(input))
   .handler(async ({ data }): Promise<{ id: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const rpc = supabaseAdmin.rpc as unknown as (
