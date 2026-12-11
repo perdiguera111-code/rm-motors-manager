@@ -36,6 +36,32 @@ function FichaVehiculo() {
   const [scanError,setScanError]=useState("");
   const videoRef=useRef<HTMLVideoElement>(null);
   const qrAsignado=useQuery({queryKey:["qr-asignado-vehiculo",id,taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("vehiculo_id",id).eq("estado","asignado").maybeSingle();if(error)throw error;return data;}});
+  const historialTecnicoQuery = useQuery({
+    queryKey: ["historial-tecnico-vehiculo", id, taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async () => {
+      const ordenIds = (v.ordenes ?? []).map((o) => o.id);
+      const [trabajosRes, itemsRes, diagnosticosRes, estadosOrdenRes] = await Promise.all([
+        ordenIds.length ? supabase.from("trabajos_orden").select("id,orden_id,descripcion_publica,descripcion,estado,created_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        ordenIds.length ? supabase.from("orden_items").select("id,orden_id,tipo,descripcion,cantidad,precio_unitario,completado,created_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        supabase.from("diagnosticos").select("id,sistema,sintomas,diagnostico,recomendacion,estado,created_at,kilometraje").eq("taller_id", taller!.id).eq("vehiculo_id", id).order("created_at", { ascending: false }),
+        ordenIds.length ? supabase.from("historial_estados_orden").select("id,orden_id,estado_anterior,estado_nuevo,ocurrido_en").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("ocurrido_en", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (trabajosRes.error) throw trabajosRes.error;
+      if (itemsRes.error) throw itemsRes.error;
+      if (diagnosticosRes.error) throw diagnosticosRes.error;
+      if (estadosOrdenRes.error) throw estadosOrdenRes.error;
+      const trabajos = trabajosRes.data ?? [];
+      const trabajoIds = trabajos.map((t) => t.id);
+      const [garantiasRes, estadosTrabajoRes] = await Promise.all([
+        trabajoIds.length ? supabase.from("certificados_garantia").select("id,trabajo_id,aplica,descripcion_publica,fecha_inicio,fecha_vencimiento,dias,condiciones,preset_nombre,emitido_en").eq("taller_id", taller!.id).in("trabajo_id", trabajoIds).order("emitido_en", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        trabajoIds.length ? supabase.from("historial_estados_trabajo").select("id,trabajo_id,estado_anterior,estado_nuevo,ocurrido_en").eq("taller_id", taller!.id).in("trabajo_id", trabajoIds).order("ocurrido_en", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (garantiasRes.error) throw garantiasRes.error;
+      if (estadosTrabajoRes.error) throw estadosTrabajoRes.error;
+      return { trabajos, items: itemsRes.data ?? [], diagnosticos: diagnosticosRes.data ?? [], estadosOrden: estadosOrdenRes.data ?? [], garantias: garantiasRes.data ?? [], estadosTrabajo: estadosTrabajoRes.data ?? [] };
+    },
+  });
   const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
   const asignarQr=useMutation({mutationFn:async(codigoId:string)=>{if(!codigoId)throw new Error("Seleccioná o escaneá un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
 
@@ -118,7 +144,7 @@ function FichaVehiculo() {
             </div>
           </section>
           <section className="rounded-xl border bg-card p-5">
-            <h2 className="mb-3 flex items-center gap-2 font-semibold"><ClipboardList className="size-4" /> Historial de órdenes</h2>
+            <h2 className="mb-3 flex items-center gap-2 font-semibold"><ClipboardList className="size-4" /> Historial del vehículo</h2>
             {ordenes.length === 0 ? (
               <p className="text-sm text-muted-foreground">Todavía no hay órdenes de trabajo para este vehículo.</p>
             ) : (
@@ -131,6 +157,31 @@ function FichaVehiculo() {
                 ))}
               </ul>
             )}
+          </section>
+          <section className="space-y-4 rounded-xl border bg-card p-5">
+            <div><h2 className="font-semibold">Historial técnico, trabajos y garantías</h2><p className="mt-1 text-xs text-muted-foreground">Registro de diagnósticos, reparaciones, repuestos, cambios de estado y garantías emitidas.</p></div>
+            {historialTecnicoQuery.isPending ? <p className="text-sm text-muted-foreground">Cargando historial técnico…</p> : historialTecnicoQuery.error ? <p className="text-sm text-destructive">No se pudo cargar el historial: {historialTecnicoQuery.error instanceof Error ? historialTecnicoQuery.error.message : "Error desconocido"}</p> : <>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Trabajos realizados</h3>
+                {(historialTecnicoQuery.data.trabajos).length ? historialTecnicoQuery.data.trabajos.map((trabajo) => <article key={trabajo.id} className="rounded-lg border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">{trabajo.descripcion_publica || trabajo.descripcion}</p><span className="rounded-full bg-accent px-2 py-1 text-xs text-accent-foreground">{ESTADOS[trabajo.estado] ?? trabajo.estado}</span></div><p className="mt-1 text-xs text-muted-foreground">OT #{v.ordenes?.find((o) => o.id === trabajo.orden_id)?.numero ?? "—"} · {new Date(trabajo.created_at).toLocaleString("es-AR")}</p></article>) : <p className="text-xs text-muted-foreground">Todavía no hay trabajos individuales registrados.</p>}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Diagnósticos</h3>
+                {historialTecnicoQuery.data.diagnosticos.length ? historialTecnicoQuery.data.diagnosticos.map((d) => <article key={d.id} className="rounded-lg border p-3"><p className="font-medium">{d.sistema} · {d.estado}</p>{d.sintomas && <p className="mt-1 text-sm">{d.sintomas}</p>}{d.diagnostico && <p className="mt-1 text-sm"><b>Conclusión:</b> {d.diagnostico}</p>}{d.recomendacion && <p className="mt-1 text-sm"><b>Recomendación:</b> {d.recomendacion}</p>}<p className="mt-1 text-xs text-muted-foreground">{new Date(d.created_at).toLocaleString("es-AR")}{d.kilometraje != null ? " · " + d.kilometraje.toLocaleString("es-AR") + " km" : ""}</p></article>) : <p className="text-xs text-muted-foreground">No hay diagnósticos registrados.</p>}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Repuestos y materiales</h3>
+                {historialTecnicoQuery.data.items.length ? <ul className="divide-y">{historialTecnicoQuery.data.items.map((item) => <li key={item.id} className="py-2 text-sm"><div className="flex justify-between gap-2"><span>{item.cantidad} × {item.descripcion}</span><span className="shrink-0 font-medium">{(Number(item.cantidad) * Number(item.precio_unitario)).toLocaleString("es-AR", { style: "currency", currency: "ARS" })}</span></div><p className="text-xs text-muted-foreground">OT #{v.ordenes?.find((o) => o.id === item.orden_id)?.numero ?? "—"} · {item.tipo} · {item.completado ? "Realizado" : "Pendiente"}</p></li>)}</ul> : <p className="text-xs text-muted-foreground">No hay repuestos o materiales registrados.</p>}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Garantías emitidas</h3>
+                {historialTecnicoQuery.data.garantias.length ? historialTecnicoQuery.data.garantias.map((g) => <article key={g.id} className="rounded-lg border p-3"><p className="font-medium">{g.descripcion_publica || g.preset_nombre || "Garantía de reparación"}</p><p className="mt-1 text-xs text-muted-foreground">{g.aplica ? "Aplica garantía" : "Sin garantía"} · Inicio: {g.fecha_inicio} · Vencimiento: {g.fecha_vencimiento ?? "Sin fecha informada"}</p>{g.condiciones && <p className="mt-2 text-sm">{g.condiciones}</p>}</article>) : <p className="text-xs text-muted-foreground">No hay garantías emitidas para los trabajos registrados.</p>}
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">Cambios de estado</h3>
+                {[...historialTecnicoQuery.data.estadosOrden.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: e.orden_id, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Orden" })), ...historialTecnicoQuery.data.estadosTrabajo.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: null, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Trabajo" }))].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((e) => <p key={e.id} className="text-xs text-muted-foreground">{new Date(e.fecha).toLocaleString("es-AR")} · {e.tipo}: {ESTADOS[e.anterior] ?? e.anterior ?? "Inicio"} → {ESTADOS[e.nuevo] ?? e.nuevo}</p>)}
+              </div>
+            </>}
           </section>
         </div>
 
