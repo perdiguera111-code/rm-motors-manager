@@ -75,7 +75,7 @@ function FichaVehiculo() {
   },[scanOpen,codigosDisponibles.data]);
   const borrarQr=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
   if (!v) return null;
-  const tokenQr = qrAsignado.data?.codigo ?? v.qr_token ?? null;
+  const tokenQr = qrAsignado.data?.codigo ?? null;
   const url = tokenQr ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${tokenQr}` : "";
   const wa = linkWhatsApp(v.cliente?.telefono);
   const ordenes = [...(v.ordenes ?? [])].sort((a, b) => b.fecha_ingreso.localeCompare(a.fecha_ingreso));
@@ -138,7 +138,7 @@ function FichaVehiculo() {
           <section className="no-print mx-auto w-full max-w-[340px] space-y-3 rounded-xl border bg-card p-4">
             <h2 className="font-semibold">Asignar / reemplazar QR</h2>
             <p className="text-xs text-muted-foreground">Elegí un código disponible del inventario para esta ficha. Si borrás la vinculación, el código anterior queda desactivado y el historial del vehículo se conserva.</p>
-            {tokenQr&&<div className="rounded-md border bg-muted/40 p-2 text-xs"><p className="font-medium text-foreground">QR actualmente asignado</p><p className="mt-1 break-all font-mono text-muted-foreground">{tokenQr.slice(0,16)}…</p><Button type="button" className="mt-2 w-full" size="sm" variant="destructive" disabled={borrarQr.isPending} onClick={()=>{if(window.confirm("¿Borrar la asignación del QR de este vehículo? El código quedará desactivado y el historial se conservará."))borrarQr.mutate();}}><Trash2 className="size-4"/> {borrarQr.isPending?"Borrando…":"Borrar QR"}</Button></div>}
+            {qrAsignado.error&&<p role="alert" className="rounded-md border border-destructive/40 p-2 text-xs text-destructive">No se pudo verificar la asignación del QR: {qrAsignado.error instanceof Error?qrAsignado.error.message:"Error desconocido"}</p>}{tokenQr&&<div className="rounded-md border bg-muted/40 p-2 text-xs"><p className="font-medium text-foreground">QR actualmente asignado</p><p className="mt-1 break-all font-mono text-muted-foreground">{tokenQr.slice(0,16)}…</p><Button type="button" className="mt-2 w-full" size="sm" variant="destructive" disabled={borrarQr.isPending} onClick={()=>{if(window.confirm("¿Borrar la asignación del QR de este vehículo? El código quedará desactivado y el historial se conservará."))borrarQr.mutate();}}><Trash2 className="size-4"/> {borrarQr.isPending?"Borrando…":"Borrar QR"}</Button></div>}
             {!tokenQr&&<p className="text-xs text-muted-foreground">Este vehículo todavía no tiene un QR asignado.</p>}
             <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={codigoQrId} onChange={e=>setCodigoQrId(e.target.value)}>
               <option value="">Seleccionar QR disponible…</option>
