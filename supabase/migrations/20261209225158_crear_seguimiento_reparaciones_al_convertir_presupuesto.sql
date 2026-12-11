@@ -59,7 +59,7 @@ BEGIN
   WHERE id = _p.id AND taller_id = _taller;
   RETURN _orden;
 END;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.convertir_presupuesto_a_orden(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.convertir_presupuesto_a_orden(uuid) TO authenticated;
