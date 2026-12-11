@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
   component: FichaVehiculo,
   errorComponent: ({ error }) => <p className="text-destructive">{error instanceof Error ? error.message : "Error al cargar"}</p>,
   notFoundComponent: () => (
-    <div className="space-y-3"><p>No encontramos ese vehículo.</p><Link to="/panel/clientes" className="text-primary underline">Volver a Clientes y Autos</Link></div>
+    <div className="space-y-3"><p>No encontramos ese vehículo.</p><Link to="/panel/clientes" className="text-primary underline">Volver a Clientes y vehículos</Link></div>
   ),
 });
 
@@ -111,7 +111,7 @@ function FichaVehiculo() {
 
   return (
     <div className="space-y-5">
-      <Link to="/panel/clientes" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground no-print"><ArrowLeft className="size-4" /> Clientes y Autos</Link>
+      <Link to="/panel/clientes" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground no-print"><ArrowLeft className="size-4" /> Clientes y vehículos</Link>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5 no-print">
           <section className="rounded-xl border bg-card p-5">
