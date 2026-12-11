@@ -57,8 +57,150 @@ BEGIN
   END IF;
 
   v_registro_id := CASE
-    WHEN coalesce(v_fila->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    WHEN coalesce(v_fila->>'id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  v_empresa_id := coalesce(v_empresa_id, nullif(v_fila->>'empresa_id', '')::uuid);
+  SELECT t.nombre, coalesce(v_empresa_id, t.empresa_id)
+    INTO v_sucursal_nombre, v_empresa_id
+  FROM public.talleres t
+  WHERE t.id = v_sucursal_id;
+  v_sucursal_nombre := coalesce(v_sucursal_nombre, v_fila->>'nombre', 'Sucursal eliminada');
+
+  SELECT coalesce(
+    (SELECT nullif(trim(p.nombre), '') FROM public.perfiles_usuarios p WHERE p.user_id = v_actor),
+    (SELECT nullif(trim(u.raw_user_meta_data->>'full_name'), '') FROM auth.users u WHERE u.id = v_actor),
+    CASE WHEN v_actor IS NULL THEN 'Sistema' ELSE 'Usuario' END
+  ) INTO v_actor_nombre;
+
+  SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+    INTO v_campos
+  FROM jsonb_object_keys(v_antes_raw || v_despues_raw) AS keys(k)
+  WHERE v_antes_raw -> k IS DISTINCT FROM v_despues_raw -> k;
+
+  IF TG_OP = 'INSERT' THEN
+    SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+      INTO v_campos
+    FROM jsonb_object_keys(v_despues_raw) AS keys(k);
+  ELSIF TG_OP = 'DELETE' THEN
+    SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+      INTO v_campos
+    FROM jsonb_object_keys(v_antes_raw) AS keys(k);
+  END IF;
+
+  INSERT INTO public.auditoria_actividad (
+    empresa_id, sucursal_id, sucursal_nombre,
+    actor_user_id, actor_nombre, tabla, registro_id, accion,
+    campos_modificados, datos_anteriores, datos_nuevos
+  ) VALUES (
+    v_empresa_id, v_sucursal_id, v_sucursal_nombre,
+    v_actor, coalesce(v_actor_nombre, 'Usuario'), TG_TABLE_NAME, v_registro_id, TG_OP,
+    v_campos, CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE v_antes END,
+    CASE WHEN TG_OP = 'DELETE' THEN NULL ELSE v_despues END
+  );
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.registrar_auditoria_taller() FROM PUBLIC, anon, authenticated;
+
+DO $$
+DECLARE
+  v_tabla text;
+BEGIN
+  FOR v_tabla IN
+    SELECT DISTINCT c.table_name
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public'
+      AND c.column_name = 'taller_id'
+      AND c.table_name <> 'auditoria_actividad'
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS auditoria_automatica_taller ON public.%I', v_tabla);
+    EXECUTE format(
+      'CREATE TRIGGER auditoria_automatica_taller AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller()',
+      v_tabla
+    );
+  END LOOP;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS auditoria_automatica_empresa_miembros ON public.empresa_miembros;
+CREATE TRIGGER auditoria_automatica_empresa_miembros
+AFTER INSERT OR UPDATE OR DELETE ON public.empresa_miembros
+FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller();
+
       THEN (v_fila->>'id')::uuid
+    WHEN coalesce(v_fila->>'user_id', '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+  v_empresa_id := coalesce(v_empresa_id, nullif(v_fila->>'empresa_id', '')::uuid);
+  SELECT t.nombre, coalesce(v_empresa_id, t.empresa_id)
+    INTO v_sucursal_nombre, v_empresa_id
+  FROM public.talleres t
+  WHERE t.id = v_sucursal_id;
+  v_sucursal_nombre := coalesce(v_sucursal_nombre, v_fila->>'nombre', 'Sucursal eliminada');
+
+  SELECT coalesce(
+    (SELECT nullif(trim(p.nombre), '') FROM public.perfiles_usuarios p WHERE p.user_id = v_actor),
+    (SELECT nullif(trim(u.raw_user_meta_data->>'full_name'), '') FROM auth.users u WHERE u.id = v_actor),
+    CASE WHEN v_actor IS NULL THEN 'Sistema' ELSE 'Usuario' END
+  ) INTO v_actor_nombre;
+
+  SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+    INTO v_campos
+  FROM jsonb_object_keys(v_antes_raw || v_despues_raw) AS keys(k)
+  WHERE v_antes_raw -> k IS DISTINCT FROM v_despues_raw -> k;
+
+  IF TG_OP = 'INSERT' THEN
+    SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+      INTO v_campos
+    FROM jsonb_object_keys(v_despues_raw) AS keys(k);
+  ELSIF TG_OP = 'DELETE' THEN
+    SELECT coalesce(array_agg(k ORDER BY k), ARRAY[]::text[])
+      INTO v_campos
+    FROM jsonb_object_keys(v_antes_raw) AS keys(k);
+  END IF;
+
+  INSERT INTO public.auditoria_actividad (
+    empresa_id, sucursal_id, sucursal_nombre,
+    actor_user_id, actor_nombre, tabla, registro_id, accion,
+    campos_modificados, datos_anteriores, datos_nuevos
+  ) VALUES (
+    v_empresa_id, v_sucursal_id, v_sucursal_nombre,
+    v_actor, coalesce(v_actor_nombre, 'Usuario'), TG_TABLE_NAME, v_registro_id, TG_OP,
+    v_campos, CASE WHEN TG_OP = 'INSERT' THEN NULL ELSE v_antes END,
+    CASE WHEN TG_OP = 'DELETE' THEN NULL ELSE v_despues END
+  );
+
+  IF TG_OP = 'DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.registrar_auditoria_taller() FROM PUBLIC, anon, authenticated;
+
+DO $$
+DECLARE
+  v_tabla text;
+BEGIN
+  FOR v_tabla IN
+    SELECT DISTINCT c.table_name
+    FROM information_schema.columns c
+    WHERE c.table_schema = 'public'
+      AND c.column_name = 'taller_id'
+      AND c.table_name <> 'auditoria_actividad'
+  LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS auditoria_automatica_taller ON public.%I', v_tabla);
+    EXECUTE format(
+      'CREATE TRIGGER auditoria_automatica_taller AFTER INSERT OR UPDATE OR DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller()',
+      v_tabla
+    );
+  END LOOP;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS auditoria_automatica_empresa_miembros ON public.empresa_miembros;
+CREATE TRIGGER auditoria_automatica_empresa_miembros
+AFTER INSERT OR UPDATE OR DELETE ON public.empresa_miembros
+FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria_taller();
+
+      THEN (v_fila->>'user_id')::uuid
     ELSE NULL
   END;
   v_empresa_id := coalesce(v_empresa_id, nullif(v_fila->>'empresa_id', '')::uuid);
