@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { History, RefreshCw, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { miTallerQuery } from "@/lib/taller";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";\nimport { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/panel/auditoria")({
   head: () => ({ meta: [{ title: "Auditoría · R&M Motors" }] }),
@@ -39,7 +39,7 @@ type RegistroAuditoria = {
 
 function AuditoriaPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
-  const [sucursalId, setSucursalId] = useState("todas");
+  const [sucursalId, setSucursalId] = useState("todas");\n  const [busqueda, setBusqueda] = useState("");\n  const [accion, setAccion] = useState("todas");\n  const [tabla, setTabla] = useState("todas");\n  const [desde, setDesde] = useState("");\n  const [hasta, setHasta] = useState("");
   const sucursalesQuery = useQuery({
     queryKey: ["mis-sucursales"],
     queryFn: async () => {
@@ -74,7 +74,7 @@ function AuditoriaPage() {
     );
   }
 
-  const registros = auditoriaQuery.data ?? [];
+  const registros = auditoriaQuery.data ?? [];\n  const tablas = useMemo(() => [...new Set(registros.map((r) => r.tabla))].sort(), [registros]);\n  const registrosFiltrados = useMemo(() => registros.filter((r) => {\n    if (accion !== "todas" && r.accion !== accion) return false;\n    if (tabla !== "todas" && r.tabla !== tabla) return false;\n    const fecha = new Date(r.ocurrido_en).toLocaleDateString("en-CA");\n    if (desde && fecha < desde) return false;\n    if (hasta && fecha > hasta) return false;\n    const texto = [r.actor_nombre, r.actor_user_id, r.sucursal_nombre, r.tabla, r.registro_id, ...(r.campos_modificados ?? []), JSON.stringify(r.datos_anteriores ?? {}), JSON.stringify(r.datos_nuevos ?? {})].join(" ").toLocaleLowerCase("es");\n    return texto.includes(busqueda.trim().toLocaleLowerCase("es"));\n  }), [registros, accion, tabla, desde, hasta, busqueda]);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,24 +88,47 @@ function AuditoriaPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
-        <label htmlFor="auditoria-sucursal" className="text-sm font-medium">Sucursal</label>
-        <select id="auditoria-sucursal" value={sucursalId} onChange={(e) => setSucursalId(e.target.value)} className="min-w-48 rounded-md border bg-background px-3 py-2 text-sm">
-          <option value="todas">Todas las sucursales</option>
-          {(sucursalesQuery.data ?? []).map((s) => <option key={s.taller_id} value={s.taller_id}>{s.nombre}</option>)}
-        </select>
-        <span className="text-xs text-muted-foreground">Se muestran hasta 150 movimientos recientes.</span>
+      <div className="space-y-3 rounded-xl border bg-card p-3">
+        <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por usuario, sucursal, registro o campo modificado…" aria-label="Buscar auditoría" />
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">Sucursal
+            <select value={sucursalId} onChange={(e) => setSucursalId(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground">
+              <option value="todas">Todas las sucursales</option>
+              {(sucursalesQuery.data ?? []).map((s) => <option key={s.taller_id} value={s.taller_id}>{s.nombre}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">Acción
+            <select value={accion} onChange={(e) => setAccion(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground">
+              <option value="todas">Todas</option><option value="INSERT">Creaciones</option><option value="UPDATE">Modificaciones</option><option value="DELETE">Eliminaciones</option>
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">Sección
+            <select value={tabla} onChange={(e) => setTabla(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground">
+              <option value="todas">Todas las secciones</option>{tablas.map((t) => <option key={t} value={t}>{t.replaceAll("_", " ")}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">Desde
+            <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground" />
+          </label>
+          <label className="space-y-1 text-xs font-medium text-muted-foreground">Hasta
+            <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground" />
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">Se consultan hasta 150 movimientos recientes. Mostrando {registrosFiltrados.length}.</span>
+          <Button size="sm" variant="ghost" onClick={() => { setBusqueda(""); setAccion("todas"); setTabla("todas"); setDesde(""); setHasta(""); setSucursalId("todas"); }}>Limpiar filtros</Button>
+        </div>
       </div>
 
       {auditoriaQuery.isPending ? (
         <div className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Cargando historial…</div>
       ) : auditoriaQuery.error ? (
         <div className="rounded-xl border border-destructive/30 p-5 text-sm text-destructive">No se pudo cargar la auditoría: {auditoriaQuery.error instanceof Error ? auditoriaQuery.error.message : "Error desconocido"}</div>
-      ) : registros.length === 0 ? (
+      ) : registrosFiltrados.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">Todavía no hay movimientos registrados para esta selección.</div>
       ) : (
         <div className="space-y-3">
-          {registros.map((r) => (
+          {registrosFiltrados.map((r) => (
             <article key={r.id} className="rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -117,7 +140,7 @@ function AuditoriaPage() {
                 </span>
               </div>
               <p className="mt-3 text-sm"><span className="font-medium">Campos:</span> {r.campos_modificados?.length ? r.campos_modificados.join(", ") : "Sin detalle de campos"}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{new Date(r.ocurrido_en).toLocaleString("es-AR")} · {r.registro_id ? "Registro " + r.registro_id : "Movimiento de sucursal"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{new Date(r.ocurrido_en).toLocaleString("es-AR")} · {r.registro_id ? "Registro " + r.registro_id : "Movimiento de sucursal"}</p>{r.actor_user_id && <p className="mt-1 break-all text-[11px] text-muted-foreground">ID de usuario: {r.actor_user_id}</p>}
               {(r.datos_anteriores || r.datos_nuevos) && (
                 <details className="mt-3 rounded-lg bg-muted/50 p-3">
                   <summary className="cursor-pointer text-sm font-medium">Ver datos anteriores y posteriores</summary>
