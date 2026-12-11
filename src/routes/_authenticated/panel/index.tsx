@@ -43,6 +43,7 @@ function Inicio() {
   const resumenCaja = useQuery({
     queryKey: ["dashboard-caja", taller?.id],
     enabled: Boolean(taller?.id),
+    refetchInterval: 15000,
     queryFn: async () => {
       const [movimientosRes, ordenesRes, sesionRes] = await Promise.all([
         supabase.from("movimientos_caja").select("tipo,monto,orden_id,medio_pago,sesion_id").eq("taller_id", taller!.id),
