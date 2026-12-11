@@ -57,7 +57,7 @@ BEGIN
   END IF;
   RETURN _total;
 END;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.guardar_items_orden(uuid,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.guardar_items_orden(uuid,jsonb) TO authenticated;
