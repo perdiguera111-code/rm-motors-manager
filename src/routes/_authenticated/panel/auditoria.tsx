@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { miTallerQuery } from "@/lib/taller";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";\nimport { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/panel/auditoria")({
   head: () => ({ meta: [{ title: "Auditoría · R&M Motors" }] }),
@@ -39,7 +40,12 @@ type RegistroAuditoria = {
 
 function AuditoriaPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
-  const [sucursalId, setSucursalId] = useState("todas");\n  const [busqueda, setBusqueda] = useState("");\n  const [accion, setAccion] = useState("todas");\n  const [tabla, setTabla] = useState("todas");\n  const [desde, setDesde] = useState("");\n  const [hasta, setHasta] = useState("");
+  const [sucursalId, setSucursalId] = useState("todas");
+  const [busqueda, setBusqueda] = useState("");
+  const [accion, setAccion] = useState("todas");
+  const [tabla, setTabla] = useState("todas");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
   const sucursalesQuery = useQuery({
     queryKey: ["mis-sucursales"],
     queryFn: async () => {
@@ -74,7 +80,17 @@ function AuditoriaPage() {
     );
   }
 
-  const registros = auditoriaQuery.data ?? [];\n  const tablas = useMemo(() => [...new Set(registros.map((r) => r.tabla))].sort(), [registros]);\n  const registrosFiltrados = useMemo(() => registros.filter((r) => {\n    if (accion !== "todas" && r.accion !== accion) return false;\n    if (tabla !== "todas" && r.tabla !== tabla) return false;\n    const fecha = new Date(r.ocurrido_en).toLocaleDateString("en-CA");\n    if (desde && fecha < desde) return false;\n    if (hasta && fecha > hasta) return false;\n    const texto = [r.actor_nombre, r.actor_user_id, r.sucursal_nombre, r.tabla, r.registro_id, ...(r.campos_modificados ?? []), JSON.stringify(r.datos_anteriores ?? {}), JSON.stringify(r.datos_nuevos ?? {})].join(" ").toLocaleLowerCase("es");\n    return texto.includes(busqueda.trim().toLocaleLowerCase("es"));\n  }), [registros, accion, tabla, desde, hasta, busqueda]);
+  const registros = auditoriaQuery.data ?? [];
+  const tablas = useMemo(() => [...new Set(registros.map((r) => r.tabla))].sort(), [registros]);
+  const registrosFiltrados = useMemo(() => registros.filter((r) => {
+    if (accion !== "todas" && r.accion !== accion) return false;
+    if (tabla !== "todas" && r.tabla !== tabla) return false;
+    const fecha = new Date(r.ocurrido_en).toLocaleDateString("en-CA");
+    if (desde && fecha < desde) return false;
+    if (hasta && fecha > hasta) return false;
+    const texto = [r.actor_nombre, r.actor_user_id, r.sucursal_nombre, r.tabla, r.registro_id, ...(r.campos_modificados ?? []), JSON.stringify(r.datos_anteriores ?? {}), JSON.stringify(r.datos_nuevos ?? {})].join(" ").toLocaleLowerCase("es");
+    return texto.includes(busqueda.trim().toLocaleLowerCase("es"));
+  }), [registros, accion, tabla, desde, hasta, busqueda]);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
