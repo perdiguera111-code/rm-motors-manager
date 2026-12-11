@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";\nimport { useRouter } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { MapPin, MessageCircle, Wrench, Clock3, ShieldCheck, Camera, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,7 +61,12 @@ function Mensaje({ texto }: { texto: string }) {
 }
 
 function Historial() {
-  const { taller, vehiculo, trabajos, seguimiento, garantias } = Route.useLoaderData();\n  const router = useRouter();\n  useEffect(() => {\n    const timer = window.setInterval(() => { void router.invalidate(); }, 15000);\n    return () => window.clearInterval(timer);\n  }, [router]);
+  const { taller, vehiculo, trabajos, seguimiento, garantias } = Route.useLoaderData();
+  const router = useRouter();
+  useEffect(() => {
+    const timer = window.setInterval(() => { void router.invalidate(); }, 15000);
+    return () => window.clearInterval(timer);
+  }, [router]);
   const { token } = Route.useParams();
   const wa = linkWhatsApp(taller.telefono, `Hola, te escribo por mi vehículo patente ${vehiculo.patente}.`);
   const lista = [...trabajos].sort((a, b) => b.fecha.localeCompare(a.fecha));
