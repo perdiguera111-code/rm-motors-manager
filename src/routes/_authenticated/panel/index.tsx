@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw, Wallet, TrendingUp, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
@@ -39,7 +39,32 @@ function Inicio() {
   const [userId, setUserId] = useState<string | null>(null);
   const [orden, setOrden] = useState<string[]>(TARJETAS_INICIO.map((x) => x.to));
   const [ocultas, setOcultas] = useState<string[]>([]);
-  const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;
+  const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;\n  const resumenCaja = useQuery({
+    queryKey: ["dashboard-caja", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async () => {
+      const [movimientosRes, ordenesRes, sesionRes] = await Promise.all([
+        supabase.from("movimientos_caja").select("tipo,monto,orden_id,medio_pago,sesion_id").eq("taller_id", taller!.id),
+        supabase.from("ordenes_trabajo").select("id,total,estado").eq("taller_id", taller!.id),
+        supabase.from("caja_sesiones").select("id,saldo_inicial").eq("taller_id", taller!.id).eq("estado", "abierta").maybeSingle(),
+      ]);
+      if (movimientosRes.error) throw movimientosRes.error;
+      if (ordenesRes.error) throw ordenesRes.error;
+      if (sesionRes.error) throw sesionRes.error;
+      const movimientos = movimientosRes.data ?? [];
+      const ordenes = ordenesRes.data ?? [];
+      const ingresos = movimientos.filter((m) => m.tipo === "ingreso").reduce((s, m) => s + Number(m.monto || 0), 0);
+      const pendientes = ordenes.filter((o) => o.estado !== "cancelado").reduce((s, o) => {
+        const cobrado = movimientos.filter((m) => m.orden_id === o.id && m.tipo === "ingreso").reduce((v, m) => v + Number(m.monto || 0), 0);
+        return s + Math.max(0, Number(o.total || 0) - cobrado);
+      }, 0);
+      const sesion = sesionRes.data;
+      const movimientosSesion = sesion ? movimientos.filter((m) => m.sesion_id === sesion.id && m.medio_pago === "efectivo") : [];
+      const disponible = sesion ? Number(sesion.saldo_inicial || 0) + movimientosSesion.reduce((s, m) => s + (m.tipo === "ingreso" ? 1 : -1) * Number(m.monto || 0), 0) : 0;
+      return { ingresos, pendientes, disponible, cajaAbierta: Boolean(sesion) };
+    },
+  });
+  const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
   useEffect(() => {
     let activo = true;
@@ -81,6 +106,22 @@ function Inicio() {
     <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
       <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">{traducir("Bienvenido a")} {taller?.nombre || "R&M Motors"}</h1>
+      <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.ingresos)}</p>
+        </Link>
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" /> Pendiente de cobro</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.pendientes)}</p>
+        </Link>
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" /> Disponible en caja</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.disponible)}</p>
+          {!resumenCaja.isPending && !resumenCaja.error && <p className="mt-1 text-xs text-muted-foreground">{resumenCaja.data.cajaAbierta ? "Caja abierta · efectivo disponible" : "Caja cerrada · sin saldo operativo"}</p>}
+        </Link>
+      </section>
+      {resumenCaja.error && <p className="text-xs text-destructive">No se pudo actualizar el resumen de caja. Revisá los movimientos desde Caja.</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Tus accesos directos. Acomodalos como te resulte más cómodo.</p>
         <Button variant="outline" size="sm" onClick={() => setEditar((v) => !v)}><Settings2 className="mr-2 size-4"/>{editar ? "Cerrar personalización" : "Personalizar inicio"}</Button>
