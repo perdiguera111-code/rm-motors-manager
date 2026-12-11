@@ -1473,6 +1473,10 @@ export type Database = {
         Args: { _presupuesto_id: string }
         Returns: string
       }
+      aprobar_y_convertir_presupuesto: {
+        Args: { _presupuesto_id: string }
+        Returns: string
+      }
       crear_taller: {
         Args: {
           _direccion: string
