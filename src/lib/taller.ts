@@ -11,25 +11,62 @@ export type MiTaller = {
   email: string | null;
 };
 
-// Returns null when the signed-in user has not created a workshop yet.
+// Supports both the legacy single-workshop schema and the new multi-branch
+// schema while database migrations are being rolled out.
 export const miTallerQuery = queryOptions({
   queryKey: ["mi-taller"],
   queryFn: async (): Promise<MiTaller | null> => {
     const { data: auth } = await supabase.auth.getUser();
     const user = auth.user;
     if (!user) return null;
-    const { data: perfil, error } = await supabase
+
+    let perfil: { taller_id: string; taller_activo_id?: string | null } | null = null;
+    const modernProfile = await supabase
       .from("perfiles_usuarios")
       .select("taller_id, taller_activo_id")
       .eq("user_id", user.id)
       .maybeSingle();
-    if (error) throw error;
+
+    if (modernProfile.error) {
+      const message = modernProfile.error.message.toLowerCase();
+      const missingActiveBranchColumn =
+        modernProfile.error.code === "42703" ||
+        message.includes("taller_activo_id") &&
+          (message.includes("does not exist") ||
+            message.includes("schema cache") ||
+            message.includes("could not find"));
+
+      if (!missingActiveBranchColumn) throw modernProfile.error;
+
+      // Older production databases do not have multi-branch migrations yet.
+      // Fall back to the user's original workshop instead of crashing the
+      // entire authenticated panel.
+      const legacyProfile = await supabase
+        .from("perfiles_usuarios")
+        .select("taller_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (legacyProfile.error) throw legacyProfile.error;
+      perfil = legacyProfile.data;
+    } else {
+      perfil = modernProfile.data;
+    }
+
     if (!perfil) return null;
-    const [{ data: taller, error: e2 }, { data: roles }] = await Promise.all([
-      supabase.from("talleres").select("*").eq("id", perfil.taller_activo_id).single(),
-      supabase.from("user_roles").select("role").eq("user_id", user.id).eq("taller_id", perfil.taller_activo_id),
-    ]);
-    if (e2) throw e2;
+    const tallerId = perfil.taller_activo_id || perfil.taller_id;
+    const [{ data: taller, error: tallerError }, { data: roles, error: rolesError }] =
+      await Promise.all([
+        supabase.from("talleres").select("*").eq("id", tallerId).single(),
+        supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("taller_id", tallerId),
+      ]);
+
+    if (tallerError) throw tallerError;
+    if (rolesError) throw rolesError;
+
     let logoUrl: string | null = null;
     if (taller.logo_url) {
       const { data: signed } = await supabase.storage
@@ -37,9 +74,11 @@ export const miTallerQuery = queryOptions({
         .createSignedUrl(taller.logo_url, 60 * 60 * 24);
       logoUrl = signed?.signedUrl ?? null;
     }
+
     const rol = roles?.some((r) => r.role === "dueno")
       ? "dueno"
       : roles?.[0]?.role ?? null;
+
     return {
       id: taller.id,
       nombre: taller.nombre,
