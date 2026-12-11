@@ -28,7 +28,7 @@ type DetectorQR = new (options: { formats: string[] }) => { detect: (source: HTM
 
 function FichaVehiculo() {
   const { id } = Route.useParams();
-  const { data: v } = useSuspenseQuery(vehiculoQuery(id));
+  const { data: v } = useSuspenseQuery({ ...vehiculoQuery(id), refetchInterval: 15000 });
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc=useQueryClient();
   const [codigoQrId,setCodigoQrId]=useState("");
@@ -42,7 +42,7 @@ function FichaVehiculo() {
     queryFn: async () => {
       const ordenIds = (v.ordenes ?? []).map((o) => o.id);
       const [trabajosRes, itemsRes, diagnosticosRes, estadosOrdenRes] = await Promise.all([
-        ordenIds.length ? supabase.from("trabajos_orden").select("id,orden_id,descripcion_publica,descripcion,estado,created_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
+        ordenIds.length ? supabase.from("trabajos_orden").select("id,orden_id,descripcion_publica,descripcion,estado,created_at,updated_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
         ordenIds.length ? supabase.from("orden_items").select("id,orden_id,tipo,descripcion,cantidad,precio_unitario,completado,created_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
         supabase.from("diagnosticos").select("id,sistema,sintomas,diagnostico,recomendacion,estado,created_at,kilometraje").eq("taller_id", taller!.id).eq("vehiculo_id", id).order("created_at", { ascending: false }),
         ordenIds.length ? supabase.from("historial_estados_orden").select("id,orden_id,estado_anterior,estado_nuevo,ocurrido_en").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("ocurrido_en", { ascending: false }) : Promise.resolve({ data: [], error: null }),
@@ -175,7 +175,7 @@ function FichaVehiculo() {
               </div>
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Garantías emitidas</h3>
-                {historialTecnicoQuery.data.garantias.length ? historialTecnicoQuery.data.garantias.map((g) => <article key={g.id} className="rounded-lg border p-3"><p className="font-medium">{g.descripcion_publica || g.preset_nombre || "Garantía de reparación"}</p><p className="mt-1 text-xs text-muted-foreground">{g.aplica ? "Aplica garantía" : "Sin garantía"} · Inicio: {g.fecha_inicio} · Vencimiento: {g.fecha_vencimiento ?? "Sin fecha informada"}</p>{g.condiciones && <p className="mt-2 text-sm">{g.condiciones}</p>}</article>) : <p className="text-xs text-muted-foreground">No hay garantías emitidas para los trabajos registrados.</p>}
+                {historialTecnicoQuery.data.garantias.length ? historialTecnicoQuery.data.garantias.map((g) => <article key={g.id} className="rounded-lg border p-3"><p className="font-medium">{g.descripcion_publica || g.preset_nombre || "Garantía de reparación"}</p><p className="mt-1 text-xs text-muted-foreground">{g.aplica ? "Aplica garantía" : "Sin garantía"} · Inicio: {g.fecha_inicio} · Vencimiento: {g.fecha_vencimiento ?? "Sin fecha informada"}</p>{(()=>{const trabajo=historialTecnicoQuery.data.trabajos.find((t)=>t.id===g.trabajo_id);return trabajo?<p className="mt-1 text-xs font-medium text-primary">OT #{v.ordenes?.find((o)=>o.id===trabajo.orden_id)?.numero??"—"} · {ESTADOS[trabajo.estado]??trabajo.estado} · Actualizado: {new Date(trabajo.updated_at).toLocaleString("es-AR")}</p>:null;})()}{g.condiciones && <p className="mt-2 text-sm">{g.condiciones}</p>}</article>) : <p className="text-xs text-muted-foreground">No hay garantías emitidas para los trabajos registrados.</p>}
               </div>
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Cambios de estado</h3>
