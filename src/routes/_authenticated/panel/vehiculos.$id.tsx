@@ -179,7 +179,7 @@ function FichaVehiculo() {
               </div>
               <div className="space-y-2">
                 <h3 className="text-sm font-semibold">Cambios de estado</h3>
-                {[...historialTecnicoQuery.data.estadosOrden.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: e.orden_id, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Orden" })), ...historialTecnicoQuery.data.estadosTrabajo.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: null, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Trabajo" }))].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((e) => <p key={e.id} className="text-xs text-muted-foreground">{new Date(e.fecha).toLocaleString("es-AR")} · {e.tipo}: {ESTADOS[e.anterior] ?? e.anterior ?? "Inicio"} → {ESTADOS[e.nuevo] ?? e.nuevo}</p>)}
+                {[...historialTecnicoQuery.data.estadosOrden.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: e.orden_id, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Orden" })), ...historialTecnicoQuery.data.estadosTrabajo.map((e) => ({ id: e.id, fecha: e.ocurrido_en, ordenId: null, anterior: e.estado_anterior, nuevo: e.estado_nuevo, tipo: "Trabajo" }))].sort((a, b) => b.fecha.localeCompare(a.fecha)).map((e) => <p key={e.id} className="text-xs text-muted-foreground">{new Date(e.fecha).toLocaleString("es-AR")} · {e.tipo}: {ESTADOS[e.anterior ?? ""] ?? e.anterior ?? "Inicio"} → {ESTADOS[e.nuevo] ?? e.nuevo}</p>)}
               </div>
             </>}
           </section>
