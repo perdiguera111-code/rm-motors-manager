@@ -12,7 +12,7 @@ export const SECCIONES = [
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
   { to: "/panel/ia", label: "R&M AI", corto: "R&M AI", icon: BrainCircuit },
   { to: "/panel/herramientas-externas", label: "Herramientas externas", corto: "Enlaces", icon: ExternalLink },
-  { to: "/panel/clientes", label: "Clientes y Autos", corto: "Clientes", icon: Users },
+  { to: "/panel/clientes", label: "Clientes y vehículos", corto: "Clientes", icon: Users },
   { to: "/panel/turnos", label: "Turnos", icon: CalendarClock },
   { to: "/panel/caja", label: "Caja", icon: Wallet },
   { to: "/panel/stock", label: "Stock", icon: Package },
