@@ -5,6 +5,10 @@ export type EvidenciaPublica = { fase: string; leyenda: string; url: string };
 export type GarantiaPublicaQR = {
   id: string;
   descripcion: string;
+  orden_numero: number;
+  trabajo_descripcion: string;
+  estado_proceso: string;
+  orden_actualizada_en: string;
   aplica: boolean;
   fecha_inicio: string;
   fecha_vencimiento: string | null;
