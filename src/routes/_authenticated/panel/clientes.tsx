@@ -48,14 +48,14 @@ function ClientesPage() {
           (v.marca ?? "").toLowerCase().includes(filtro) ||
           (v.modelo ?? "").toLowerCase().includes(filtro) ||
           (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||
-          (filtroDig.length >= 3 && (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig)) ||
+          (filtroDig.length >= 3 && (v.cliente?.dni_cuit ?? "").replace(/\D/g, "").includes(filtroDig)) ||
           (filtroDig.length >= 3 && (v.cliente?.telefono ?? "").replace(/\D/g, "").includes(filtroDig))
         );
       }),
     [vehiculos, filtro, filtroDig, filtroPat],
   );
   const clientesFiltrados = sinAuto.filter(
-    (c) => !filtro || c.nombre.toLowerCase().includes(filtro) || (filtroDig.length >= 3 && (c.telefono ?? "").replace(/\D/g, "").includes(filtroDig)),
+    (c) => !filtro || c.nombre.toLowerCase().includes(filtro) || (filtroDig.length >= 3 && ((c.telefono ?? "").replace(/\D/g, "").includes(filtroDig) || (c.dni_cuit ?? "").replace(/\D/g, "").includes(filtroDig))),
   );
 
   return (
