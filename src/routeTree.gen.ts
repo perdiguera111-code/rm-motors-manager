@@ -26,6 +26,7 @@ import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
 import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_authenticated/panel/configuracion'
 import { Route as AuthenticatedPanelAuditoriaRouteImport } from './routes/_authenticated/panel/auditoria'
+import { Route as AuthenticatedPanelPapeleraRouteImport } from './routes/_authenticated/panel/papelera'
 import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
 import { Route as AuthenticatedPanelStockRouteImport } from './routes/_authenticated/panel/stock'
 import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenticated/panel/turnos'
@@ -92,6 +93,11 @@ const AuthenticatedPanelAuditoriaRoute = AuthenticatedPanelAuditoriaRouteImport.
   path: '/auditoria',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
+const AuthenticatedPanelPapeleraRoute = AuthenticatedPanelPapeleraRouteImport.update({
+  id: '/papelera',
+  path: '/papelera',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelOrdenesRoute =
   AuthenticatedPanelOrdenesRouteImport.update({
     id: '/ordenes',
@@ -155,6 +161,9 @@ export interface FileRoutesByFullPath {
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
   '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
   '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
@@ -196,6 +205,7 @@ export interface FileRoutesById {
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/_authenticated/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/_authenticated/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/_authenticated/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
   '/_authenticated/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
   '/_authenticated/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
@@ -362,6 +372,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelConfiguracionRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/papelera': {
+      id: '/_authenticated/panel/papelera'
+      path: '/papelera'
+      fullPath: '/panel/papelera'
+      preLoaderRoute: typeof AuthenticatedPanelPapeleraRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/auditoria': {
       id: '/_authenticated/panel/auditoria'
       path: '/auditoria'
@@ -440,6 +457,7 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelClientesRoute: typeof AuthenticatedPanelClientesRoute
   AuthenticatedPanelConfiguracionRoute: typeof AuthenticatedPanelConfiguracionRoute
   AuthenticatedPanelAuditoriaRoute: typeof AuthenticatedPanelAuditoriaRoute
+  AuthenticatedPanelPapeleraRoute: typeof AuthenticatedPanelPapeleraRoute
   AuthenticatedPanelOrdenesRoute: typeof AuthenticatedPanelOrdenesRoute
   AuthenticatedPanelRevisionesRoute: typeof AuthenticatedPanelRevisionesRoute
   AuthenticatedPanelHerramientasMecanicoRoute: typeof AuthenticatedPanelHerramientasMecanicoRoute
@@ -457,6 +475,7 @@ const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelClientesRoute: AuthenticatedPanelClientesRoute,
   AuthenticatedPanelConfiguracionRoute: AuthenticatedPanelConfiguracionRoute,
   AuthenticatedPanelAuditoriaRoute: AuthenticatedPanelAuditoriaRoute,
+  AuthenticatedPanelPapeleraRoute: AuthenticatedPanelPapeleraRoute,
   AuthenticatedPanelOrdenesRoute: AuthenticatedPanelOrdenesRoute,
   AuthenticatedPanelRevisionesRoute: AuthenticatedPanelRevisionesRoute,
   AuthenticatedPanelHerramientasMecanicoRoute: AuthenticatedPanelHerramientasMecanicoRoute,
