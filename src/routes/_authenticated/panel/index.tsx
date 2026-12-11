@@ -39,7 +39,8 @@ function Inicio() {
   const [userId, setUserId] = useState<string | null>(null);
   const [orden, setOrden] = useState<string[]>(TARJETAS_INICIO.map((x) => x.to));
   const [ocultas, setOcultas] = useState<string[]>([]);
-  const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;\n  const resumenCaja = useQuery({
+  const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;
+  const resumenCaja = useQuery({
     queryKey: ["dashboard-caja", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async () => {
