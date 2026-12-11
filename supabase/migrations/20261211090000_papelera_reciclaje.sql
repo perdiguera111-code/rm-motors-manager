@@ -75,7 +75,15 @@ BEGIN
     datos_originales, eliminado_por, eliminado_por_nombre
   ) VALUES (
     v_empresa_id, v_sucursal_id, v_sucursal_nombre, TG_TABLE_NAME, v_registro_id,
-    v_datos, v_actor, coalesce(v_actor_nombre, 'Usuario')
+    jsonb_strip_nulls(jsonb_build_object(
+      'nombre', v_datos->'nombre',
+      'patente', v_datos->'patente',
+      'numero', v_datos->'numero',
+      'titulo', v_datos->'titulo',
+      'descripcion', v_datos->'descripcion',
+      'marca', v_datos->'marca',
+      'modelo', v_datos->'modelo'
+    )), v_actor, coalesce(v_actor_nombre, 'Usuario')
   )
   ON CONFLICT (tabla, registro_id) DO NOTHING;
 
@@ -104,12 +112,19 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $$
   SELECT EXISTS (
-    SELECT 1 FROM public.papelera_registros p
-    WHERE p.tabla = _tabla AND p.registro_id = _registro_id
+    SELECT 1
+    FROM public.papelera_registros p
+    WHERE p.tabla = _tabla
+      AND p.registro_id = _registro_id
+      AND (
+        public.has_role(auth.uid(), p.sucursal_id, 'dueno'::public.rol_taller)
+        OR public.has_role(auth.uid(), p.sucursal_id, 'mecanico'::public.rol_taller)
+        OR public.es_propietario_empresa(p.empresa_id)
+      )
   )
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.registro_en_papelera(text, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.registro_en_papelera(text, uuid) TO authenticated;
