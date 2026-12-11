@@ -48,6 +48,7 @@ function AuditoriaPage() {
   const [hasta, setHasta] = useState("");
   const sucursalesQuery = useQuery({
     queryKey: ["mis-sucursales"],
+    enabled: taller?.rol === "dueno",
     queryFn: async () => {
       const { data, error } = await supabase.rpc("mis_sucursales");
       if (error) throw error;
@@ -70,16 +71,6 @@ function AuditoriaPage() {
     enabled: taller?.rol === "dueno",
   });
 
-  if (taller?.rol !== "dueno") {
-    return (
-      <section className="rounded-xl border p-6 text-center">
-        <ShieldCheck className="mx-auto size-9 text-muted-foreground" />
-        <h1 className="mt-3 text-xl font-bold">Auditoría de la empresa</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Esta sección está disponible únicamente para los dueños autorizados.</p>
-      </section>
-    );
-  }
-
   const registros = auditoriaQuery.data ?? [];
   const tablas = useMemo(() => [...new Set(registros.map((r) => r.tabla))].sort(), [registros]);
   const registrosFiltrados = useMemo(() => registros.filter((r) => {
@@ -91,6 +82,16 @@ function AuditoriaPage() {
     const texto = [r.actor_nombre, r.actor_user_id, r.sucursal_nombre, r.tabla, r.registro_id, ...(r.campos_modificados ?? []), JSON.stringify(r.datos_anteriores ?? {}), JSON.stringify(r.datos_nuevos ?? {})].join(" ").toLocaleLowerCase("es");
     return texto.includes(busqueda.trim().toLocaleLowerCase("es"));
   }), [registros, accion, tabla, desde, hasta, busqueda]);
+  if (taller?.rol !== "dueno") {
+    return (
+      <section className="rounded-xl border p-6 text-center">
+        <ShieldCheck className="mx-auto size-9 text-muted-foreground" />
+        <h1 className="mt-3 text-xl font-bold">Auditoría de la empresa</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Esta sección está disponible únicamente para los dueños autorizados.</p>
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
