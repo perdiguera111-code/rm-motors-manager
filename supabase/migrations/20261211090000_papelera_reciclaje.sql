@@ -122,6 +122,7 @@ BEGIN
       WHERE table_schema = 'public' AND table_name = v_tabla AND column_name = 'id'
         AND udt_name = 'uuid'
     ) THEN
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', v_tabla);
       EXECUTE format('DROP TRIGGER IF EXISTS papelera_antes_delete ON public.%I', v_tabla);
       EXECUTE format(
         'CREATE TRIGGER papelera_antes_delete BEFORE DELETE ON public.%I FOR EACH ROW EXECUTE FUNCTION public.enviar_a_papelera_registro()',
@@ -129,8 +130,8 @@ BEGIN
       );
       EXECUTE format('DROP POLICY IF EXISTS ocultar_registros_en_papelera ON public.%I', v_tabla);
       EXECUTE format(
-        'CREATE POLICY ocultar_registros_en_papelera ON public.%I AS RESTRICTIVE FOR SELECT TO authenticated USING (NOT EXISTS (SELECT 1 FROM public.papelera_registros p WHERE p.tabla = %L AND p.registro_id = id))',
-        v_tabla, v_tabla
+        'CREATE POLICY ocultar_registros_en_papelera ON public.%I AS RESTRICTIVE FOR SELECT TO authenticated USING (NOT EXISTS (SELECT 1 FROM public.papelera_registros p WHERE p.tabla = %L AND p.registro_id = %I.id))',
+        v_tabla, v_tabla, v_tabla
       );
     END IF;
   END LOOP;
