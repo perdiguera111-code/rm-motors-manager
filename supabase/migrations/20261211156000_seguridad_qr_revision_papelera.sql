@@ -38,9 +38,11 @@ BEGIN
     -- El QR queda desactivado y deja de servir para abrir el historial del vehículo.
     UPDATE public.vehiculos
     SET qr_token = NULL
-    WHERE id = nullif(v_datos->>'vehiculo_id', '')::uuid
-      AND taller_id = v_sucursal_id
-      AND qr_token = v_datos->>'codigo';
+    WHERE taller_id = v_sucursal_id
+      AND (
+        id = nullif(v_datos->>'vehiculo_id', '')::uuid
+        OR qr_token = v_datos->>'codigo'
+      );
 
     UPDATE public.codigos_qr
     SET estado = 'desactivado', vehiculo_id = NULL
