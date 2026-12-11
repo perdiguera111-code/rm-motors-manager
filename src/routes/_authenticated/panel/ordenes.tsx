@@ -165,6 +165,14 @@ function OrdenesPage() {
       return (data ?? []) as ItemOrden[];
     },
   });
+  const papeleraDisponibleQuery = useQuery({
+    queryKey: ["papelera-disponible", taller?.id],
+    enabled: taller?.rol === "dueno",
+    queryFn: async () => {
+      const { error } = await supabase.from("papelera_registros").select("id").limit(1);
+      return !error;
+    },
+  });
   const presupuestosVinculadosQuery = useQuery({
     queryKey: ["presupuestos-vinculados-ordenes", taller?.id],
     enabled: Boolean(taller?.id),
@@ -279,6 +287,26 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar la fecha"),
   });
 
+  const eliminarOrden = useMutation({
+    mutationFn: async (orden: Orden) => {
+      if (taller?.rol !== "dueno") throw new Error("Sólo el dueño puede enviar órdenes a la papelera.");
+      if (!papeleraDisponibleQuery.data) throw new Error("La papelera todavía no está habilitada en esta base de datos.");
+      const { error } = await supabase.from("ordenes_trabajo").delete().eq("id", orden.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["papelera-registros"] }),
+      ]);
+      toast.success("Orden enviada a la papelera. Podés recuperarla desde esa sección.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar la orden."),
+  });
+
   const crearReparacion = useMutation({
     mutationFn: async () => {
       if (!ordenParaTrabajo) throw new Error("No hay una orden seleccionada");
@@ -386,7 +414,7 @@ function OrdenesPage() {
       const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
       const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
       return <article key={o.id} className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
-        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span><Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button></div></div>
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span><Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button>{taller?.rol === "dueno" && papeleraDisponibleQuery.data && <Button className="orden-no-print" size="sm" variant="destructive" disabled={eliminarOrden.isPending} onClick={() => { if (window.confirm("¿Enviar la orden #" + o.numero + " a la papelera? Podrás recuperarla después.")) eliminarOrden.mutate(o); }}><Trash2 className="size-3.5" /> Eliminar OT</Button>}</div></div>
         <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
           <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
             <div className="flex items-start gap-3">{taller?.logoUrl && <img src={taller.logoUrl} alt="Logo del taller" className="h-16 w-16 object-contain" />}<div><h1 className="text-2xl font-black">{taller?.nombre ?? "R&M MOTORS"} <span className="text-red-700">TUCUMÁN</span></h1><p className="text-xs font-bold uppercase text-red-700">Donde la pasión y la confianza se encuentran</p><p className="mt-2 text-sm font-semibold">{taller?.telefono ?? ""}</p><p className="text-sm">{taller?.direccion ?? ""}</p></div></div>
@@ -471,22 +499,22 @@ function OrdenesPage() {
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Conceptos y costos · Orden #{ordenParaCostos?.numero}</DialogTitle></DialogHeader>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemsEconomicos.mutate(); }}>
-          <p className="text-sm text-muted-foreground">{esOrdenDePresupuesto ? "Esta orden proviene de un presupuesto aprobado. El importe acordado queda bloqueado; podés actualizar costos internos y marcar trabajos realizados." : "Cada renglón representa una reparación, repuesto o material. El costo interno se conserva para calcular el margen."}</p>
+          <p className="text-sm text-muted-foreground">{esOrdenDePresupuesto ? "Esta orden nació de un presupuesto aprobado. Podés ajustar sus renglones y costos en la OT; el presupuesto original se conserva como referencia." : "Cada renglón representa una reparación, repuesto o material. El costo interno se conserva para calcular el margen."}</p>
           {itemsCostos.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Esta orden todavía no tiene conceptos económicos.</div> : <div className="space-y-2">
             {itemsCostos.map((item, index) => <div key={item.key} className="space-y-2 border-b py-2 last:border-b-0">
               <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
-                <Input aria-label={"Descripción del renglón " + (index + 1)} className="min-w-0" required disabled={esOrdenDePresupuesto} value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Mano de obra o repuesto" />
-                <Input aria-label={"Importe del renglón " + (index + 1)} className="min-w-0 text-right tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" disabled={esOrdenDePresupuesto} value={item.cantidad * item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) / Math.max(item.cantidad, 0.01) })} placeholder="Importe" />
-                <Button type="button" size="icon" variant="ghost" aria-label={"Eliminar renglón " + (index + 1)} disabled={esOrdenDePresupuesto} onClick={() => setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key))}><Trash2 className="size-4 text-destructive" /></Button>
+                <Input aria-label={"Descripción del renglón " + (index + 1)} className="min-w-0" required value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Mano de obra o repuesto" />
+                <Input aria-label={"Importe del renglón " + (index + 1)} className="min-w-0 text-right tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" value={item.cantidad * item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) / Math.max(item.cantidad, 0.01) })} placeholder="Importe" />
+                <Button type="button" size="icon" variant="ghost" aria-label={"Eliminar renglón " + (index + 1)} onClick={() => setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key))}><Trash2 className="size-4 text-destructive" /></Button>
               </div>
               <div className="flex flex-wrap items-center gap-2 pl-1">
-                <select aria-label="Tipo de concepto" value={item.tipo} disabled={esOrdenDePresupuesto} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-8 rounded-md border border-input bg-background px-2 text-xs"><option value="reparacion">Mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Costo interno <Input aria-label="Costo interno" className="h-8 w-28" type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></label>
-                <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={item.completado} disabled={esOrdenDePresupuesto} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
+                <select aria-label="Tipo de concepto" value={item.tipo} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-8 rounded-md border border-input bg-background px-2 text-xs"><option value="reparacion">Mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Cantidad <Input aria-label="Cantidad" className="h-8 w-20" type="number" min="0.01" step="0.01" value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0.01, Number(event.target.value) || 0.01) })} /></label><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Costo interno <Input aria-label="Costo interno" className="h-8 w-28" type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></label>
+                <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={item.completado} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
               </div>
             </div>)}
           </div>}
-          <div className="flex justify-start pt-2"><Button type="button" variant="outline" disabled={esOrdenDePresupuesto} onClick={agregarItemCosto}><Plus className="size-4" /> Agregar renglón</Button></div>
+          <div className="flex justify-start pt-2"><Button type="button" variant="outline" onClick={agregarItemCosto}><Plus className="size-4" /> Agregar renglón</Button></div>
           <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">{esOrdenDePresupuesto ? "Subtotal de conceptos" : "Precio de venta"}</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div>{esOrdenDePresupuesto&&<div><p className="text-xs text-muted-foreground">Total aprobado</p><p className="font-semibold">{money(ordenParaCostos?.total ?? 0)}</p></div>}<div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOrdenParaCostos(null)}>Cancelar</Button><Button type="submit" disabled={guardarItemsEconomicos.isPending}>{guardarItemsEconomicos.isPending ? "Guardando…" : "Guardar conceptos y total"}</Button></div>
         </form>
