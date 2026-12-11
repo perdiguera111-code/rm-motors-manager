@@ -159,14 +159,12 @@
   .no-print { display: none !important; }
 }
 
-/* Contraste de botones blancos en modo oscuro: evita texto blanco sobre fondo blanco. */
-.dark button.bg-white,
-.dark a.bg-white,
-.dark [role="button"].bg-white {
+/* Contraste de controles blancos en modo oscuro, incluidos sus textos e iconos internos. */
+.dark :is(button, a, [role="button"]).bg-white {
   color: oklch(0.2 0.02 255) !important;
+  -webkit-text-fill-color: oklch(0.2 0.02 255) !important;
 }
-.dark button.bg-white svg,
-.dark a.bg-white svg,
-.dark [role="button"].bg-white svg {
-  color: currentColor;
+.dark :is(button, a, [role="button"]).bg-white * {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
 }
