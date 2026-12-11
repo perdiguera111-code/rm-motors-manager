@@ -62,6 +62,45 @@ export type Database = {
         }
         Relationships: []
       }
+      papelera_registros: {
+        Row: {
+          datos_originales: Json
+          eliminado_en: string
+          eliminado_por: string | null
+          eliminado_por_nombre: string
+          empresa_id: string
+          id: string
+          registro_id: string
+          sucursal_id: string
+          sucursal_nombre: string
+          tabla: string
+        }
+        Insert: {
+          datos_originales: Json
+          eliminado_en?: string
+          eliminado_por?: string | null
+          eliminado_por_nombre: string
+          empresa_id: string
+          id?: string
+          registro_id: string
+          sucursal_id: string
+          sucursal_nombre: string
+          tabla: string
+        }
+        Update: {
+          datos_originales?: Json
+          eliminado_en?: string
+          eliminado_por?: string | null
+          eliminado_por_nombre?: string
+          empresa_id?: string
+          id?: string
+          registro_id?: string
+          sucursal_id?: string
+          sucursal_nombre?: string
+          tabla?: string
+        }
+        Relationships: []
+      }
       certificados_garantia: {
         Row: {
           aplica: boolean
@@ -1451,6 +1490,7 @@ export type Database = {
         Args: { _datos: Json; _items: Json; _presupuesto_id: string }
         Returns: string
       }
+      restaurar_papelera_registro: { Args: { _papelera_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["rol_taller"]
