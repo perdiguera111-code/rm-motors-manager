@@ -29,7 +29,12 @@ function ClientesPage() {
   const { data: vehiculos } = useSuspenseQuery(vehiculosQuery);
   const { data: sinAuto } = useSuspenseQuery(clientesSinAutoQuery);
   const [q, setQ] = useState("");
-  const [abierto, setAbierto] = useState(false);\n  const [vista, setVista] = useState<"lista" | "mosaico">("lista");\n  const [usuarioId, setUsuarioId] = useState<string | null>(null);\n  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuarioId(data.user?.id ?? null)); }, []);\n  useEffect(() => { if (!usuarioId) return; const key = `rm-clientes-vista-v1-${usuarioId}`; const guardada = localStorage.getItem(key); if (guardada === "lista" || guardada === "mosaico") setVista(guardada); }, [usuarioId]);\n  function cambiarVista(next: "lista" | "mosaico") { setVista(next); if (usuarioId) localStorage.setItem(`rm-clientes-vista-v1-${usuarioId}`, next); }
+  const [abierto, setAbierto] = useState(false);
+  const [vista, setVista] = useState<"lista" | "mosaico">("lista");
+  const [usuarioId, setUsuarioId] = useState<string | null>(null);
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuarioId(data.user?.id ?? null)); }, []);
+  useEffect(() => { if (!usuarioId) return; const key = `rm-clientes-vista-v1-${usuarioId}`; const guardada = localStorage.getItem(key); if (guardada === "lista" || guardada === "mosaico") setVista(guardada); }, [usuarioId]);
+  function cambiarVista(next: "lista" | "mosaico") { setVista(next); if (usuarioId) localStorage.setItem(`rm-clientes-vista-v1-${usuarioId}`, next); }
 
   const filtro = q.trim().toLowerCase();
   const filtroDig = filtro.replace(/\D/g, "");
@@ -42,7 +47,8 @@ function ClientesPage() {
           (filtroPat && v.patente.includes(filtroPat)) ||
           (v.marca ?? "").toLowerCase().includes(filtro) ||
           (v.modelo ?? "").toLowerCase().includes(filtro) ||
-          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||\n          (filtroDig.length >= 3 && (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig)) ||
+          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||
+          (filtroDig.length >= 3 && (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig)) ||
           (filtroDig.length >= 3 && (v.cliente?.telefono ?? "").replace(/\D/g, "").includes(filtroDig))
         );
       }),
@@ -60,7 +66,8 @@ function ClientesPage() {
           <Plus className="size-5" /> <span className="hidden sm:inline">Nuevo Ingreso / Cliente</span><span className="sm:hidden">Nuevo</span>
         </Button>
       </div>
-      <div className="flex justify-end gap-2" role="group" aria-label="Modo de visualización"><Button size="sm" variant={vista === "lista" ? "default" : "outline"} onClick={() => cambiarVista("lista")}><List className="size-4" /> Lista</Button><Button size="sm" variant={vista === "mosaico" ? "default" : "outline"} onClick={() => cambiarVista("mosaico")}><LayoutGrid className="size-4" /> Mosaico</Button></div>\n      <div className="relative">
+      <div className="flex justify-end gap-2" role="group" aria-label="Modo de visualización"><Button size="sm" variant={vista === "lista" ? "default" : "outline"} onClick={() => cambiarVista("lista")}><List className="size-4" /> Lista</Button><Button size="sm" variant={vista === "mosaico" ? "default" : "outline"} onClick={() => cambiarVista("mosaico")}><LayoutGrid className="size-4" /> Mosaico</Button></div>
+      <div className="relative">
         <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
