@@ -65,7 +65,7 @@ function ClientesPage() {
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por patente, marca, modelo, nombre o teléfono…"
+          placeholder="Buscar por patente, nombre, DNI, celular, marca o modelo…"
           aria-label="Buscar"
           className="h-14 rounded-xl pl-12 text-base shadow-sm"
         />
