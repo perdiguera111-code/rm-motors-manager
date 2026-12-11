@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";\nimport { useRouter } from "@tanstack/react-router";
 import { MapPin, MessageCircle, Wrench, Clock3, ShieldCheck, Camera, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,7 +60,7 @@ function Mensaje({ texto }: { texto: string }) {
 }
 
 function Historial() {
-  const { taller, vehiculo, trabajos, seguimiento, garantias } = Route.useLoaderData();
+  const { taller, vehiculo, trabajos, seguimiento, garantias } = Route.useLoaderData();\n  const router = useRouter();\n  useEffect(() => {\n    const timer = window.setInterval(() => { void router.invalidate(); }, 15000);\n    return () => window.clearInterval(timer);\n  }, [router]);
   const { token } = Route.useParams();
   const wa = linkWhatsApp(taller.telefono, `Hola, te escribo por mi vehículo patente ${vehiculo.patente}.`);
   const lista = [...trabajos].sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -120,7 +120,7 @@ function Historial() {
               <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">Seguimiento en tiempo real</p><h2 className="font-display text-xl font-bold">Orden #{seguimiento.numero}</h2></div>
               <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{ESTADOS[seguimiento.estado] ?? seguimiento.estado}</span>
             </div>
-            <p className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" />Última actualización: {fechaHoraAR(seguimiento.actualizado_en)}</p>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground"><Clock3 className="size-3.5" />Última actualización: {fechaHoraAR(seguimiento.actualizado_en)} · Se actualiza automáticamente cada 15 segundos.</p>
             {seguimiento.fecha_estimada_entrega && <p className="rounded-lg bg-muted p-3 text-sm"><strong>Fecha estimada informada por el taller:</strong> {fechaHoraAR(seguimiento.fecha_estimada_entrega)}</p>}
             {seguimiento.trabajos.length > 0 && (
               <ul className="space-y-3 border-l-2 border-primary/20 pl-4">
@@ -142,7 +142,7 @@ function Historial() {
             {garantias.map((garantia) => (
               <article key={garantia.id} className="space-y-3 rounded-xl border bg-card p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-semibold">{garantia.descripcion}</h3>
+                  <div><h3 className="font-semibold">{garantia.descripcion}</h3>{garantia.trabajo_descripcion && <p className="mt-1 text-xs text-muted-foreground">Trabajo: {garantia.trabajo_descripcion} · OT #{garantia.orden_numero}</p>}{garantia.estado_proceso && <p className="mt-1 text-xs font-medium text-primary">Estado del trabajo: {ESTADOS[garantia.estado_proceso] ?? garantia.estado_proceso}</p>}</div>
                   <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold">{ESTADO_GARANTIA[garantia.estado]}</span>
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
