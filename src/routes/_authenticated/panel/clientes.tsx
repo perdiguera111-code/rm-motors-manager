@@ -42,7 +42,7 @@ function ClientesPage() {
           (filtroPat && v.patente.includes(filtroPat)) ||
           (v.marca ?? "").toLowerCase().includes(filtro) ||
           (v.modelo ?? "").toLowerCase().includes(filtro) ||
-          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||\n          (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig) ||
+          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||\n          (filtroDig.length >= 3 && (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig)) ||
           (filtroDig.length >= 3 && (v.cliente?.telefono ?? "").replace(/\D/g, "").includes(filtroDig))
         );
       }),
