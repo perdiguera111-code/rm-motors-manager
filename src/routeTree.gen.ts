@@ -162,8 +162,6 @@ export interface FileRoutesByFullPath {
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
   '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
-  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
-  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
   '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
   '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
@@ -184,6 +182,7 @@ export interface FileRoutesByTo {
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
   '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
   '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
   '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
@@ -233,6 +232,7 @@ export interface FileRouteTypes {
     | '/panel/clientes'
     | '/panel/configuracion'
     | '/panel/auditoria'
+    | '/panel/papelera'
     | '/panel/ordenes'
     | '/panel/revisiones'
     | '/panel/herramientas-mecanico'
@@ -253,6 +253,7 @@ export interface FileRouteTypes {
     | '/panel/clientes'
     | '/panel/configuracion'
     | '/panel/auditoria'
+    | '/panel/papelera'
     | '/panel/ordenes'
     | '/panel/revisiones'
     | '/panel/herramientas-mecanico'
@@ -273,6 +274,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
     | '/_authenticated/panel/auditoria'
+    | '/_authenticated/panel/papelera'
     | '/_authenticated/panel/ordenes'
     | '/_authenticated/panel/revisiones'
     | '/_authenticated/panel/herramientas-mecanico'
