@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/panel/vehiculos/$id")({
   ),
 });
 
-const ESTADOS: Record<string, string> = { pendiente: "Pendiente", en_proceso: "En proceso", terminado: "Terminado", entregado: "Entregado" };
+const ESTADOS: Record<string, string> = { pendiente: "Pendiente", recibido: "Vehículo recibido", diagnostico: "En diagnóstico", esperando_autorizacion: "Esperando autorización", esperando_repuestos: "En espera de repuestos", reparacion: "En reparación", pruebas: "En pruebas", listo_para_retirar: "Listo para retirar", completado: "Trabajo completado", en_proceso: "En proceso", terminado: "Terminado", entregado: "Entregado", cancelado: "Cancelado", no_realizado: "No realizado" };
 type DetectorQR = new (options: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 
 function FichaVehiculo() {
@@ -39,6 +39,7 @@ function FichaVehiculo() {
   const historialTecnicoQuery = useQuery({
     queryKey: ["historial-tecnico-vehiculo", id, taller?.id],
     enabled: Boolean(taller?.id),
+    refetchInterval: 15000,
     queryFn: async () => {
       const ordenIds = (v.ordenes ?? []).map((o) => o.id);
       const [trabajosRes, itemsRes, diagnosticosRes, estadosOrdenRes] = await Promise.all([
