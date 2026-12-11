@@ -98,6 +98,22 @@ $$;
 
 REVOKE ALL ON FUNCTION public.enviar_a_papelera_registro() FROM PUBLIC, anon, authenticated;
 
+CREATE OR REPLACE FUNCTION public.registro_en_papelera(_tabla text, _registro_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM public.papelera_registros p
+    WHERE p.tabla = _tabla AND p.registro_id = _registro_id
+  )
+$;
+
+REVOKE ALL ON FUNCTION public.registro_en_papelera(text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.registro_en_papelera(text, uuid) TO authenticated;
+
 -- Sólo tablas operativas recuperables. Caja, movimientos financieros, stock_movimientos,
 -- auditoría, usuarios, sucursales y tablas de facturación quedan fuera de la papelera.
 DO $$
@@ -130,7 +146,7 @@ BEGIN
       );
       EXECUTE format('DROP POLICY IF EXISTS ocultar_registros_en_papelera ON public.%I', v_tabla);
       EXECUTE format(
-        'CREATE POLICY ocultar_registros_en_papelera ON public.%I AS RESTRICTIVE FOR SELECT TO authenticated USING (NOT EXISTS (SELECT 1 FROM public.papelera_registros p WHERE p.tabla = %L AND p.registro_id = %I.id))',
+        'CREATE POLICY ocultar_registros_en_papelera ON public.%I AS RESTRICTIVE FOR SELECT TO authenticated USING (NOT public.registro_en_papelera(%L, %I.id))',
         v_tabla, v_tabla, v_tabla
       );
     END IF;
