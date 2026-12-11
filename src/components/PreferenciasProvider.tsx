@@ -174,16 +174,16 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "Naranja R&M":"Laranja R&M","Azul":"Azul","Verde":"Verde","Violeta":"Violeta","Ámbar":"Âmbar"
  }
 };
-const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
- rojo:{primary:"oklch(0.57 0.22 27)",accent:"oklch(0.95 0.045 27)",sidebar:"oklch(0.57 0.22 27)"},
- azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)"},
- verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)"},
- violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)"},
- ambar:{primary:"oklch(0.66 0.17 75)",accent:"oklch(0.95 0.045 75)",sidebar:"oklch(0.66 0.17 75)"},
- celeste:{primary:"oklch(0.62 0.14 230)",accent:"oklch(0.94 0.035 230)",sidebar:"oklch(0.62 0.14 230)"},
- turquesa:{primary:"oklch(0.62 0.13 185)",accent:"oklch(0.94 0.035 185)",sidebar:"oklch(0.62 0.13 185)"},
- rosa:{primary:"oklch(0.62 0.19 5)",accent:"oklch(0.95 0.035 5)",sidebar:"oklch(0.62 0.19 5)"},
- gris:{primary:"oklch(0.48 0.025 255)",accent:"oklch(0.94 0.008 255)",sidebar:"oklch(0.48 0.025 255)"}
+const colores: Record<Tema, {primary:string; accent:string; sidebar:string; foreground:string}> = {
+ rojo:{primary:"oklch(0.57 0.22 27)",accent:"oklch(0.95 0.045 27)",sidebar:"oklch(0.57 0.22 27)",foreground:"oklch(0.99 0 0)"},
+ azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)",foreground:"oklch(0.99 0 0)"},
+ verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)",foreground:"oklch(0.18 0.02 255)"},
+ violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)",foreground:"oklch(0.99 0 0)"},
+ ambar:{primary:"oklch(0.66 0.17 75)",accent:"oklch(0.95 0.045 75)",sidebar:"oklch(0.66 0.17 75)",foreground:"oklch(0.18 0.02 255)"},
+ celeste:{primary:"oklch(0.62 0.14 230)",accent:"oklch(0.94 0.035 230)",sidebar:"oklch(0.62 0.14 230)",foreground:"oklch(0.18 0.02 255)"},
+ turquesa:{primary:"oklch(0.62 0.13 185)",accent:"oklch(0.94 0.035 185)",sidebar:"oklch(0.62 0.13 185)",foreground:"oklch(0.18 0.02 255)"},
+ rosa:{primary:"oklch(0.62 0.19 5)",accent:"oklch(0.95 0.035 5)",sidebar:"oklch(0.62 0.19 5)",foreground:"oklch(0.18 0.02 255)"},
+ gris:{primary:"oklch(0.48 0.025 255)",accent:"oklch(0.94 0.008 255)",sidebar:"oklch(0.48 0.025 255)",foreground:"oklch(0.99 0 0)"}
 };
 
 export function PreferenciasProvider({children}:{children:ReactNode}) {
@@ -201,7 +201,7 @@ export function PreferenciasProvider({children}:{children:ReactNode}) {
  },[idioma]);
  useEffect(()=>{
   const root=document.documentElement;const c=colores[tema];
-  root.style.setProperty("--primary",c.primary);root.style.setProperty("--ring",c.primary);root.style.setProperty("--sidebar-primary",c.sidebar);root.style.setProperty("--accent",c.accent);root.style.setProperty("--accent-foreground",c.primary);
+  root.style.setProperty("--primary",c.primary);root.style.setProperty("--primary-foreground",c.foreground);root.style.setProperty("--ring",c.primary);root.style.setProperty("--sidebar-primary",c.sidebar);root.style.setProperty("--accent",c.accent);root.style.setProperty("--accent-foreground",c.primary);
   localStorage.setItem(TEMA_KEY,tema);
  },[tema]);
  useEffect(()=>{
