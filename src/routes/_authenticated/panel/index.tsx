@@ -21,7 +21,7 @@ const TARJETAS_INICIO = [
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
   { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
   { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
-  { to: "/panel/clientes", titulo: "Clientes y Autos", descripcion: "Fichas de clientes, vehículos e historial" },
+  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes, vehículos e historial" },
   { to: "/panel/turnos", titulo: "Turnos", descripcion: "Organizá las visitas y horarios" },
   { to: "/panel/caja", titulo: "Caja", descripcion: "Ingresos, egresos y movimientos" },
   { to: "/panel/stock", titulo: "Stock", descripcion: "Repuestos y control de existencias" },
