@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { Car, MessageCircle, Plus, Search, Trash2, User } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Car, MessageCircle, Plus, Search, Trash2, User, List, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clientesSinAutoQuery, vehiculosQuery } from "@/lib/clientes";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/panel/clientes")({
-  head: () => ({ meta: [{ title: "Clientes y Autos · R&M Motors" }] }),
+  head: () => ({ meta: [{ title: "Clientes y vehículos · R&M Motors" }] }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(vehiculosQuery),
@@ -29,7 +29,7 @@ function ClientesPage() {
   const { data: vehiculos } = useSuspenseQuery(vehiculosQuery);
   const { data: sinAuto } = useSuspenseQuery(clientesSinAutoQuery);
   const [q, setQ] = useState("");
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(false);\n  const [vista, setVista] = useState<"lista" | "mosaico">("lista");\n  const [usuarioId, setUsuarioId] = useState<string | null>(null);\n  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuarioId(data.user?.id ?? null)); }, []);\n  useEffect(() => { if (!usuarioId) return; const key = `rm-clientes-vista-v1-${usuarioId}`; const guardada = localStorage.getItem(key); if (guardada === "lista" || guardada === "mosaico") setVista(guardada); }, [usuarioId]);\n  function cambiarVista(next: "lista" | "mosaico") { setVista(next); if (usuarioId) localStorage.setItem(`rm-clientes-vista-v1-${usuarioId}`, next); }
 
   const filtro = q.trim().toLowerCase();
   const filtroDig = filtro.replace(/\D/g, "");
@@ -42,7 +42,7 @@ function ClientesPage() {
           (filtroPat && v.patente.includes(filtroPat)) ||
           (v.marca ?? "").toLowerCase().includes(filtro) ||
           (v.modelo ?? "").toLowerCase().includes(filtro) ||
-          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||
+          (v.cliente?.nombre ?? "").toLowerCase().includes(filtro) ||\n          (v.cliente?.dni_cuit ?? "").replace(/\\D/g, "").includes(filtroDig) ||
           (filtroDig.length >= 3 && (v.cliente?.telefono ?? "").replace(/\D/g, "").includes(filtroDig))
         );
       }),
@@ -55,12 +55,12 @@ function ClientesPage() {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h1 className="truncate font-display text-2xl font-bold">Clientes y Autos</h1>
+        <h1 className="truncate font-display text-2xl font-bold">Clientes y vehículos</h1>
         <Button size="lg" onClick={() => setAbierto(true)} className="h-12 px-4 text-base">
           <Plus className="size-5" /> <span className="hidden sm:inline">Nuevo Ingreso / Cliente</span><span className="sm:hidden">Nuevo</span>
         </Button>
       </div>
-      <div className="relative">
+      <div className="flex justify-end gap-2" role="group" aria-label="Modo de visualización"><Button size="sm" variant={vista === "lista" ? "default" : "outline"} onClick={() => cambiarVista("lista")}><List className="size-4" /> Lista</Button><Button size="sm" variant={vista === "mosaico" ? "default" : "outline"} onClick={() => cambiarVista("mosaico")}><LayoutGrid className="size-4" /> Mosaico</Button></div>\n      <div className="relative">
         <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
@@ -76,17 +76,17 @@ function ClientesPage() {
           {vehiculos.length === 0 && sinAuto.length === 0 ? "Todavía no cargaste clientes. Tocá “Nuevo” para empezar." : "No hay resultados para tu búsqueda."}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={vista === "lista" ? "space-y-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}>
           {lista.map((v) => {
             const wa = linkWhatsApp(v.cliente?.telefono, `Hola ${v.cliente?.nombre ?? ""}, te escribimos del taller por tu ${v.marca ?? "auto"} ${v.patente}.`);
             return (
-              <div key={v.id} className="relative rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-md">
+              <div key={v.id} className={vista === "lista" ? "relative flex items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-xs transition-shadow hover:shadow-md" : "relative rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-md"}>
                 <Link to="/panel/vehiculos/$id" params={{ id: v.id }} className="absolute inset-0 rounded-xl" aria-label={`Ver ficha de ${v.patente}`} />
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
                     <span className="inline-block rounded-md border-2 border-foreground bg-background px-2 py-0.5 font-mono text-lg font-bold tracking-widest">{v.patente}</span>
                     <p className="mt-2 truncate font-medium">{[v.marca, v.modelo, v.anio].filter(Boolean).join(" ") || "Sin datos del modelo"}</p>
-                    <p className="flex items-center gap-1 truncate text-sm text-muted-foreground"><User className="size-3.5 shrink-0" />{v.cliente?.nombre ?? "Sin dueño"}</p>
+                    <p className="flex items-center gap-1 truncate text-sm text-muted-foreground"><User className="size-3.5 shrink-0" />{v.cliente?.nombre ?? "Sin dueño"}</p>{v.cliente?.dni_cuit && <p className="text-xs text-muted-foreground">DNI: {v.cliente.dni_cuit}</p>}{v.cliente?.telefono && <p className="text-xs text-muted-foreground">{v.cliente.telefono}</p>}
                   </div>
                   {wa && (
                     <a href={wa} target="_blank" rel="noreferrer" className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${v.cliente?.nombre}`}>
@@ -100,10 +100,10 @@ function ClientesPage() {
           {clientesFiltrados.map((c) => {
             const wa = linkWhatsApp(c.telefono);
             return (
-              <div key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-dashed bg-card p-4">
+              <div key={c.id} className={vista === "lista" ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-dashed bg-card p-3" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-dashed bg-card p-4"}>
                 <div className="min-w-0">
                   <p className="truncate font-medium">{c.nombre}</p>
-                  <p className="text-sm text-muted-foreground">Cliente sin vehículo</p>
+                  <p className="text-sm text-muted-foreground">Cliente sin vehículo{c.dni_cuit ? ` · DNI ${c.dni_cuit}` : ""}{c.telefono ? ` · ${c.telefono}` : ""}</p>
                 </div>
                 {wa && <a href={wa} target="_blank" rel="noreferrer" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${c.nombre}`}><MessageCircle className="size-5" /></a>}
               </div>
