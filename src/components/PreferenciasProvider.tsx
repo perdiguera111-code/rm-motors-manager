@@ -175,7 +175,7 @@ const traducciones: Record<Idioma, Record<string, string>> = {
  }
 };
 const colores: Record<Tema, {primary:string; accent:string; sidebar:string}> = {
- rojo:{primary:"oklch(0.68 0.19 45)",accent:"oklch(0.96 0.035 55)",sidebar:"oklch(0.68 0.19 45)"},
+ rojo:{primary:"oklch(0.57 0.22 27)",accent:"oklch(0.95 0.045 27)",sidebar:"oklch(0.57 0.22 27)"},
  azul:{primary:"oklch(0.55 0.19 255)",accent:"oklch(0.94 0.035 255)",sidebar:"oklch(0.58 0.18 255)"},
  verde:{primary:"oklch(0.55 0.16 155)",accent:"oklch(0.94 0.035 155)",sidebar:"oklch(0.58 0.16 155)"},
  violeta:{primary:"oklch(0.56 0.2 300)",accent:"oklch(0.94 0.035 300)",sidebar:"oklch(0.58 0.2 300)"},
