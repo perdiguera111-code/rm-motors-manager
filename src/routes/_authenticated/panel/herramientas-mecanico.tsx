@@ -131,7 +131,7 @@ function HerramientasMecanicoPage() {
     mutationFn: async () => {
       if (!usuario.data?.id) throw new Error("La sesión expiró.");
       if (nombreMecanico.trim().length < 2) throw new Error("Ingresá tu nombre o apodo de trabajo.");
-      const { error } = await db.from("mecanicos_perfiles").upsert({ user_id: usuario.data.id, taller_id: taller!.id, nombre_visible: nombreMecanico.trim(), especialidad: especialidadMecanico.trim() || null }, { onConflict: "user_id" });
+      const { error } = await db.from("mecanicos_perfiles").upsert({ user_id: usuario.data.id, taller_id: taller!.id, nombre_visible: nombreMecanico.trim(), especialidad: especialidadMecanico.trim() || null }, { onConflict: "taller_id,user_id" });
       if (error) throw error;
     },
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["herramientas-perfiles", taller?.id] }); toast.success("Perfil del mecánico guardado."); },
