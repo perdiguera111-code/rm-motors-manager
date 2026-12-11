@@ -158,3 +158,15 @@
   .oblea { position: fixed; left: 0; top: 0; }
   .no-print { display: none !important; }
 }
+
+/* Contraste de botones blancos en modo oscuro: evita texto blanco sobre fondo blanco. */
+.dark button.bg-white,
+.dark a.bg-white,
+.dark [role="button"].bg-white {
+  color: oklch(0.2 0.02 255) !important;
+}
+.dark button.bg-white svg,
+.dark a.bg-white svg,
+.dark [role="button"].bg-white svg {
+  color: currentColor;
+}
