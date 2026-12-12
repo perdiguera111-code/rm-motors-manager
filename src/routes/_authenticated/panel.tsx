@@ -156,7 +156,7 @@ function PanelLayout() {
 
       {/* Menú inferior (celular) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background md:hidden">
-        {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(0, 4).map((s) => (
+        {seccionesVisibles.slice(0, 4).map((s) => (
           <Link key={s.to} to={s.to} activeOptions={{ exact: true }}
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
             activeProps={{ className: "text-[#F97316]" }}>
@@ -172,7 +172,7 @@ function PanelLayout() {
         <SheetContent side="bottom" className="rounded-t-2xl">
           <SheetHeader><SheetTitle className="flex items-center gap-2"><Menu className="size-4" /> {traducir("Más secciones")}</SheetTitle></SheetHeader>
           <div className="grid max-h-[65vh] gap-1 overflow-y-auto px-4 pb-6">
-            {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(4).map((s) => (
+            {seccionesVisibles.slice(4).map((s) => (
               <Link key={s.to} to={s.to} onClick={() => setMasAbierto(false)}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-muted"
                 activeProps={{ className: "bg-accent text-accent-foreground" }}>
