@@ -110,6 +110,13 @@ function ConfiguracionPage(){
  return <div className="space-y-6">
   <header><h1 className="font-display text-2xl font-bold">{traducir("Configuración")}</h1><p className="text-sm text-muted-foreground">{traducir("Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.")}</p></header>
   <GestionSucursales />
+      {taller?.rol === "dueno" && (
+        <section className="mt-5 rounded-xl border bg-card p-5">
+          <h2 className="font-semibold">Empleados y permisos</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Agregá empleados u otros propietarios, elegí las sucursales a las que pueden ingresar y definí si tendrán acceso limitado o completo.</p>
+          <Link to="/panel/empleados" className="mt-3 inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">Administrar equipo y accesos</Link>
+        </section>
+      )}
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> {traducir("Datos del taller")}</h2>
    {taller?.rol!=="dueno"&&<p className="mb-3 rounded-lg bg-muted p-3 text-sm">{traducir("Tu usuario puede consultar esta información, pero sólo el dueño puede editarla.")}</p>}
