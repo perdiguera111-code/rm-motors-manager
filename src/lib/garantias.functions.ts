@@ -11,12 +11,13 @@ const solicitudSchema = z.object({
 export const solicitarRevisionGarantia = createServerFn({ method: "POST" })
   .validator((input) => solicitudSchema.parse(input))
   .handler(async ({ data }): Promise<{ id: string }> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const rpc = supabaseAdmin.rpc as unknown as (
-      functionName: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: string | null; error: { message: string } | null }>;
-    const { data: id, error } = await rpc("solicitar_revision_garantia", {
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) throw new Error("No está configurado el acceso a Supabase.");
+    const publicClient = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: id, error } = await publicClient.rpc("solicitar_revision_garantia", {
       _token: data.token,
       _certificado_id: data.certificadoId,
       _descripcion: data.descripcion,
