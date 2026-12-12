@@ -38,7 +38,7 @@ function AuthPage(){
   if(cargando)return;setCargando(true);
   try{
    const {data,error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/panel",skipBrowserRedirect:true}});
-   if(error)throw error;
+   if(error){if(/unsupported provider|provider is not enabled/i.test(error.message))throw new Error("El acceso con Google todavía no está habilitado en Supabase Auth. Hay que configurar el Client ID y Client Secret de Google en el proyecto de autenticación.");throw error;}
    if(!data.url)throw new Error("Supabase no devolvió la dirección de acceso de Google.");
    const comprobacion=await fetch(data.url,{method:"GET",redirect:"manual",headers:{apikey:supabase.supabaseKey}});
    if(comprobacion.status>=400){
@@ -48,7 +48,7 @@ function AuthPage(){
     throw new Error(mensaje||"Google rechazó el inicio de sesión. Revisá la configuración del proveedor.");
    }
    window.location.assign(data.url);
-  }catch(err){toast.error(err instanceof Error?err.message:"No se pudo iniciar con Google.");setCargando(false);}
+  }catch(err){const mensaje=err instanceof Error?err.message:"No se pudo iniciar con Google.";toast.error(/unsupported provider|provider is not enabled/i.test(mensaje)?"El acceso con Google todavía no está habilitado en Supabase Auth. Hay que configurar el Client ID y Client Secret de Google en el proyecto de autenticación.":mensaje);setCargando(false);}
  }
  async function pedirRecuperacion(e:React.FormEvent){
   e.preventDefault();if(!email.trim()){toast.error("Ingresá el email de tu cuenta.");return;}setCargando(true);
