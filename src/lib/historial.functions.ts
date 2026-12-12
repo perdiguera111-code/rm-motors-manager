@@ -1,10 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 export type EvidenciaPublica = { fase: string; leyenda: string; url: string };
 export type GarantiaPublicaQR = {
   id: string;
   descripcion: string;
+  orden_numero: number;
+  trabajo_descripcion: string;
+  estado_proceso: string;
+  orden_actualizada_en: string;
   aplica: boolean;
   fecha_inicio: string;
   fecha_vencimiento: string | null;
@@ -30,46 +35,21 @@ export type HistorialPublico = {
 // Public: the QR token only returns an explicit allowlist. Private notes, prices,
 // payments, diagnostics, customer contact details and staff-only data never leave the server.
 export const getHistorialPublico = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ token: z.string().min(16).max(64) }).parse(d))
+  .validator((data: { token: string }) => data)
   .handler(async ({ data }): Promise<HistorialPublico | null> => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: res, error } = await supabaseAdmin.rpc("historial_publico", { _token: data.token });
+    const url = process.env.SUPABASE_URL;
+    const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) throw new Error("No está configurado el acceso público a Supabase.");
+
+    const publicClient = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: result, error } = await publicClient.functions.invoke("historial-publico", {
+      body: { token: data.token },
+    });
     if (error) {
-      console.error(error);
-      throw new Error("No se pudo cargar el historial");
+      console.error("getHistorialPublico:", error.message);
+      throw new Error("No se pudo cargar el historial del vehículo.");
     }
-    if (!res) return null;
-    const r = res as unknown as {
-      taller: { nombre: string; telefono: string | null; direccion: string | null; logo_path: string | null };
-      vehiculo: HistorialPublico["vehiculo"];
-      seguimiento: SeguimientoPublico | null;
-      trabajos: HistorialPublico["trabajos"];
-      garantias: Omit<GarantiaPublicaQR, "evidencias">[] & {
-        evidencias: { fase: string; leyenda: string; storage_path: string }[];
-      }[];
-    };
-
-    let logoUrl: string | null = null;
-    if (r.taller.logo_path) {
-      const { data: signed } = await supabaseAdmin.storage.from("logos").createSignedUrl(r.taller.logo_path, 60 * 60);
-      logoUrl = signed?.signedUrl ?? null;
-    }
-
-    const garantias = await Promise.all((r.garantias ?? []).map(async (garantia) => {
-      const evidencias = await Promise.all((garantia.evidencias ?? []).map(async (evidencia) => {
-        const { data: signed } = await supabaseAdmin.storage
-          .from("repair-evidence-public")
-          .createSignedUrl(evidencia.storage_path, 60 * 30);
-        return signed?.signedUrl ? { fase: evidencia.fase, leyenda: evidencia.leyenda, url: signed.signedUrl } : null;
-      }));
-      return { ...garantia, evidencias: evidencias.filter((item): item is EvidenciaPublica => item !== null) };
-    }));
-
-    return {
-      taller: { nombre: r.taller.nombre, telefono: r.taller.telefono, direccion: r.taller.direccion, logoUrl },
-      vehiculo: r.vehiculo,
-      seguimiento: r.seguimiento ?? null,
-      trabajos: r.trabajos ?? [],
-      garantias,
-    };
+    return (result ?? null) as HistorialPublico | null;
   });

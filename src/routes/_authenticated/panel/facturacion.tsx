@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CreditCard, ExternalLink, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
+import { CreditCard, ExternalLink, Loader2, RefreshCw, ShieldCheck, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { miTallerQuery } from "@/lib/taller";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +14,15 @@ type BillingData = {
     periodo_hasta: string | null;
     gracia_hasta: string | null;
     licencia_de_por_vida_otorgada_en: string | null;
+    pago_dividido_habilitado?: boolean;
+    pago_dividido_bloqueado?: boolean;
+    oportunidades_regularizacion_usadas?: number;
+    saldo_pendiente_centavos?: number;
   } | null;
+  assistance_requests?: Array<{
+    id: string; motivo: string; importe_disponible_centavos: number | null;
+    fecha_compromiso: string | null; estado: string; respuesta_admin: string | null; creado_en: string;
+  }>;
   payments: Array<{
     id: string;
     modalidad: "mensual" | "de_por_vida";
@@ -40,6 +48,11 @@ function Facturacion() {
   const [cargando, setCargando] = useState(true);
   const [comprando, setComprando] = useState<"mensual" | "de_por_vida" | null>(null);
   const [cancelando, setCancelando] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [motivoAyuda, setMotivoAyuda] = useState("");
+  const [importeDisponible, setImporteDisponible] = useState("");
+  const [fechaCompromiso, setFechaCompromiso] = useState("");
+  const [enviandoAyuda, setEnviandoAyuda] = useState(false);
 
   async function cargar() {
     setCargando(true);
@@ -48,8 +61,11 @@ function Facturacion() {
       if (error) throw error;
       if (result?.error) throw new Error(result.error);
       setData(result as BillingData);
+      setErrorCarga(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo consultar la facturación.");
+      setData(null);
+      setErrorCarga(error instanceof Error ? error.message : "No se pudo consultar la facturación.");
+      toast.error("No se pudo verificar el servicio de facturación.");
     } finally {
       setCargando(false);
     }
@@ -71,6 +87,29 @@ function Facturacion() {
     } finally {
       setCancelando(false);
     }
+  }
+
+  async function solicitarAyuda(e: React.FormEvent) {
+    e.preventDefault();
+    if (motivoAyuda.trim().length < 20) return toast.error("Contanos un poco más sobre tu situación (mínimo 20 caracteres).");
+    setEnviandoAyuda(true);
+    try {
+      const { data: result, error } = await supabase.functions.invoke("billing-checkout", {
+        body: {
+          action: "request-payment-help",
+          motivo: motivoAyuda.trim(),
+          importe_disponible_centavos: importeDisponible.trim() ? Math.round(Number(importeDisponible.replace(",", ".")) * 100) : null,
+          fecha_compromiso: fechaCompromiso || null,
+        },
+      });
+      if (error) throw error;
+      if (result?.error) throw new Error(result.error);
+      toast.success("Solicitud enviada. La administración revisará tu situación.");
+      setMotivoAyuda(""); setImporteDisponible(""); setFechaCompromiso("");
+      await cargar();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo enviar la solicitud.");
+    } finally { setEnviandoAyuda(false); }
   }
 
   async function comprar(modalidad: "mensual" | "de_por_vida") {
@@ -101,6 +140,7 @@ function Facturacion() {
         <Button variant="outline" onClick={() => void cargar()} disabled={cargando}><RefreshCw className="mr-2 size-4" />Actualizar</Button>
       </header>
 
+      {errorCarga && !cargando && <section role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm"><p className="font-semibold">Facturación no disponible</p><p className="mt-1 text-muted-foreground">No se pudo consultar el estado de pagos. No inicies una compra hasta que el servicio de facturación esté desplegado y verificado. Actualizá para volver a intentar.</p></section>}
       <section className="rounded-2xl border bg-card p-5">
         <div className="flex items-center gap-3"><div className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><CreditCard /></div><div><h2 className="font-semibold">Un solo producto. Todas las funciones.</h2><p className="text-sm text-muted-foreground">Elegí cómo pagar; las herramientas son exactamente las mismas.</p></div></div>
         {cargando ? <div className="mt-5"><Loader2 className="size-5 animate-spin" /></div> : subscription ? (
@@ -119,14 +159,31 @@ function Facturacion() {
         <section className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pago recurrente</p><h2 className="mt-2 text-xl font-bold">Mensual</h2><p className="mt-2 text-sm text-muted-foreground">Un cobro por mes. Podés cancelar la renovación y conservar el acceso hasta el período ya abonado.</p>
-            <Button className="mt-5 w-full" onClick={() => void comprar("mensual")} disabled={Boolean(comprando) || cargando}>{comprando === "mensual" && <Loader2 className="mr-2 size-4 animate-spin" />}Continuar con pago mensual <ExternalLink className="ml-2 size-4" /></Button>
+            <Button className="mt-5 w-full" onClick={() => void comprar("mensual")} disabled={Boolean(comprando) || cargando || Boolean(errorCarga)}>{comprando === "mensual" && <Loader2 className="mr-2 size-4 animate-spin" />}Continuar con pago mensual <ExternalLink className="ml-2 size-4" /></Button>
           </article>
           <article className="rounded-2xl border bg-card p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pago único</p><h2 className="mt-2 text-xl font-bold">De por vida</h2><p className="mt-2 text-sm text-muted-foreground">Un único pago mayor. La licencia permanente incluye el mismo producto y las mismas funciones.</p>
-            <Button variant="outline" className="mt-5 w-full" onClick={() => void comprar("de_por_vida")} disabled={Boolean(comprando) || cargando}>{comprando === "de_por_vida" && <Loader2 className="mr-2 size-4 animate-spin" />}Comprar licencia permanente <ExternalLink className="ml-2 size-4" /></Button>
+            <Button variant="outline" className="mt-5 w-full" onClick={() => void comprar("de_por_vida")} disabled={Boolean(comprando) || cargando || Boolean(errorCarga)}>{comprando === "de_por_vida" && <Loader2 className="mr-2 size-4 animate-spin" />}Comprar licencia permanente <ExternalLink className="ml-2 size-4" /></Button>
           </article>
         </section>
       )}
+
+      <section className="rounded-2xl border bg-card p-5">
+        <div className="flex items-center gap-3"><HandHeart className="size-6 text-primary" /><div><h2 className="font-semibold">Solicitar ayuda de pago</h2><p className="text-sm text-muted-foreground">Si estás atravesando un problema financiero, podés explicar tu situación y pedir una facilidad de pago.</p></div></div>
+        {subscription?.pago_dividido_habilitado && !subscription.pago_dividido_bloqueado && <p className="mt-3 rounded-lg bg-emerald-500/10 p-3 text-sm">Tenés habilitado el beneficio de pago dividido. Los saldos pendientes se acumulan; no se condona ninguna mensualidad.</p>}
+        {subscription?.pago_dividido_bloqueado && <p className="mt-3 rounded-lg bg-amber-500/10 p-3 text-sm">El beneficio de pago dividido está suspendido. Podés solicitar una revisión a la administración.</p>}
+        {subscription?.saldo_pendiente_centavos ? <p className="mt-2 text-sm">Saldo pendiente registrado: <strong>{importe(subscription.saldo_pendiente_centavos)}</strong>.</p> : null}
+        <form onSubmit={solicitarAyuda} className="mt-4 grid gap-3">
+          <label className="grid gap-1 text-sm"><span className="font-medium">Contanos qué situación estás atravesando</span><textarea required minLength={20} maxLength={1500} rows={4} value={motivoAyuda} onChange={(e) => setMotivoAyuda(e.target.value)} placeholder="Por ejemplo: este mes bajó el trabajo y necesito organizar el pago..." className="w-full rounded-lg border bg-background px-3 py-2" /></label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm"><span className="font-medium">¿Cuánto podrías abonar ahora? (ARS, opcional)</span><input type="number" min="0" step="0.01" value={importeDisponible} onChange={(e) => setImporteDisponible(e.target.value)} placeholder="Ej. 100000" className="w-full rounded-lg border bg-background px-3 py-2" /></label>
+            <label className="grid gap-1 text-sm"><span className="font-medium">Fecha estimada para completar (opcional)</span><input type="date" value={fechaCompromiso} onChange={(e) => setFechaCompromiso(e.target.value)} className="w-full rounded-lg border bg-background px-3 py-2" /></label>
+          </div>
+          <p className="text-xs text-muted-foreground">Enviar la solicitud no pausa vencimientos, no elimina deudas ni garantiza su aprobación. La administración te responderá desde el panel.</p>
+          <Button type="submit" disabled={enviandoAyuda || cargando || !motivoAyuda.trim()}>{enviandoAyuda && <Loader2 className="mr-2 size-4 animate-spin" />}Enviar solicitud de ayuda</Button>
+        </form>
+        {data?.assistance_requests?.length ? <div className="mt-5 space-y-2"><h3 className="text-sm font-semibold">Tus solicitudes anteriores</h3>{data.assistance_requests.map((request) => <article key={request.id} className="rounded-lg border p-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><strong className="capitalize">{request.estado}</strong><span className="text-muted-foreground">{new Date(request.creado_en).toLocaleDateString("es-AR")}</span></div><p className="mt-1 whitespace-pre-wrap">{request.motivo}</p>{request.respuesta_admin && <p className="mt-2 text-muted-foreground">Respuesta: {request.respuesta_admin}</p>}</article>)}</div> : null}
+      </section>
 
       <section className="rounded-2xl border bg-card p-5">
         <h2 className="font-semibold">Historial de pagos</h2>

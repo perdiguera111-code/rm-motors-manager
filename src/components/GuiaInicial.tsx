@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { usePreferencias } from "@/components/PreferenciasProvider";
 import { guiaCompletadaParaTaller, metadataConGuiaCompletada } from "@/lib/guia-inicial";
 
 type GuiaInicialProps = {
@@ -52,6 +53,7 @@ const PASOS = [
 ];
 
 export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
+  const { traducir } = usePreferencias();
   const [abierta, setAbierta] = useState(false);
   const [paso, setPaso] = useState(0);
   const [guardando, setGuardando] = useState(false);
@@ -103,10 +105,10 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
         type="button"
         onClick={abrirGuia}
         className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition hover:bg-accent sm:px-3"
-        aria-label="Abrir guía de uso"
+        aria-label={traducir("Abrir guía de uso")}
       >
         <CircleHelp className="size-4" />
-        <span>Guía</span>
+        <span>{traducir("Guía")}</span>
       </button>
 
       {abierta && (
@@ -120,7 +122,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-primary">
                 <BookOpen className="size-5" />
-                <span className="text-sm font-semibold">Primeros pasos · {nombreTaller}</span>
+                <span className="text-sm font-semibold">{traducir("Primeros pasos")} · {nombreTaller}</span>
               </div>
               <span className="text-xs tabular-nums text-muted-foreground">{paso + 1} de {PASOS.length}</span>
             </div>
@@ -130,12 +132,12 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
             </div>
 
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {paso === 0 ? "Bienvenida" : `Módulo ${paso} `}
+              {paso === 0 ? traducir("Bienvenida") : `${traducir("Módulo")} ${paso}`}
             </p>
-            <h2 id="guia-inicial-titulo" className="font-display text-2xl font-bold">{actual.titulo}</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">{actual.descripcion}</p>
+            <h2 id="guia-inicial-titulo" className="font-display text-2xl font-bold">{traducir(actual.titulo)}</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">{traducir(actual.descripcion)}</p>
             <div className="mt-4 rounded-xl bg-muted/70 p-4 text-sm leading-6">
-              {actual.detalle}
+              {traducir(actual.detalle)}
             </div>
 
             {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
@@ -147,7 +149,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                 disabled={guardando}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
               >
-                Omitir guía
+                {traducir("Omitir guía")}
               </button>
               <div className="flex items-center gap-2">
                 {paso > 0 && (
@@ -157,7 +159,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                     disabled={guardando}
                     className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
                   >
-                    <ChevronLeft className="size-4" /> Atrás
+                    <ChevronLeft className="size-4" /> {traducir("Atrás")}
                   </button>
                 )}
                 {paso < PASOS.length - 1 ? (
@@ -167,7 +169,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                     disabled={guardando}
                     className="inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
-                    Siguiente <ChevronRight className="size-4" />
+                    {traducir("Siguiente")} <ChevronRight className="size-4" />
                   </button>
                 ) : (
                   <button
@@ -176,13 +178,13 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
                     disabled={guardando}
                     className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
-                    <Check className="size-4" /> {guardando ? "Guardando…" : "Finalizar"}
+                    <Check className="size-4" /> {guardando ? traducir("Guardando…") : traducir("Finalizar")}
                   </button>
                 )}
               </div>
             </div>
             <p className="mt-4 text-center text-xs text-muted-foreground">
-              Esta guía aparece una sola vez por usuario y taller. Podés volver a verla desde «Guía».
+              {traducir("Esta guía aparece una sola vez por usuario y taller. Podés volver a verla desde «Guía».")}
             </p>
           </section>
         </div>

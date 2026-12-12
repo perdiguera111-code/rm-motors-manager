@@ -1,35 +1,148 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw, Wallet, TrendingUp, Clock3 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
-import { SECCIONES } from "@/lib/secciones";
+import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
+import { usePreferencias } from "@/components/PreferenciasProvider";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
   head: () => ({ meta: [{ title: "Inicio · R&M Motors" }] }),
   component: Inicio,
 });
 
+const TARJETAS_INICIO = [
+  { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Creá órdenes, registrá reparaciones y seguí su progreso" },
+  { to: "/panel/diagnostico", titulo: "Diagnóstico automotor", descripcion: "Registrá DTC, mediciones, pruebas y conclusiones por vehículo" },
+  { to: "/panel/herramientas-mecanico", titulo: "Herramientas del mecánico", descripcion: "Checklist de entrega, mediciones, horas y calculadoras técnicas" },
+  { to: "/panel/recordatorios", titulo: "Recordatorios", descripcion: "Programá mantenimientos, seguimientos y avisos del taller" },
+  { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
+  { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
+  { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
+  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes y vehículos" },
+  { to: "/panel/historial", titulo: "Historial del taller", descripcion: "Órdenes anteriores, vehículos y trabajos realizados" },
+  { to: "/panel/turnos", titulo: "Turnos", descripcion: "Organizá las visitas y horarios" },
+  { to: "/panel/caja", titulo: "Caja", descripcion: "Ingresos, egresos y movimientos" },
+  { to: "/panel/stock", titulo: "Stock", descripcion: "Repuestos y control de existencias" },
+  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Datos, equipo, seguridad y apariencia" },
+  { to: "/panel/empleados", titulo: "Empleados y permisos", descripcion: "Invitá integrantes y administrá sus accesos" },
+  { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
+  { to: "/panel/presupuestos", titulo: "Presupuestos", descripcion: "Cotizaciones, IVA, descuentos y aprobación" },
+  { to: "/panel/codigos-qr", titulo: "Gestión de códigos QR", descripcion: "Generar, importar y asignar códigos QR" },
+  { to: "/panel/revisiones", titulo: "Hojas de revisión", descripcion: "Inspecciones de los mecánicos" },
+] as const;
+
 function Inicio() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
+  const { traducir } = usePreferencias();
+  const [editar, setEditar] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [orden, setOrden] = useState<string[]>(TARJETAS_INICIO.map((x) => x.to));
+  const [ocultas, setOcultas] = useState<string[]>([]);
+  const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;
+  const resumenCaja = useQuery({
+    queryKey: ["dashboard-caja", taller?.id],
+    enabled: Boolean(taller?.id) && taller?.rol === "dueno",
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const [movimientosRes, ordenesRes, sesionRes] = await Promise.all([
+        supabase.from("movimientos_caja").select("tipo,monto,orden_id,medio_pago,sesion_id").eq("taller_id", taller!.id),
+        supabase.from("ordenes_trabajo").select("id,total,estado").eq("taller_id", taller!.id),
+        supabase.from("caja_sesiones").select("id,saldo_inicial").eq("taller_id", taller!.id).eq("estado", "abierta").maybeSingle(),
+      ]);
+      if (movimientosRes.error) throw movimientosRes.error;
+      if (ordenesRes.error) throw ordenesRes.error;
+      if (sesionRes.error) throw sesionRes.error;
+      const movimientos = movimientosRes.data ?? [];
+      const ordenes = ordenesRes.data ?? [];
+      const ingresos = movimientos.filter((m) => m.tipo === "ingreso").reduce((s, m) => s + Number(m.monto || 0), 0);
+      const pendientes = ordenes.filter((o) => o.estado !== "cancelado").reduce((s, o) => {
+        const cobrado = movimientos.filter((m) => m.orden_id === o.id && m.tipo === "ingreso").reduce((v, m) => v + Number(m.monto || 0), 0);
+        return s + Math.max(0, Number(o.total || 0) - cobrado);
+      }, 0);
+      const sesion = sesionRes.data;
+      const movimientosSesion = sesion ? movimientos.filter((m) => m.sesion_id === sesion.id && m.medio_pago === "efectivo") : [];
+      const disponible = sesion ? Number(sesion.saldo_inicial || 0) + movimientosSesion.reduce((s, m) => s + (m.tipo === "ingreso" ? 1 : -1) * Number(m.monto || 0), 0) : 0;
+      return { ingresos, pendientes, disponible, cajaAbierta: Boolean(sesion) };
+    },
+  });
+  const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+
+  useEffect(() => {
+    let activo = true;
+    void supabase.auth.getUser().then(({ data }) => { if (activo) setUserId(data.user?.id ?? null); });
+    return () => { activo = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !taller?.id) return;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as { orden?: string[]; ocultas?: string[] };
+      if (Array.isArray(parsed.orden)) setOrden([...parsed.orden.filter((x) => TARJETAS_INICIO.some((t) => t.to === x)), ...TARJETAS_INICIO.map((t) => t.to).filter((x) => !parsed.orden!.includes(x))]);
+      if (Array.isArray(parsed.ocultas)) setOcultas(parsed.ocultas.filter((x) => TARJETAS_INICIO.some((t) => t.to === x)));
+    } catch { localStorage.removeItem(storageKey); }
+  }, [storageKey, userId, taller?.id]);
+
+  function guardar(nextOrder: string[], nextHidden: string[]) {
+    setOrden(nextOrder);
+    setOcultas(nextHidden);
+    if (userId && taller?.id) localStorage.setItem(storageKey, JSON.stringify({ orden: nextOrder, ocultas: nextHidden }));
+  }
+
+  function mover(path: string, direction: -1 | 1) {
+    const next = [...orden];
+    const from = next.indexOf(path);
+    const to = from + direction;
+    if (to < 0 || to >= next.length) return;
+    [next[from], next[to]] = [next[to], next[from]];
+    guardar(next, ocultas);
+  }
+
+  const visibles = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && !ocultas.includes(x.to) && (taller?.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(x.to))));
+  const editables = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && (taller?.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(x.to))));
+  const iconos = new Map(SECCIONES.map((s) => [s.to, s.icon]));
+
   return (
-    <div>
-      <p className="text-sm text-muted-foreground">¡Hola!</p>
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">Bienvenido a {taller?.nombre}</h1>
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno").slice(1).map((s) => (
-          <Link key={s.to} to={s.to} className="group rounded-2xl border bg-card p-4 transition hover:border-primary hover:shadow-md sm:p-5">
-            <div className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground">
-              <s.icon className="size-5" />
-            </div>
-            <p className="mt-3 font-semibold">{s.label}</p>
-            <p className="text-xs text-muted-foreground">
-              {s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
-                : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
-                : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
-                : s.to === "/panel/biblioteca-tecnica" ? "Manuales Toyota por modelo, motor y chasis"
-                : "Próximamente"}
-            </p>
-          </Link>
-        ))}
+    <div className="mx-auto w-full max-w-6xl">
+      <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
+      <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">{traducir("Bienvenido a")} {taller?.nombre || "R&M Motors"}</h1>
+      {taller?.rol === "dueno" && <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.ingresos)}</p>
+        </Link>
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" /> Pendiente de cobro</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.pendientes)}</p>
+        </Link>
+        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" /> Disponible en caja</p>
+          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.disponible)}</p>
+          {!resumenCaja.isPending && !resumenCaja.error && <p className="mt-1 text-xs text-muted-foreground">{resumenCaja.data.cajaAbierta ? "Caja abierta · efectivo disponible" : "Caja cerrada · sin saldo operativo"}</p>}
+        </Link>
+      </section>}
+      {taller?.rol === "dueno" && resumenCaja.error && <p className="text-xs text-destructive">No se pudo actualizar el resumen de caja. Revisá los movimientos desde Caja.</p>}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Tus accesos directos. Acomodalos como te resulte más cómodo.</p>
+        <Button variant="outline" size="sm" onClick={() => setEditar((v) => !v)}><Settings2 className="mr-2 size-4"/>{editar ? "Cerrar personalización" : "Personalizar inicio"}</Button>
+      </div>
+      {editar && <section className="mt-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Organizá tu panel</h2><p className="text-xs text-muted-foreground">Podés ocultar accesos, volver a mostrarlos y cambiar su orden. La configuración queda asociada a tu usuario en este dispositivo.</p></div><Button size="sm" variant="ghost" onClick={() => guardar(TARJETAS_INICIO.map((x) => x.to), [])}><RotateCcw className="mr-2 size-4"/>Restaurar diseño</Button></div>
+        <div className="mt-3 space-y-2">{editables.map((t, i) => t && <div key={t.to} className="flex items-center gap-2 rounded-lg border p-2"><span className="min-w-0 flex-1 text-sm font-medium">{t.titulo}</span><Button size="icon" variant="ghost" aria-label="Subir tarjeta" disabled={i===0} onClick={() => mover(t.to,-1)}><ArrowUp className="size-4"/></Button><Button size="icon" variant="ghost" aria-label="Bajar tarjeta" disabled={i===editables.length-1} onClick={() => mover(t.to,1)}><ArrowDown className="size-4"/></Button><Button size="sm" variant="outline" onClick={() => guardar(orden, ocultas.includes(t.to) ? ocultas.filter((x) => x!==t.to) : [...ocultas,t.to])}>{ocultas.includes(t.to) ? <><Eye className="mr-1 size-4"/>Mostrar</> : <><EyeOff className="mr-1 size-4"/>Ocultar</>}</Button></div>)}</div>
+      </section>}
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
+        {visibles.map((tarjeta) => {
+          const Icono = iconos.get(tarjeta.to);
+          return <Link key={tarjeta.to} to={tarjeta.to as never} className="group flex min-h-36 flex-col rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md sm:p-5">
+            <div className="grid size-11 place-items-center rounded-xl bg-accent text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">{Icono && <Icono className="size-5"/>}</div>
+            <p className="mt-3 font-semibold text-card-foreground">{traducir(tarjeta.titulo)}</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{traducir(tarjeta.descripcion)}</p>
+          </Link>;
+        })}
       </div>
     </div>
   );

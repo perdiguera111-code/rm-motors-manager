@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,11 @@ type Overview = {
     moneda: string; estado: string; creado_en: string; pagado_en: string | null;
     talleres?: { nombre?: string } | null;
   }>;
+  solicitudes?: Array<{
+    id: string; taller_id: string; motivo: string; importe_disponible_centavos: number | null;
+    fecha_compromiso: string | null; estado: string; respuesta_admin: string | null; creado_en: string;
+    talleres?: { nombre?: string } | null;
+  }>;
 };
 
 export const Route = createFileRoute("/plataforma")({
@@ -43,14 +48,14 @@ function Plataforma() {
   const [gracia, setGracia] = useState("5");
   const [guardando, setGuardando] = useState(false);
 
-  async function llamar(action: string, extra: Record<string, unknown> = {}) {
+  const llamar = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke("billing-admin", { body: { action, ...extra } });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     return data;
-  }
+  }, []);
 
-  async function cargar() {
+  const cargar = useCallback(async () => {
     setCargando(true);
     setNoAutorizado(false);
     try {
@@ -73,9 +78,27 @@ function Plataforma() {
     } finally {
       setCargando(false);
     }
+  }, [llamar]);
+
+  useEffect(() => { void cargar(); }, [cargar]);
+
+  async function resolverSolicitud(id: string, decision: "aprobada" | "rechazada") {
+    const respuesta = window.prompt(decision === "aprobada" ? "Nota para el taller (opcional):" : "Motivo del rechazo:");
+    if (respuesta === null) return;
+    try {
+      await llamar("resolve-assistance", { request_id: id, decision, respuesta_admin: respuesta });
+      toast.success(decision === "aprobada" ? "Solicitud aprobada y beneficio habilitado." : "Solicitud rechazada.");
+      await cargar();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo resolver la solicitud."); }
   }
 
-  useEffect(() => { void cargar(); }, []);
+  async function cambiarBeneficio(tallerId: string, habilitado: boolean) {
+    try {
+      await llamar("set-split-benefit", { taller_id: tallerId, habilitado });
+      toast.success(habilitado ? "Beneficio restituido." : "Beneficio suspendido.");
+      await cargar();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo actualizar el beneficio."); }
+  }
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -139,6 +162,17 @@ function Plataforma() {
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Talleres y licencias</h2>
           {overview?.talleres.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Taller</th><th className="p-2">Modalidad</th><th className="p-2">Estado</th><th className="p-2">Vigencia</th></tr></thead><tbody>{overview.talleres.map((t) => <tr key={t.taller_id} className="border-b"><td className="p-2 font-medium">{t.talleres?.nombre ?? t.taller_id}</td><td className="p-2">{t.modalidad === "mensual" ? "Mensual" : "De por vida"}</td><td className="p-2">{t.estado}</td><td className="p-2">{t.licencia_de_por_vida_otorgada_en ? "Permanente" : t.periodo_hasta ? new Date(t.periodo_hasta).toLocaleDateString("es-AR") : "—"}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay licencias registradas.</p>}
+        </section>
+
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="text-lg font-semibold">Solicitudes de ayuda de pago</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Revisá la situación del taller y decidí si habilitás el pago dividido. Aprobar la solicitud no condona deuda.</p>
+          {overview?.solicitudes?.length ? <div className="mt-4 space-y-3">{overview.solicitudes.map((s) => <article key={s.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{s.talleres?.nombre ?? s.taller_id}</strong><span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{s.estado}</span></div><p className="mt-2 whitespace-pre-wrap text-sm">{s.motivo}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Disponible: {money(s.importe_disponible_centavos)}</span><span>Fecha estimada: {s.fecha_compromiso ? new Date(s.fecha_compromiso).toLocaleDateString("es-AR") : "No indicada"}</span><span>Solicitud: {new Date(s.creado_en).toLocaleString("es-AR")}</span></div>{s.respuesta_admin && <p className="mt-2 text-sm">Respuesta: {s.respuesta_admin}</p>}{s.estado === "pendiente" && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => void resolverSolicitud(s.id, "aprobada")}>Aprobar y habilitar pago dividido</Button><Button size="sm" variant="outline" onClick={() => void resolverSolicitud(s.id, "rechazada")}>Rechazar</Button></div>}</article>)}</div> : <p className="mt-3 text-sm text-muted-foreground">No hay solicitudes de ayuda.</p>}
+        </section>
+
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="text-lg font-semibold">Beneficios de pago dividido</h2>
+          <div className="mt-3 space-y-2">{overview?.talleres.filter((t) => t.modalidad === "mensual").map((t) => <div key={t.taller_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"><div><strong>{t.talleres?.nombre ?? t.taller_id}</strong><p className="text-muted-foreground">Saldo: {money((t as typeof t & { saldo_pendiente_centavos?: number }).saldo_pendiente_centavos)} · Oportunidades usadas: {(t as typeof t & { oportunidades_regularizacion_usadas?: number }).oportunidades_regularizacion_usadas ?? 0}/3 · {(t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado ? "Beneficio suspendido" : (t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado ? "Habilitado" : "No habilitado"}</p></div><Button size="sm" variant="outline" onClick={() => void cambiarBeneficio(t.taller_id, !(t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado || Boolean((t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado))}>{(t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado && !(t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado ? "Suspender" : "Restituir beneficio"}</Button></div>)}</div>
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
