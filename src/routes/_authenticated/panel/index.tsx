@@ -5,7 +5,7 @@ import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw, Wallet, Trending
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
-import { SECCIONES } from "@/lib/secciones";
+import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
 import { usePreferencias } from "@/components/PreferenciasProvider";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
@@ -21,11 +21,13 @@ const TARJETAS_INICIO = [
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
   { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
   { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
-  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes, vehículos e historial" },
+  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes y vehículos" },
+  { to: "/panel/historial", titulo: "Historial del taller", descripcion: "Órdenes anteriores, vehículos y trabajos realizados" },
   { to: "/panel/turnos", titulo: "Turnos", descripcion: "Organizá las visitas y horarios" },
   { to: "/panel/caja", titulo: "Caja", descripcion: "Ingresos, egresos y movimientos" },
   { to: "/panel/stock", titulo: "Stock", descripcion: "Repuestos y control de existencias" },
   { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Datos, equipo, seguridad y apariencia" },
+  { to: "/panel/empleados", titulo: "Empleados y permisos", descripcion: "Invitá integrantes y administrá sus accesos" },
   { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
   { to: "/panel/presupuestos", titulo: "Presupuestos", descripcion: "Cotizaciones, IVA, descuentos y aprobación" },
   { to: "/panel/codigos-qr", titulo: "Gestión de códigos QR", descripcion: "Generar, importar y asignar códigos QR" },
@@ -42,7 +44,7 @@ function Inicio() {
   const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;
   const resumenCaja = useQuery({
     queryKey: ["dashboard-caja", taller?.id],
-    enabled: Boolean(taller?.id),
+    enabled: Boolean(taller?.id) && taller?.rol === "dueno",
     refetchInterval: 15000,
     queryFn: async () => {
       const [movimientosRes, ordenesRes, sesionRes] = await Promise.all([
@@ -100,15 +102,15 @@ function Inicio() {
     guardar(next, ocultas);
   }
 
-  const visibles = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && !ocultas.includes(x.to) && (x.to !== "/panel/facturacion" || taller?.rol === "dueno")));
-  const editables = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && (x.to !== "/panel/facturacion" || taller?.rol === "dueno")));
+  const visibles = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && !ocultas.includes(x.to) && (taller?.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(x.to))));
+  const editables = orden.map((path) => TARJETAS_INICIO.find((x) => x.to === path)).filter((x): x is (typeof TARJETAS_INICIO)[number] => Boolean(x && (taller?.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(x.to))));
   const iconos = new Map(SECCIONES.map((s) => [s.to, s.icon]));
 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
       <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">{traducir("Bienvenido a")} {taller?.nombre || "R&M Motors"}</h1>
-      <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
+      {taller?.rol === "dueno" && <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
         <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
           <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.ingresos)}</p>
@@ -122,8 +124,8 @@ function Inicio() {
           <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.disponible)}</p>
           {!resumenCaja.isPending && !resumenCaja.error && <p className="mt-1 text-xs text-muted-foreground">{resumenCaja.data.cajaAbierta ? "Caja abierta · efectivo disponible" : "Caja cerrada · sin saldo operativo"}</p>}
         </Link>
-      </section>
-      {resumenCaja.error && <p className="text-xs text-destructive">No se pudo actualizar el resumen de caja. Revisá los movimientos desde Caja.</p>}
+      </section>}
+      {taller?.rol === "dueno" && resumenCaja.error && <p className="text-xs text-destructive">No se pudo actualizar el resumen de caja. Revisá los movimientos desde Caja.</p>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">Tus accesos directos. Acomodalos como te resulte más cómodo.</p>
         <Button variant="outline" size="sm" onClick={() => setEditar((v) => !v)}><Settings2 className="mr-2 size-4"/>{editar ? "Cerrar personalización" : "Personalizar inicio"}</Button>
