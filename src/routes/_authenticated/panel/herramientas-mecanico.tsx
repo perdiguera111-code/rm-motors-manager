@@ -14,6 +14,16 @@ export const Route = createFileRoute("/_authenticated/panel/herramientas-mecanic
   head: () => ({ meta: [{ title: "Herramientas del mecánico · R&M Motors" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
   component: HerramientasMecanicoPage,
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+      <h1 className="font-display text-xl font-bold">No se pudieron cargar las herramientas del mecánico</h1>
+      <p className="text-sm text-muted-foreground">El error concreto es: {error instanceof Error ? error.message : String(error)}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={reset}>Reintentar</Button>
+        <Link to="/panel" className="inline-flex items-center rounded-md border px-4 py-2 text-sm">Volver al panel</Link>
+      </div>
+    </div>
+  ),
 });
 
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null };
