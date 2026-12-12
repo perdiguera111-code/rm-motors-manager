@@ -21,7 +21,7 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json().catch(() => ({}));
     const token = typeof body?.token === "string" ? body.token.trim() : "";
-    if (token.length < 16 || token.length > 64 || /\s/.test(token)) {
+    if (token.length < 16 || token.length > 256 || /\s/.test(token)) {
       return json({ error: "Código QR inválido" }, 400);
     }
 
