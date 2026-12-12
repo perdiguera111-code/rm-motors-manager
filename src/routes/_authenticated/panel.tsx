@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
-import { SECCIONES } from "@/lib/secciones";
+import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { GuiaInicial } from "@/components/GuiaInicial";
@@ -55,6 +55,7 @@ function PanelLayout() {
   }, [tallerId]);
 
   if (!taller) return null;
+  const seccionesVisibles = SECCIONES.filter((s) => taller.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(s.to));
 
   async function cambiarSucursal(tallerId: string) {
     if (!tallerId || tallerId === taller.id || cambiandoSucursal) return;
@@ -83,24 +84,24 @@ function PanelLayout() {
   const linkCls = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] md:flex">
+    <div className="panel-shell min-h-screen bg-background md:flex">
       {/* Menú lateral (computadora) */}
-      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-[#111827] text-gray-200 transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
-        <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-white">
-          <Wrench className="size-5 shrink-0 text-[#F97316]" />
+      <aside className={cn("sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all md:flex", colapsado ? "w-[72px]" : "w-64")}>
+        <div className="flex h-16 items-center gap-2 px-4 font-display text-lg font-bold text-sidebar-foreground">
+          <Wrench className="size-5 shrink-0 text-sidebar-primary" />
           {!colapsado && <span className="truncate">R&M Motors</span>}
         </div>
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
-          {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").map((s) => (
+          {seccionesVisibles.map((s) => (
             <Link key={s.to} to={s.to} activeOptions={{ exact: true }} title={s.label}
-              className={cn(linkCls, "text-gray-300 hover:bg-white/10 hover:text-white")}
-              activeProps={{ className: "bg-[#F97316] text-white hover:bg-[#F97316] hover:text-white" }}>
+              className={cn(linkCls, "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")}
+              activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground" }}>
               <s.icon className="size-5 shrink-0" />
               {!colapsado && <span className="truncate">{traducir(s.label)}</span>}
             </Link>
           ))}
         </nav>
-        <div className="space-y-1 border-t border-white/10 p-3">
+        <div className="space-y-1 border-t border-sidebar-border p-3">
           <button onClick={() => setColapsado((v) => !v)} className={cn(linkCls, "w-full")} aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}>
             {colapsado ? <PanelLeftOpen className="size-5 shrink-0" /> : <PanelLeftClose className="size-5 shrink-0" />}
             {!colapsado && "Colapsar"}
@@ -114,10 +115,10 @@ function PanelLayout() {
 
       <div className="min-w-0 flex-1 pb-20 md:pb-0">
         {/* Encabezado con datos del taller */}
-        <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-red-600 text-lg font-bold text-white">R</div>
+              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-lg font-bold text-primary-foreground">R</div>
               <div className="min-w-0">
                 <p className="truncate font-display font-bold leading-tight">{taller.nombre || "rym motors"}</p>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -131,7 +132,7 @@ function PanelLayout() {
                         value={taller.id}
                         disabled={cambiandoSucursal}
                         onChange={(event) => void cambiarSucursal(event.target.value)}
-                        className="max-w-[190px] rounded-md border border-gray-200 bg-white px-2 py-1 text-xs"
+                        className="max-w-[190px] rounded-md border border-border bg-background px-2 py-1 text-xs"
                       >
                         {sucursales.map((s) => <option key={s.taller_id} value={s.taller_id}>{s.nombre}</option>)}
                       </select>
@@ -142,7 +143,7 @@ function PanelLayout() {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <GuiaInicial tallerId={taller.id} nombreTaller={taller.nombre} />
-              <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800">
+              <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
                 {traducir(taller.rol === "mecanico" ? "Mecánico" : "Dueño")}
               </span>
             </div>
@@ -154,7 +155,7 @@ function PanelLayout() {
       </div>
 
       {/* Menú inferior (celular) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-gray-200 bg-white md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-background md:hidden">
         {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller.rol === "dueno").slice(0, 4).map((s) => (
           <Link key={s.to} to={s.to} activeOptions={{ exact: true }}
             className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground"
