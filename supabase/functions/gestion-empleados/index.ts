@@ -251,9 +251,23 @@ Deno.serve(async (req: Request) => {
       let target = users.find((user: any) => (user.email ?? "").toLowerCase() === email);
       let invitationSent = false;
       if (!target) {
-        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+        const origin = req.headers.get("origin");
+        let redirectTo: string | undefined;
+        if (origin) {
+          try {
+            const parsedOrigin = new URL(origin);
+            if (parsedOrigin.protocol === "https:" && parsedOrigin.hostname.endsWith(".vercel.app")) {
+              redirectTo = parsedOrigin.origin + "/auth";
+            }
+          } catch {
+            // Ignore malformed origins and use the Supabase project's configured Site URL.
+          }
+        }
+        const inviteOptions: { data: { full_name: string }; redirectTo?: string } = {
           data: { full_name: nombre },
-        });
+        };
+        if (redirectTo) inviteOptions.redirectTo = redirectTo;
+        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, inviteOptions);
         if (error) throw error;
         target = data.user;
         invitationSent = true;
