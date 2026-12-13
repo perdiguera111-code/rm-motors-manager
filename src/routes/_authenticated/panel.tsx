@@ -66,7 +66,9 @@ function PanelLayout() {
       await qc.cancelQueries();
       qc.clear();
       await qc.ensureQueryData(miTallerQuery);
-      toast.success("Sucursal cambiada correctamente.");
+      toast.success("Sucursal cambiada correctamente. Actualizando el panel…");
+      // Reinicia también los datos locales de la sección actual, no sólo la ficha del taller.
+      window.location.reload();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo cambiar de sucursal.");
     } finally {
