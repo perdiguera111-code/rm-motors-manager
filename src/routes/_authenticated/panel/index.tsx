@@ -98,7 +98,11 @@ function Inicio() {
     const from = next.indexOf(path);
     const to = from + direction;
     if (to < 0 || to >= next.length) return;
-    [next[from], next[to]] = [next[to], next[from]];
+    const fromPath = next[from];
+    const toPath = next[to];
+    if (!fromPath || !toPath) return;
+    next[from] = toPath;
+    next[to] = fromPath;
     guardar(next, ocultas);
   }
 
