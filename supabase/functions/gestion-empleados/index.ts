@@ -215,6 +215,7 @@ Deno.serve(async (req: Request) => {
         return {
           user_id: member.user_id,
           email: user?.email ?? "Correo no disponible",
+          invitacion_pendiente: !user?.email_confirmed_at,
           nombre: user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "",
           rol: member.rol as Role,
           acceso_completo: member.rol === "propietario" || (branchAccess.length > 0 && branchAccess.every((x) => x.puede_administrar)),
@@ -256,8 +257,9 @@ Deno.serve(async (req: Request) => {
         if (origin) {
           try {
             const parsedOrigin = new URL(origin);
-            if (parsedOrigin.protocol === "https:" && parsedOrigin.hostname.endsWith(".vercel.app")) {
-              redirectTo = parsedOrigin.origin + "/auth";
+            if (parsedOrigin.protocol === "https:" && (parsedOrigin.hostname.endsWith(".vercel.app") || parsedOrigin.hostname.endsWith(".netlify.app"))) {
+              // El invitado debe elegir su propia contraseña al aceptar la invitación.
+              redirectTo = parsedOrigin.origin + "/auth/restablecer";
             }
           } catch {
             // Ignore malformed origins and use the Supabase project's configured Site URL.
