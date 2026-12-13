@@ -302,20 +302,31 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (memberError) throw memberError;
       if (!member) return json({ error: "El integrante ya no pertenece a esta empresa." }, 404);
-      if (member.rol === "propietario") return json({ error: "Para proteger la propiedad, no se puede modificar un propietario desde esta acción." }, 403);
+      const requestedRole: Role = body?.rol === "propietario" ? "propietario" : "empleado";
+      if ((member.rol === "propietario" || requestedRole === "propietario") && !context.isOwner) {
+        return json({ error: "Sólo un propietario puede modificar los accesos de otro propietario o promover a alguien." }, 403);
+      }
+      if (member.rol === "propietario" && requestedRole !== "propietario") {
+        const { data: owners, error } = await admin.from("empresa_miembros")
+          .select("user_id").eq("empresa_id", context.empresaId).eq("rol", "propietario");
+        if (error) throw error;
+        if ((owners ?? []).length <= 1) return json({ error: "La empresa debe conservar al menos un propietario." }, 400);
+      }
 
-      const branchIds = Array.isArray(body?.sucursales)
-        ? [...new Set(body.sucursales.filter((id: unknown) => typeof id === "string"))]
-        : [];
-      if (!branchIds.length || branchIds.some((id) => !branchIdsAll.includes(id))) {
+      const requestedBranchIds = requestedRole === "propietario"
+        ? branchIdsAll
+        : Array.isArray(body?.sucursales)
+          ? [...new Set(body.sucursales.filter((id: unknown) => typeof id === "string"))]
+          : [];
+      if (!requestedBranchIds.length || requestedBranchIds.some((id) => !branchIdsAll.includes(id))) {
         return json({ error: "Seleccioná sucursales válidas para este integrante." }, 400);
       }
       await updateMemberAccess(
         admin,
         context.empresaId,
         userId,
-        branchIds,
-        "empleado",
+        requestedBranchIds,
+        requestedRole,
         body?.acceso_completo === true,
       );
       return json({ ok: true, message: "Permisos actualizados." });
