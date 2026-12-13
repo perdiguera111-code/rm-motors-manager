@@ -58,7 +58,7 @@ function PanelLayout() {
   const seccionesVisibles = SECCIONES.filter((s) => taller.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(s.to));
 
   async function cambiarSucursal(tallerId: string) {
-    if (!tallerId || tallerId === taller.id || cambiandoSucursal) return;
+    if (!taller || !tallerId || tallerId === taller.id || cambiandoSucursal) return;
     setCambiandoSucursal(true);
     try {
       const { error } = await supabase.rpc("seleccionar_sucursal", { _taller_id: tallerId });
