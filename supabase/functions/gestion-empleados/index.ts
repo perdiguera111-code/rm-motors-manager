@@ -332,6 +332,34 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, message: "Permisos actualizados." });
     }
 
+    if (action === "reenviar_acceso") {
+      const userId = typeof body?.user_id === "string" ? body.user_id : "";
+      if (!userId || userId === authData.user.id) return json({ error: "No podés reenviarte el acceso a vos mismo." }, 400);
+      const { data: member, error: memberError } = await admin.from("empresa_miembros")
+        .select("user_id").eq("empresa_id", context.empresaId).eq("user_id", userId).maybeSingle();
+      if (memberError) throw memberError;
+      if (!member) return json({ error: "El integrante ya no pertenece a esta empresa." }, 404);
+      const { data: invited, error: invitedError } = await admin.auth.admin.getUserById(userId);
+      if (invitedError) throw invitedError;
+      const email = invited.user?.email;
+      if (!email) return json({ error: "La cuenta no tiene un correo electrónico válido." }, 400);
+      const origin = req.headers.get("origin");
+      let redirectTo: string | undefined;
+      if (origin) {
+        try {
+          const parsedOrigin = new URL(origin);
+          if (parsedOrigin.protocol === "https:" && (parsedOrigin.hostname.endsWith(".vercel.app") || parsedOrigin.hostname.endsWith(".netlify.app"))) {
+            redirectTo = parsedOrigin.origin + "/auth/restablecer";
+          }
+        } catch {
+          // Use the Supabase project's configured Site URL for malformed origins.
+        }
+      }
+      const { error } = await admin.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
+      if (error) throw error;
+      return json({ ok: true, message: "Enviamos un correo para que pueda crear o restablecer su contraseña." });
+    }
+
     if (action === "quitar") {
       const userId = typeof body?.user_id === "string" ? body.user_id : "";
       if (!userId || userId === authData.user.id) return json({ error: "No podés quitar tu propio acceso." }, 400);
