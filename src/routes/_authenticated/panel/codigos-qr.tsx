@@ -13,6 +13,13 @@ export const Route=createFileRoute("/_authenticated/panel/codigos-qr")({
  head:()=>({meta:[{title:"Gestión de códigos QR · R&M Motors"}]}),
  loader:({context})=>context.queryClient.ensureQueryData(miTallerQuery),
  component:CodigosQRPage,
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+      <h1 className="font-display text-xl font-bold">No se pudo cargar esta sección</h1>
+      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <Button type="button" onClick={reset}>Reintentar</Button>
+    </div>
+  ),
 });
 type Codigo={id:string;codigo:string;estado:"disponible"|"asignado"|"desactivado";vehiculo_id:string|null;created_at:string};
 type DetectorQR = new (options:{formats:string[]})=>{detect:(source:HTMLVideoElement)=>Promise<{rawValue:string}[]>};
