@@ -37,8 +37,8 @@ export type HistorialPublico = {
 export const getHistorialPublico = createServerFn({ method: "GET" })
   .validator((data: { token: string }) => data)
   .handler(async ({ data }): Promise<HistorialPublico | null> => {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+    const url = process.env["SUPABASE_URL"];
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) throw new Error("No está configurado el acceso público a Supabase.");
 
     const publicClient = createClient(url, key, {
