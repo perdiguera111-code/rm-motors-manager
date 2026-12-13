@@ -13,6 +13,13 @@ export const Route = createFileRoute("/_authenticated/panel/presupuestos")({
   head: () => ({ meta: [{ title: "Presupuestos · R&M Motors" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
   component: PresupuestosPage,
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+      <h1 className="font-display text-xl font-bold">No se pudieron cargar los presupuestos</h1>
+      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <button type="button" onClick={reset} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Reintentar</button>
+    </div>
+  ),
 });
 type Linea = ItemPresupuesto & { costoUnitario: number };
 type Presupuesto = { id:string; numero:number; cliente_id:string|null; cliente_nombre:string|null; cliente_telefono:string|null; vehiculo_id:string|null; patente:string|null; marca:string|null; modelo:string|null; anio:number|null; observaciones:string|null; estado:string; iva_activo:boolean; iva_porcentaje:number; descuento_manual_activo:boolean; descuento_manual_porcentaje:number; iva_sobre:"neto_con_descuentos"|"subtotal_sin_descuentos"; total:number; orden_id:string|null; created_at:string };
