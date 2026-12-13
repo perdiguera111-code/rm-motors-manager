@@ -123,6 +123,12 @@ function EmpleadosPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo editar el integrante."),
   });
 
+  const reenviarAcceso = useMutation({
+    mutationFn: async (integrante: Integrante) => ejecutarAccion({ action: "reenviar_acceso", user_id: integrante.user_id }),
+    onSuccess: (data: any) => toast.success(data?.message ?? "Correo de acceso enviado."),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo enviar el correo de acceso."),
+  });
+
   const quitar = useMutation({
     mutationFn: async (integrante: Integrante) => ejecutarAccion({ action: "quitar", user_id: integrante.user_id }),
     onSuccess: async (data: any) => {
@@ -209,7 +215,7 @@ function EmpleadosPage() {
                 <div className="flex flex-wrap gap-2">{integrante.sucursales.map((sucursal) => <span key={sucursal.taller_id} className="rounded-md border px-2 py-1 text-xs">{sucursal.nombre} · {sucursal.puede_administrar ? "Completo" : "Limitado"}</span>)}</div>
                 {(integrante.user_id !== usuarioActual && (integrante.rol !== "propietario" || equipo.data?.puede_crear_propietarios)) && (
                   <div className="flex flex-wrap gap-2 border-t pt-3">
-                    <Button size="sm" variant="outline" onClick={() => { setEditando(integrante.user_id); setSucursalesEdicion(integrante.sucursales.map((x) => x.taller_id)); setAccesoEdicion(integrante.acceso_completo); setRolEdicion(integrante.rol === "propietario" ? "propietario" : "empleado"); }}>Editar invitación / accesos</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setEditando(integrante.user_id); setSucursalesEdicion(integrante.sucursales.map((x) => x.taller_id)); setAccesoEdicion(integrante.acceso_completo); setRolEdicion(integrante.rol === "propietario" ? "propietario" : "empleado"); }}>Editar invitación / accesos</Button><Button size="sm" variant="outline" disabled={reenviarAcceso.isPending} onClick={() => { if (window.confirm("¿Enviar a " + integrante.email + " un enlace seguro para crear o restablecer su contraseña?")) reenviarAcceso.mutate(integrante); }}>Enviar acceso por correo</Button>
                     {integrante.rol !== "propietario" && <Button size="sm" variant="outline" disabled={cambiarAcceso.isPending} onClick={() => cambiarAcceso.mutate(integrante)}>{integrante.acceso_completo ? "Cambiar a acceso limitado" : "Dar acceso completo"}</Button>}
                     <Button size="sm" variant="destructive" disabled={quitar.isPending} onClick={() => { if (window.confirm("¿Revocar el acceso de " + integrante.email + "? La cuenta de usuario se conservará.")) quitar.mutate(integrante); }}><Trash2 className="size-4" /> {integrante.rol === "propietario" ? "Quitar propietario" : integrante.invitacion_pendiente ? "Cancelar invitación" : "Revocar acceso"}</Button>
                   </div>
