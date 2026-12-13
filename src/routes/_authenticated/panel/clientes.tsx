@@ -66,7 +66,7 @@ function ClientesPage() {
           <Plus className="size-5" /> <span className="hidden sm:inline">Nuevo Ingreso / Cliente</span><span className="sm:hidden">Nuevo</span>
         </Button>
       </div>
-      <div className="flex justify-end gap-2" role="group" aria-label="Modo de visualización"><Button size="sm" variant={vista === "lista" ? "default" : "outline"} onClick={() => cambiarVista("lista")}><List className="size-4" /> Lista</Button><Button size="sm" variant={vista === "mosaico" ? "default" : "outline"} onClick={() => cambiarVista("mosaico")}><LayoutGrid className="size-4" /> Mosaico</Button></div>
+      <div className="flex justify-end gap-2" role="group" aria-label="Modo de visualización"><Button size="sm" variant={vista === "lista" ? "default" : "outline"} onClick={() => cambiarVista("lista")}><List className="size-4" /> Lista</Button><Button size="sm" variant={vista === "mosaico" ? "default" : "outline"} onClick={() => cambiarVista("mosaico")}><LayoutGrid className="size-4" /> Cuadrícula</Button></div>
       <div className="relative">
         <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
         <Input
