@@ -31,6 +31,8 @@ type Orden = { id: string; numero: number; vehiculo_id: string | null; estado: s
 type Medicion = { id: string; vehiculo_id: string; orden_id: string | null; registrado_por: string; sistema: string; magnitud: string; valor: number; unidad: string; condicion: string; observaciones: string | null; created_at: string };
 type Tiempo = { id: string; orden_id: string; vehiculo_id: string; mecanico_id: string; tarea: string; inicio: string; fin: string; duracion_minutos: number; observaciones: string | null; created_at: string };
 type Checklist = { id: string; orden_id: string; vehiculo_id: string; verificado_por: string; items: { texto: string; ok: boolean }[]; observaciones: string | null; completado: boolean; created_at: string };
+type Diagnostico = { id: string; vehiculo_id: string; created_at: string; sistema: string; sintomas: string; codigos_dtc: string[]; estado: string; creado_por: string | null };
+type Revision = { id: string; vehiculo_id: string; creada_en: string; enviada_en: string | null; estado: string; mecanico_nombre: string | null; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null };
 type EventoTecnico = { id: string; fecha: string; titulo: string; detalle: string; tipo: string };
 type Tab = "checklist" | "mediciones" | "tiempos" | "calculadoras";
 
@@ -126,6 +128,22 @@ function HerramientasMecanicoPage() {
       return (data ?? []) as unknown as Checklist[];
     },
   });
+  const diagnosticos = useQuery({
+    queryKey: ["herramientas-diagnosticos", taller?.id], enabled: !!taller?.id,
+    queryFn: async (): Promise<Diagnostico[]> => {
+      const { data, error } = await db.from("diagnosticos").select("id,vehiculo_id,created_at,sistema,sintomas,codigos_dtc,estado,creado_por").eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return (data ?? []) as Diagnostico[];
+    },
+  });
+  const revisiones = useQuery({
+    queryKey: ["herramientas-revisiones", taller?.id], enabled: !!taller?.id,
+    queryFn: async (): Promise<Revision[]> => {
+      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,creada_en,enviada_en,estado,mecanico_nombre,observaciones,comentario_general").eq("taller_id", taller!.id).order("creada_en", { ascending: false }).limit(100);
+      if (error) throw error;
+      return (data ?? []) as Revision[];
+    },
+  });
 
   const perfilMap = useMemo(() => new Map((perfiles.data ?? []).map((p) => [p.user_id, p])), [perfiles.data]);
   const ordenesFiltradas = useMemo(() => ordenes.data?.filter((o) => !vehiculoId || o.vehiculo_id === vehiculoId) ?? [], [ordenes.data, vehiculoId]);
@@ -135,6 +153,8 @@ function HerramientasMecanicoPage() {
     qc.invalidateQueries({ queryKey: ["herramientas-mediciones", taller?.id] }),
     qc.invalidateQueries({ queryKey: ["herramientas-tiempos", taller?.id] }),
     qc.invalidateQueries({ queryKey: ["herramientas-checklists", taller?.id] }),
+    qc.invalidateQueries({ queryKey: ["herramientas-diagnosticos", taller?.id] }),
+    qc.invalidateQueries({ queryKey: ["herramientas-revisiones", taller?.id] }),
   ]);
 
   const guardarPerfil = useMutation({
@@ -212,7 +232,7 @@ function HerramientasMecanicoPage() {
       ...(mediciones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `med-${x.id}`, fecha: x.created_at, titulo: `Medición: ${x.magnitud} = ${x.valor} ${x.unidad}`, detalle: [x.sistema, x.condicion, x.observaciones].filter(Boolean).join(" · "), tipo: "Medición" })),
       ...(checklists.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `chk-${x.id}`, fecha: x.created_at, titulo: `Checklist de entrega · OT #${ordenMap.get(x.orden_id) ?? "—"}`, detalle: `${x.items.filter((i) => i.ok).length}/${x.items.length} puntos verificados · ${x.observaciones ?? "Sin observaciones"}`, tipo: "Checklist" })),
       ...(diagnosticos.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `diag-${x.id}`, fecha: x.created_at, titulo: `Diagnóstico: ${x.sistema}`, detalle: [x.sintomas, ((x.codigos_dtc ?? []) as string[]).join(", "), x.estado, x.creado_por ? `Por: ${perfilMap.get(x.creado_por)?.nombre_visible ?? "Mecánico del taller"}` : null].filter(Boolean).join(" · "), tipo: "Diagnóstico" })),
-      ...(revisiones.data ?? []).filter((x: { vehiculo_id: string }) => x.vehiculo_id === vehiculoId).map((x: { id: string; creada_en: string; enviada_en: string | null; estado: string; mecanico_nombre: string | null; observaciones: { sector: string; descripcion: string }[]; comentario_general: string | null }) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [x.mecanico_nombre ? `Mecánico: ${x.mecanico_nombre}` : null, ...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),
+      ...(revisiones.data ?? []).filter((x) => x.vehiculo_id === vehiculoId).map((x) => ({ id: `rev-${x.id}`, fecha: x.enviada_en ?? x.creada_en, titulo: `Hoja de revisión · ${x.estado}`, detalle: [x.mecanico_nombre ? `Mecánico: ${x.mecanico_nombre}` : null, ...(x.observaciones ?? []).map((o) => o.descripcion), x.comentario_general].filter(Boolean).join(" · "), tipo: "Revisión" })),
     ];
     return eventos.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
   }, [vehiculoId, ordenes.data, tiempos.data, mediciones.data, checklists.data, diagnosticos.data, revisiones.data, ordenMap, perfilMap]);
