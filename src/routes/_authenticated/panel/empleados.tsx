@@ -25,6 +25,7 @@ type Integrante = {
   acceso_completo: boolean;
   sucursales: AccesoSucursal[];
   creado_en: string | null;
+  invitacion_pendiente?: boolean;
 };
 type EquipoData = { members: Integrante[]; sucursales: Sucursal[]; puede_crear_propietarios: boolean };
 
@@ -43,6 +44,12 @@ function EmpleadosPage() {
   const [rol, setRol] = useState<"empleado" | "propietario">("empleado");
   const [accesoCompleto, setAccesoCompleto] = useState(false);
   const [sucursalesSeleccionadas, setSucursalesSeleccionadas] = useState<string[]>([]);
+  const [usuarioActual, setUsuarioActual] = useState<string | null>(null);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [sucursalesEdicion, setSucursalesEdicion] = useState<string[]>([]);
+  const [accesoEdicion, setAccesoEdicion] = useState(false);
+
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuarioActual(data.user?.id ?? null)); }, []);
 
   const equipo = useQuery({
     queryKey: ["gestion-empleados", taller?.id],
@@ -97,6 +104,21 @@ function EmpleadosPage() {
       await qc.invalidateQueries({ queryKey: ["gestion-empleados", taller?.id] });
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudieron actualizar los permisos."),
+  });
+
+  const guardarEdicion = useMutation({
+    mutationFn: async (integrante: Integrante) => ejecutarAccion({
+      action: "actualizar",
+      user_id: integrante.user_id,
+      acceso_completo: accesoEdicion,
+      sucursales: sucursalesEdicion,
+    }),
+    onSuccess: async (data: any) => {
+      toast.success(data?.message ?? "Integrante actualizado.");
+      setEditando(null);
+      await qc.invalidateQueries({ queryKey: ["gestion-empleados", taller?.id] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo editar el integrante."),
   });
 
   const quitar = useMutation({
@@ -176,19 +198,25 @@ function EmpleadosPage() {
             {(equipo.data?.members ?? []).map((integrante) => (
               <article key={integrante.user_id} className="space-y-3 rounded-xl border bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><h3 className="font-semibold">{integrante.nombre || integrante.email}</h3><p className="text-sm text-muted-foreground">{integrante.email}</p></div>
+                  <div><h3 className="font-semibold">{integrante.nombre || integrante.email}</h3><p className="text-sm text-muted-foreground">{integrante.email}</p>{integrante.invitacion_pendiente && <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">Invitación pendiente · debe aceptar y crear su contraseña</span>}</div>
                   <div className="flex flex-wrap gap-2">
                     <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{integrante.rol === "propietario" ? "Propietario" : integrante.rol === "encargado" ? "Encargado" : "Empleado"}</span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-xs">{integrante.acceso_completo ? <ShieldCheck className="size-3" /> : <ShieldAlert className="size-3" />}{integrante.acceso_completo ? "Acceso completo" : "Acceso limitado"}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">{integrante.sucursales.map((sucursal) => <span key={sucursal.taller_id} className="rounded-md border px-2 py-1 text-xs">{sucursal.nombre} · {sucursal.puede_administrar ? "Completo" : "Limitado"}</span>)}</div>
-                {integrante.rol !== "propietario" && (
+                {(integrante.rol !== "propietario" || (equipo.data?.puede_crear_propietarios && integrante.user_id !== usuarioActual)) && (
                   <div className="flex flex-wrap gap-2 border-t pt-3">
-                    <Button size="sm" variant="outline" disabled={cambiarAcceso.isPending} onClick={() => cambiarAcceso.mutate(integrante)}>{integrante.acceso_completo ? "Cambiar a acceso limitado" : "Dar acceso completo"}</Button>
-                    <Button size="sm" variant="destructive" disabled={quitar.isPending} onClick={() => { if (window.confirm("¿Revocar el acceso de " + integrante.email + "? La cuenta de usuario se conservará.")) quitar.mutate(integrante); }}><Trash2 className="size-4" /> Revocar acceso</Button>
+                    <>{integrante.rol !== "propietario" && <><Button size="sm" variant="outline" onClick={() => { setEditando(integrante.user_id); setSucursalesEdicion(integrante.sucursales.map((x) => x.taller_id)); setAccesoEdicion(integrante.acceso_completo); }}>Editar accesos</Button><Button size="sm" variant="outline" disabled={cambiarAcceso.isPending} onClick={() => cambiarAcceso.mutate(integrante)}>{integrante.acceso_completo ? "Cambiar a acceso limitado" : "Dar acceso completo"}</Button></>}
+                    <Button size="sm" variant="destructive" disabled={quitar.isPending} onClick={() => { if (window.confirm("¿Revocar el acceso de " + integrante.email + "? La cuenta de usuario se conservará.")) quitar.mutate(integrante); }}><Trash2 className="size-4" /> {integrante.rol === "propietario" ? "Quitar propietario" : "Revocar acceso"}</Button></>
                   </div>
                 )}
+                {editando === integrante.user_id && integrante.rol !== "propietario" && <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
+                  <p className="text-sm font-semibold">Editar permisos y sucursales</p>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={accesoEdicion} onChange={(event) => setAccesoEdicion(event.target.checked)} /> Acceso completo de administración</label>
+                  <div className="grid gap-2 sm:grid-cols-2">{sucursales.map((sucursal) => <label key={sucursal.id} className="flex items-center gap-2 rounded-md border bg-card p-2 text-sm"><input type="checkbox" checked={sucursalesEdicion.includes(sucursal.id)} onChange={(event) => setSucursalesEdicion((current) => event.target.checked ? [...current, sucursal.id] : current.filter((id) => id !== sucursal.id))} />{sucursal.nombre}</label>)}</div>
+                  <div className="flex gap-2"><Button size="sm" disabled={guardarEdicion.isPending || sucursalesEdicion.length === 0} onClick={() => guardarEdicion.mutate(integrante)}>Guardar cambios</Button><Button size="sm" variant="outline" onClick={() => setEditando(null)}>Cancelar</Button></div>
+                </div>}
               </article>
             ))}
           </div>
