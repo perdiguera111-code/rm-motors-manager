@@ -12,6 +12,13 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/panel/papelera")({
   head: () => ({ meta: [{ title: "Papelera · R&M Motors" }] }),
   component: PapeleraPage,
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+      <h1 className="font-display text-xl font-bold">No se pudo cargar esta sección</h1>
+      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <Button type="button" onClick={reset}>Reintentar</Button>
+    </div>
+  ),
 });
 
 type ElementoPapelera = {
