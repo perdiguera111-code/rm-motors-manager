@@ -24,6 +24,13 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   head: () => ({ meta: [{ title: "Órdenes de Trabajo · R&M Motors" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
   component: OrdenesPage,
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+      <h1 className="font-display text-xl font-bold">No se pudo cargar esta sección</h1>
+      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <Button type="button" onClick={reset}>Reintentar</Button>
+    </div>
+  ),
 });
 
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null; cliente_id: string | null };
