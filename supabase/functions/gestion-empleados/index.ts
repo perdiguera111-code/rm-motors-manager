@@ -339,6 +339,12 @@ Deno.serve(async (req: Request) => {
         .select("user_id").eq("empresa_id", context.empresaId).eq("user_id", userId).maybeSingle();
       if (memberError) throw memberError;
       if (!member) return json({ error: "El integrante ya no pertenece a esta empresa." }, 404);
+      const { data: targetMember, error: targetMemberError } = await admin.from("empresa_miembros")
+        .select("rol").eq("empresa_id", context.empresaId).eq("user_id", userId).single();
+      if (targetMemberError) throw targetMemberError;
+      if (targetMember.rol === "propietario" && !context.isOwner) {
+        return json({ error: "Sólo otro propietario puede reenviar el acceso de un propietario." }, 403);
+      }
       const { data: invited, error: invitedError } = await admin.auth.admin.getUserById(userId);
       if (invitedError) throw invitedError;
       const email = invited.user?.email;
