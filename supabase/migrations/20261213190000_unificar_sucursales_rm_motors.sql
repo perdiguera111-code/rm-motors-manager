@@ -7,10 +7,16 @@ DECLARE
   v_cantidad_principal integer;
   v_cantidad_secundaria integer;
 BEGIN
-  SELECT count(*), min(id) INTO v_cantidad_principal, v_empresa_principal
+  SELECT count(*) INTO v_cantidad_principal
   FROM public.empresas WHERE lower(trim(nombre)) = lower('R&M Motors');
-  SELECT count(*), min(id) INTO v_cantidad_secundaria, v_empresa_secundaria
+  SELECT count(*) INTO v_cantidad_secundaria
   FROM public.empresas WHERE lower(trim(nombre)) = lower('rym motors');
+  IF v_cantidad_principal = 1 THEN
+    SELECT id INTO v_empresa_principal FROM public.empresas WHERE lower(trim(nombre)) = lower('R&M Motors');
+  END IF;
+  IF v_cantidad_secundaria = 1 THEN
+    SELECT id INTO v_empresa_secundaria FROM public.empresas WHERE lower(trim(nombre)) = lower('rym motors');
+  END IF;
 
   -- En otros entornos (por ejemplo QA ya consolidado) no hay nada que fusionar.
   IF v_cantidad_principal = 0 AND v_cantidad_secundaria = 0 THEN
