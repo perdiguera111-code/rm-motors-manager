@@ -138,6 +138,7 @@ function RootComponent() {
       return () => data.subscription.unsubscribe();
     } catch (error) {
       reportAppError(error, { boundary: "supabase_auth_initialization" });
+      return () => {};
     }
   }, [router, queryClient]);
 
