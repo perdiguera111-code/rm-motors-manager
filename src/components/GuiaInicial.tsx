@@ -97,7 +97,7 @@ export function GuiaInicial({ tallerId, nombreTaller }: GuiaInicialProps) {
     setAbierta(true);
   }
 
-  const actual = PASOS[paso];
+  const actual = PASOS[paso] ?? PASOS[0]!;
 
   return (
     <>
