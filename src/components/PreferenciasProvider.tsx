@@ -19,7 +19,6 @@ const traducciones: Record<Idioma, Record<string, string>> = {
   "Órdenes de trabajo":"Work Orders",
   "Registrá cada ingreso al taller, el vehículo, el motivo de visita, los trabajos a realizar, los repuestos y el avance de la reparación.":"Record each vehicle intake, reason for the visit, required work, spare parts and repair progress.",
   "Mantené los estados actualizados para que el equipo sepa qué está pendiente, en reparación o listo para entregar.":"Keep statuses up to date so the team knows what is pending, being repaired or ready for pickup.",
-  "Clientes y vehículos":"Customers & Vehicles",
   "Creá la ficha de cada cliente y asociá sus vehículos. La patente ayuda a identificar el vehículo y consultar su historial dentro del taller.":"Create a customer profile and link their vehicles. The license plate helps identify each vehicle and view its workshop history.",
   "Revisá los datos antes de guardar para evitar duplicados y errores en el historial.":"Check details before saving to avoid duplicates and history errors.",
   "Garantías y evidencias":"Warranties & Evidence",
