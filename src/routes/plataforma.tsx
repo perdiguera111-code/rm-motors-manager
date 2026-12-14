@@ -105,9 +105,9 @@ function Plataforma() {
     const toCentavos = (value: string) => value.trim() === "" ? null : Math.round(Number(value.replace(",", ".")) * 100);
     const monthly = toCentavos(mensual);
     const lifetime = toCentavos(vida);
-    if (monthly !== null && (!Number.isSafeInteger(monthly) || monthly <= 0)) toast.error("Precio mensual inválido."); return;
-    if (lifetime !== null && (!Number.isSafeInteger(lifetime) || lifetime <= 0)) toast.error("Precio de por vida inválido."); return;
-    if (monthly !== null && lifetime !== null && lifetime <= monthly) toast.error("La licencia de por vida debe ser más cara que un mes."); return;
+    if (monthly !== null && (!Number.isSafeInteger(monthly) || monthly <= 0)) { toast.error("Precio mensual inválido."); return; }
+    if (lifetime !== null && (!Number.isSafeInteger(lifetime) || lifetime <= 0)) { toast.error("Precio de por vida inválido."); return; }
+    if (monthly !== null && lifetime !== null && lifetime <= monthly) { toast.error("La licencia de por vida debe ser más cara que un mes."); return; }
     setGuardando(true);
     try {
       await llamar("set-prices", {
