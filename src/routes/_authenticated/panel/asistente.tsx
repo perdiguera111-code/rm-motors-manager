@@ -26,7 +26,7 @@ function AsistentePage() {
 
   return (
     <div className="space-y-6">
-      {taller && <AsistenteBienvenida tallerId={taller.id} nombreTaller={taller.nombre.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase()} />}
+      {taller && <AsistenteBienvenida tallerId={taller.id} nombreTaller={obtenerNombreAsistente(taller.nombre).replace(/ Asistente$/, "")} />}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench className="size-6" /></div>
