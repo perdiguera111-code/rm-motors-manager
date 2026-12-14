@@ -31,6 +31,8 @@ function FichaVehiculo() {
   const { data: v } = useSuspenseQuery({ ...vehiculoQuery(id), refetchInterval: 15000 });
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc=useQueryClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db=supabase as any;
   const [codigoQrId,setCodigoQrId]=useState("");
   const [scanOpen,setScanOpen]=useState(false);
   const [scanError,setScanError]=useState("");
@@ -41,6 +43,7 @@ function FichaVehiculo() {
     enabled: Boolean(taller?.id),
     refetchInterval: 15000,
     queryFn: async () => {
+      if (!v) return { trabajos: [], items: [], diagnosticos: [], estadosOrden: [], garantias: [], estadosTrabajo: [] };
       const ordenIds = (v.ordenes ?? []).map((o) => o.id);
       const [trabajosRes, itemsRes, diagnosticosRes, estadosOrdenRes] = await Promise.all([
         ordenIds.length ? supabase.from("trabajos_orden").select("id,orden_id,descripcion_publica,descripcion,estado,created_at,updated_at").eq("taller_id", taller!.id).in("orden_id", ordenIds).order("created_at", { ascending: false }) : Promise.resolve({ data: [], error: null }),
@@ -84,7 +87,7 @@ function FichaVehiculo() {
             try{
               const detectados=await detector.detect(video);
               if(detectados.length){
-                const raw=detectados[0].rawValue;let token=raw;
+                const raw=detectados[0]?.rawValue;if(!raw){frame=requestAnimationFrame(()=>void leer());return;}let token=raw;
                 try{const parsed=new URL(raw);if(parsed.pathname.includes("/historial/"))token=parsed.pathname.split("/").filter(Boolean).at(-1)??raw;}catch{/* El QR puede contener el token directamente. */}
                 const encontrado=(codigosDisponibles.data??[]).find(q=>q.codigo===token.trim());
                 if(!encontrado){setScanError("Ese QR no está disponible en el inventario de este taller. Verificá que esté importado y sin asignar.");frame=requestAnimationFrame(()=>void leer());return;}
@@ -100,7 +103,7 @@ function FichaVehiculo() {
     void iniciar();
     return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());if(video)video.srcObject=null;};
   },[scanOpen,codigosDisponibles.data]);
-  const borrarQr=useMutation({mutationFn:async()=>{const {error}=await supabase.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
+  const borrarQr=useMutation({mutationFn:async()=>{const {error}=await db.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
   if (!v) return null;
   const tokenQr = qrAsignado.data?.codigo ?? null;
   const url = tokenQr ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${tokenQr}` : "";
@@ -139,7 +142,7 @@ function FichaVehiculo() {
                 <h2 className="font-semibold">Documentación técnica</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Buscar manuales Toyota candidatos para este modelo y año.</p>
               </div>
-              <Link to="/panel/biblioteca-tecnica" search={{ modelo: v.modelo ?? "", anio: v.anio ? String(v.anio) : "" }} className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">
+              <Link to="/panel/herramientas-externas" className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">
                 Buscar en biblioteca
               </Link>
             </div>
