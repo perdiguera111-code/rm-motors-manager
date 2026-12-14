@@ -1,16 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, BellRing, CalendarClock, Car, CircleAlert, ClipboardList, Package, Wallet, Wrench, ArrowRight, LoaderCircle } from "lucide-react";
-import { asistenteResumenQuery, type AlertaAsistente } from "@/lib/asistente";
+import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
-
-function marcaAsistente(nombreTaller: string) {
-  const palabras = nombreTaller.trim().split(/\s+/).filter(Boolean);
-  const sigla = palabras.length > 1
-    ? palabras.slice(0, 2).map((p) => p[0]).join("").toUpperCase()
-    : (palabras[0] ?? "T").toUpperCase();
-  return `${sigla} Asistente`;
-}
 
 function formatoDinero(valor: number) {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(valor);
@@ -43,7 +35,7 @@ export function AsistenteCampanita({ tallerId }: { tallerId: string }) {
 
 export function AsistenteResumen({ tallerId, nombreTaller }: { tallerId: string; nombreTaller: string }) {
   const { data, isLoading, error, refetch, isFetching } = useQuery({ ...asistenteResumenQuery(tallerId), enabled: Boolean(tallerId) });
-  const nombre = marcaAsistente(nombreTaller);
+  const nombre = obtenerNombreAsistente(nombreTaller);
 
   if (isLoading) return <section className="rounded-2xl border bg-card p-5"><div className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Preparando el resumen del taller…</div></section>;
   if (error || !data) return <section className="rounded-2xl border bg-card p-5"><div className="flex items-center gap-2 font-semibold"><CircleAlert className="size-5 text-destructive" /> No pudimos cargar el Asistente</div><p className="mt-1 text-sm text-muted-foreground">Revisá la conexión y volvé a intentar.</p><Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>Reintentar</Button></section>;
