@@ -253,6 +253,9 @@ function OrdenesPage() {
   const ordenes = ordenesQuery.data ?? [];
   const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading;
   const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error;
+  const historialVehiculo = vehiculoId
+    ? ordenes.filter((orden) => orden.vehiculo_id === vehiculoId).slice(0, 4)
+    : [];
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -323,6 +326,7 @@ function OrdenesPage() {
           <div className="space-y-1.5"><Label htmlFor="orden-vehiculo">Vehículo *</Label><select id="orden-vehiculo" required value={vehiculoId} onChange={(event) => { const id=event.target.value; setVehiculoId(id); const v=vehiculos.get(id); setKm(v?.km == null ? "" : String(v.km)); }} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Seleccionar vehículo…</option>{(vehiculosQuery.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.patente} · {[v.marca,v.modelo].filter(Boolean).join(" ")}</option>)}</select>{(vehiculosQuery.data ?? []).length === 0 && <p className="text-xs text-muted-foreground">Primero registrá un cliente y su vehículo.</p>}</div>
           <div className="space-y-1.5"><Label htmlFor="orden-km">Kilometraje de ingreso</Label><Input id="orden-km" type="number" min={0} inputMode="numeric" value={km} onChange={(event) => setKm(event.target.value)} /></div>
           <div className="space-y-1.5"><Label htmlFor="orden-descripcion">Motivo de ingreso / trabajo solicitado</Label><Textarea id="orden-descripcion" rows={4} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="Describí el problema o los trabajos solicitados…" /></div>
+          {historialVehiculo.length > 0 && <section className="rounded-xl border border-primary/25 bg-primary/5 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Antecedentes de este vehículo</div><p className="mb-2 text-xs text-muted-foreground">Datos de órdenes anteriores registradas en tu taller. Usalos como referencia, no como diagnóstico.</p><div className="space-y-2">{historialVehiculo.map((anterior) => <div key={anterior.id} className="rounded-lg border bg-background p-2"><p className="text-xs font-semibold">Orden #{anterior.numero} · {fechaHora(anterior.fecha_ingreso)}</p><p className="mt-1 text-sm">{anterior.descripcion || "Sin motivo detallado"}</p><div className="mt-2 flex flex-wrap gap-1">{(reparacionesPorOrden.get(anterior.id) ?? []).slice(0, 3).map((trabajo) => <span key={trabajo.id} className="rounded-md bg-muted px-2 py-1 text-[11px]">{trabajo.descripcion}</span>)}</div><Button type="button" variant="ghost" size="sm" className="mt-1 h-8 px-2 text-xs" onClick={() => setDescripcion((actual) => actual ? actual + "\nAntecedente: " + (anterior.descripcion ?? "") : (anterior.descripcion ?? ""))}>Usar como referencia</Button></div>)}</div></section>}
           <Button type="submit" className="h-11 w-full" disabled={crear.isPending || !vehiculoId}>{crear.isPending ? "Guardando…" : "Crear orden de trabajo"}</Button>
         </form>
       </DialogContent>
