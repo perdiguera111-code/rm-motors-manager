@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
 import { usePreferencias } from "@/components/PreferenciasProvider";
+import { AsistenteResumen } from "@/components/AsistenteResumen";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
   head: () => ({ meta: [{ title: "Inicio · R&M Motors" }] }),
@@ -19,7 +20,7 @@ const TARJETAS_INICIO = [
   { to: "/panel/herramientas-mecanico", titulo: "Herramientas del mecánico", descripcion: "Checklist de entrega, mediciones, horas y calculadoras técnicas" },
   { to: "/panel/recordatorios", titulo: "Recordatorios", descripcion: "Programá mantenimientos, seguimientos y avisos del taller" },
   { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
-  { to: "/panel/ia", titulo: "R&M AI", descripcion: "Asistente técnico y administrativo" },
+  { to: "/panel/ia", titulo: "R&M Asistente", descripcion: "Resumen, alertas y recordatorios automáticos del taller" },
   { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
   { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes y vehículos" },
   { to: "/panel/historial", titulo: "Historial del taller", descripcion: "Órdenes anteriores, vehículos y trabajos realizados" },
@@ -114,6 +115,7 @@ function Inicio() {
     <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
       <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">{traducir("Bienvenido a")} {taller?.nombre || "R&M Motors"}</h1>
+      {taller && <div className="mt-6"><AsistenteResumen tallerId={taller.id} nombreTaller={taller.nombre} /></div>}
       {taller?.rol === "dueno" && <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
         <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
