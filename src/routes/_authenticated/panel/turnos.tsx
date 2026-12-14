@@ -52,17 +52,18 @@ function TurnosPage() {
       if (turnos.isLoading) throw new Error("Esperá a que cargue la agenda antes de guardar.");
       const nuevoTurno = {
         id: crypto.randomUUID(), tallerId: taller!.id, fechaInicio: new Date(fecha).toISOString(),
-        duracionMinutos: 60, estado: "reservado" as const, vehiculoId: vehiculoId || undefined,
+        duracionMinutos: 60, estado: "reservado" as const, ...(vehiculoId ? { vehiculoId } : {}),
         motivo: motivo.trim() || "Turno de revisión",
       };
       const existentes = (turnos.data ?? []).map(t => ({
         id: t.id, tallerId: taller!.id, fechaInicio: t.fecha_hora, duracionMinutos: 60,
-        estado: normalizarEstado(t.estado), vehiculoId: t.vehiculo_id ?? undefined,
+        estado: normalizarEstado(t.estado), ...(t.vehiculo_id ? { vehiculoId: t.vehiculo_id } : {}),
         motivo: t.motivo || "Turno agendado",
       }));
       const conflictos = detectarConflictosTurno(nuevoTurno, existentes);
-      if (conflictos.length) {
-        const cuando = new Date(conflictos[0].fechaInicio).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+      const primerConflicto = conflictos[0];
+      if (primerConflicto) {
+        const cuando = new Date(primerConflicto.fechaInicio).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
         throw new Error("Ese vehículo ya tiene un turno que se superpone (" + cuando + "). Elegí otro horario.");
       }
       const { error } = await supabase.from("turnos").insert({ taller_id: taller!.id, cliente_id: clienteId || vehiculo?.cliente_id || null, vehiculo_id: vehiculoId || null, fecha_hora: new Date(fecha).toISOString(), motivo: motivo.trim() || null, estado: "reservado" });
