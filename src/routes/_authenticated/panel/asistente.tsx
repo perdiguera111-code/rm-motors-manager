@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BellRing, CircleAlert, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
-import { asistenteResumenQuery, type AlertaAsistente } from "@/lib/asistente";
+import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
 import { AsistenteBienvenida } from "@/components/AsistenteBienvenida";
 
@@ -30,7 +30,7 @@ function AsistentePage() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench className="size-6" /></div>
-          <div><p className="text-sm font-semibold text-primary">{taller?.nombre} Asistente</p><h1 className="font-display text-2xl font-bold sm:text-3xl">El encargado digital de tu taller</h1><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Lee los movimientos registrados y te avisa qué necesita atención. No inventa datos ni realiza acciones por su cuenta.</p></div>
+          <div><p className="text-sm font-semibold text-primary">{taller ? obtenerNombreAsistente(taller.nombre) : "Asistente"}</p><h1 className="font-display text-2xl font-bold sm:text-3xl">El encargado digital de tu taller</h1><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Lee los movimientos registrados y te avisa qué necesita atención. No inventa datos ni realiza acciones por su cuenta.</p></div>
         </div>
         <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={`mr-2 size-4 ${isFetching ? "animate-spin" : ""}`} /> Actualizar</Button>
       </header>
