@@ -1,6 +1,7 @@
 name: Validate R&M Motors
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - fix/correcciones-integrales-pruebas
