@@ -5,6 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
 import { asistenteResumenQuery, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
+import { AsistenteBienvenida } from "@/components/AsistenteBienvenida";
 
 export const Route = createFileRoute("/_authenticated/panel/asistente")({
   head: () => ({ meta: [{ title: "Asistente · R&M Motors" }] }),
@@ -25,6 +26,7 @@ function AsistentePage() {
 
   return (
     <div className="space-y-6">
+      {taller && <AsistenteBienvenida tallerId={taller.id} nombreTaller={taller.nombre.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase()} />}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench className="size-6" /></div>
