@@ -18,6 +18,7 @@ import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as AuthenticatedPanelFacturacionRouteImport } from './routes/_authenticated/panel/facturacion'
 import { Route as AuthenticatedPanelIaRouteImport } from './routes/_authenticated/panel/ia'
+import { Route as AuthenticatedPanelAsistenteRouteImport } from './routes/_authenticated/panel/asistente'
 import { Route as AuthenticatedPanelBibliotecaTecnicaRouteImport } from './routes/_authenticated/panel/biblioteca-tecnica'
 import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
 import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
@@ -111,6 +112,11 @@ const AuthenticatedPanelIaRoute = AuthenticatedPanelIaRouteImport.update({
   path: '/ia',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
+const AuthenticatedPanelAsistenteRoute = AuthenticatedPanelAsistenteRouteImport.update({
+  id: '/asistente',
+  path: '/asistente',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelBibliotecaTecnicaRoute = AuthenticatedPanelBibliotecaTecnicaRouteImport.update({
   id: '/biblioteca-tecnica',
   path: '/biblioteca-tecnica',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/ia': typeof AuthenticatedPanelIaRoute
+  '/panel/asistente': typeof AuthenticatedPanelAsistenteRoute
   '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/historial/$token': typeof HistorialTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/panel/asistente': typeof AuthenticatedPanelAsistenteRoute
   '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/_authenticated/panel/': typeof AuthenticatedPanelIndexRoute
   '/_authenticated/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/_authenticated/panel/ia': typeof AuthenticatedPanelIaRoute
+  '/_authenticated/panel/asistente': typeof AuthenticatedPanelAsistenteRoute
   '/_authenticated/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
   '/_authenticated/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
 }
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/ia'
+    | '/panel/asistente'
     | '/panel/biblioteca-tecnica'
     | '/panel/caja'
     | '/panel/clientes'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/historial/$token'
     | '/plataforma'
     | '/panel/facturacion'
+    | '/panel/asistente'
     | '/panel/biblioteca-tecnica'
     | '/panel/caja'
     | '/panel/clientes'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/'
     | '/_authenticated/panel/facturacion'
     | '/_authenticated/panel/ia'
+    | '/_authenticated/panel/asistente'
     | '/_authenticated/panel/biblioteca-tecnica'
     | '/_authenticated/panel/vehiculos/$id'
   fileRoutesById: FileRoutesById
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelIaRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/asistente': {
+      id: '/_authenticated/panel/asistente'
+      path: '/asistente'
+      fullPath: '/panel/asistente'
+      preLoaderRoute: typeof AuthenticatedPanelAsistenteRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/facturacion': {
       id: '/_authenticated/panel/facturacion'
       path: '/facturacion'
@@ -387,6 +406,7 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelTurnosRoute: typeof AuthenticatedPanelTurnosRoute
   AuthenticatedPanelFacturacionRoute: typeof AuthenticatedPanelFacturacionRoute
   AuthenticatedPanelIaRoute: typeof AuthenticatedPanelIaRoute
+  AuthenticatedPanelAsistenteRoute: typeof AuthenticatedPanelAsistenteRoute
   AuthenticatedPanelBibliotecaTecnicaRoute: typeof AuthenticatedPanelBibliotecaTecnicaRoute
   AuthenticatedPanelIndexRoute: typeof AuthenticatedPanelIndexRoute
   AuthenticatedPanelVehiculosIdRoute: typeof AuthenticatedPanelVehiculosIdRoute
@@ -401,6 +421,7 @@ const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelTurnosRoute: AuthenticatedPanelTurnosRoute,
   AuthenticatedPanelFacturacionRoute: AuthenticatedPanelFacturacionRoute,
   AuthenticatedPanelIaRoute: AuthenticatedPanelIaRoute,
+  AuthenticatedPanelAsistenteRoute: AuthenticatedPanelAsistenteRoute,
   AuthenticatedPanelBibliotecaTecnicaRoute: AuthenticatedPanelBibliotecaTecnicaRoute,
   AuthenticatedPanelIndexRoute: AuthenticatedPanelIndexRoute,
   AuthenticatedPanelVehiculosIdRoute: AuthenticatedPanelVehiculosIdRoute,

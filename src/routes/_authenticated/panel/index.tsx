@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES } from "@/lib/secciones";
+import { AsistenteResumen } from "@/components/AsistenteResumen";
 
 export const Route = createFileRoute("/_authenticated/panel/")({
   head: () => ({ meta: [{ title: "Inicio · R&M Motors" }] }),
@@ -14,6 +15,7 @@ function Inicio() {
     <div>
       <p className="text-sm text-muted-foreground">¡Hola!</p>
       <h1 className="font-display text-2xl font-bold sm:text-3xl">Bienvenido a {taller?.nombre}</h1>
+      <div className="mt-6"><AsistenteResumen tallerId={taller!.id} nombreTaller={taller!.nombre} /></div>
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {SECCIONES.filter((s) => s.to !== "/panel/facturacion" || taller?.rol === "dueno").slice(1).map((s) => (
           <Link key={s.to} to={s.to} className="group rounded-2xl border bg-card p-4 transition hover:border-primary hover:shadow-md sm:p-5">
@@ -23,7 +25,7 @@ function Inicio() {
             <p className="mt-3 font-semibold">{s.label}</p>
             <p className="text-xs text-muted-foreground">
               {s.to === "/panel/facturacion" ? "Consultá tu suscripción y pagos"
-                : s.to === "/panel/ia" ? "Asistente técnico y administrativo"
+                 : s.to === "/panel/asistente" ? "Resumen, alertas y recordatorios automáticos del taller"
                 : s.to === "/panel/garantias" ? "Certificados, fotos y evaluación humana"
                 : s.to === "/panel/biblioteca-tecnica" ? "Manuales Toyota por modelo, motor y chasis"
                 : "Próximamente"}

@@ -30,9 +30,9 @@ const PASOS = [
     detalle: "La evaluación de cada reclamo la hacés vos: decidís si se acepta o se rechaza y registrás el motivo. La IA no interviene en garantías.",
   },
   {
-    titulo: "R&M AI",
-    descripcion: "Es un espacio independiente de asistencia para diagnóstico mecánico, interpretación de códigos de falla y ayuda para redactar presupuestos.",
-    detalle: "La IA es una herramienta de apoyo: verificá sus sugerencias con mediciones y documentación técnica. No reemplaza tu criterio.",
+    titulo: "Asistente del taller",
+    descripcion: "Consulta los datos registrados y te recuerda turnos, órdenes abiertas, cobros pendientes, garantías y niveles de stock.",
+    detalle: "Sus avisos se basan en reglas y datos reales del taller. Las sugerencias son orientativas: no modifica órdenes ni contacta clientes sin tu confirmación.",
   },
   {
     titulo: "Turnos y agenda",
