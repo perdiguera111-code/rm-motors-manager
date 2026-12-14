@@ -31,7 +31,7 @@ function CodigosQRPage(){
  const codigos=useQuery({queryKey:["inventario-qr",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("*").eq("taller_id",taller!.id).order("created_at",{ascending:false});if(error)throw error;return data as Codigo[]}});
  const vehiculos=useQuery({queryKey:["vehiculos-qr",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("vehiculos").select("id,patente,marca,modelo").eq("taller_id",taller!.id).order("patente");if(error)throw error;return data??[]}});
  const refrescar=async()=>{await Promise.all([qc.invalidateQueries({queryKey:["inventario-qr",taller?.id],refetchType:"all"}),qc.invalidateQueries({queryKey:["vehiculos-qr",taller?.id],refetchType:"all"}),qc.invalidateQueries({queryKey:["vehiculos"]}),qc.invalidateQueries({queryKey:["vehiculo"]})]);await Promise.all([codigos.refetch(),vehiculos.refetch()]);};
- useEffect(()=>{if(modoImpresion){const timer=window.setTimeout(()=>{window.print();setModoImpresion(false);},250);return()=>window.clearTimeout(timer);}},[modoImpresion]);
+ useEffect(()=>{if(!modoImpresion)return undefined;const timer=window.setTimeout(()=>{window.print();setModoImpresion(false);},250);return()=>window.clearTimeout(timer);},[modoImpresion]);
  useEffect(()=>{
   if(!scanOpen)return undefined;
   let detenido=false;let frame=0;let stream:MediaStream|null=null;
