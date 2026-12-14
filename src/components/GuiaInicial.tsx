@@ -32,7 +32,7 @@ const PASOS = [
   {
     titulo: "Asistente del taller",
     descripcion: "Consulta los datos registrados y te recuerda turnos, órdenes abiertas, cobros pendientes, garantías y niveles de stock.",
-    detalle: "Sus avisos se basan en reglas y datos reales del taller. Las sugerencias son orientativas: no modifica órdenes ni contacta clientes sin tu confirmación.
+    detalle: "Sus avisos se basan en reglas y datos reales del taller. Las sugerencias son orientativas: no modifica órdenes ni contacta clientes sin tu confirmación.",
   },
   {
     titulo: "Turnos y agenda",
