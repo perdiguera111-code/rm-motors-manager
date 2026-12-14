@@ -91,7 +91,7 @@ function Facturacion() {
 
   async function solicitarAyuda(e: React.FormEvent) {
     e.preventDefault();
-    if (motivoAyuda.trim().length < 20) return toast.error("Contanos un poco más sobre tu situación (mínimo 20 caracteres).");
+    if (motivoAyuda.trim().length < 20) { toast.error("Contanos un poco más sobre tu situación (mínimo 20 caracteres)."); return; }
     setEnviandoAyuda(true);
     try {
       const { data: result, error } = await supabase.functions.invoke("billing-checkout", {
