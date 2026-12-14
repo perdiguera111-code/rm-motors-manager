@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export function obtenerNombreAsistente(nombreTaller: string) {
-  const palabras = nombreTaller.trim().split(/\\s+/).filter(Boolean);
+  const palabras = nombreTaller.trim().split(/\s+/).filter(Boolean);
   const marca = palabras[0]?.includes("&")
     ? palabras[0].toUpperCase()
     : palabras.slice(0, 2).map((palabra) => palabra[0]).join("").toUpperCase();
