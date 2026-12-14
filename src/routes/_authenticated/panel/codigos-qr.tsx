@@ -33,7 +33,7 @@ function CodigosQRPage(){
  const refrescar=async()=>{await Promise.all([qc.invalidateQueries({queryKey:["inventario-qr",taller?.id],refetchType:"all"}),qc.invalidateQueries({queryKey:["vehiculos-qr",taller?.id],refetchType:"all"}),qc.invalidateQueries({queryKey:["vehiculos"]}),qc.invalidateQueries({queryKey:["vehiculo"]})]);await Promise.all([codigos.refetch(),vehiculos.refetch()]);};
  useEffect(()=>{if(modoImpresion){const timer=window.setTimeout(()=>{window.print();setModoImpresion(false);},250);return()=>window.clearTimeout(timer);}},[modoImpresion]);
  useEffect(()=>{
-  if(!scanOpen)return;
+  if(!scanOpen)return undefined;
   let detenido=false;let frame=0;let stream:MediaStream|null=null;
   const video=videoRef.current;
   const iniciar=async():Promise<void>=>{
