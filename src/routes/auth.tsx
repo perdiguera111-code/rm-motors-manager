@@ -40,7 +40,7 @@ function AuthPage(){
    const {data,error}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/panel",skipBrowserRedirect:true}});
    if(error){if(/unsupported provider|provider is not enabled/i.test(error.message))throw new Error("El acceso con Google todavía no está habilitado en Supabase Auth. Hay que configurar el Client ID y Client Secret de Google en el proyecto de autenticación.");throw error;}
    if(!data.url)throw new Error("Supabase no devolvió la dirección de acceso de Google.");
-   const comprobacion=await fetch(data.url,{method:"GET",redirect:"manual",headers:{apikey:supabase.supabaseKey}});
+   const comprobacion=await fetch(data.url,{method:"GET",redirect:"manual",headers:{apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ""}});
    if(comprobacion.status>=400){
     const payload=await comprobacion.json().catch(()=>({}));
     const mensaje=String(payload?.msg??payload?.message??"");
