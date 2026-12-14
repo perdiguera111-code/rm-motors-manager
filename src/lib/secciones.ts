@@ -10,7 +10,7 @@ export const SECCIONES = [
   { to: "/panel/diagnostico", label: "Diagnóstico automotor", corto: "Diagnóstico", icon: Activity },
   { to: "/panel/recordatorios", label: "Recordatorios", corto: "Avisos", icon: BellRing },
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
-  { to: "/panel/ia", label: "R&M AI", corto: "R&M AI", icon: BrainCircuit },
+  { to: "/panel/ia", label: "R&M Asistente", corto: "Asistente", icon: BellRing },
   { to: "/panel/herramientas-externas", label: "Herramientas externas", corto: "Enlaces", icon: ExternalLink },
   { to: "/panel/clientes", label: "Clientes y vehículos", corto: "Clientes", icon: Users },
   { to: "/panel/historial", label: "Historial del taller", corto: "Historial", icon: History },
