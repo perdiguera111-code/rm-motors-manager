@@ -6,7 +6,7 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 import { nitro } from 'nitro/vite';
 import netlify from '@netlify/vite-plugin-tanstack-start';
 
-const isNetlifyBuild = process.env.NETLIFY === 'true';
+const isNetlifyBuild = process.env["NETLIFY"] === 'true';
 
 export default defineConfig({
   plugins: [
