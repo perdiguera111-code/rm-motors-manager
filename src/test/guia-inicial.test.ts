@@ -20,8 +20,8 @@ describe("guía inicial por usuario y taller", () => {
 
   it("marca el taller como completado sin borrar otros metadatos", () => {
     const metadata = metadataConGuiaCompletada({ nombre: "Cristian", otro: true }, "taller-1");
-    expect(metadata.nombre).toBe("Cristian");
-    expect(metadata.otro).toBe(true);
+    expect(metadata["nombre"]).toBe("Cristian");
+    expect(metadata["otro"]).toBe(true);
     expect(guiaCompletadaParaTaller(metadata, "taller-1")).toBe(true);
   });
 
@@ -29,6 +29,6 @@ describe("guía inicial por usuario y taller", () => {
     const metadata = metadataConGuiaCompletada({
       rm_onboarding_v1_completed_workshops: ["taller-1"],
     }, "taller-1");
-    expect(metadata.rm_onboarding_v1_completed_workshops).toEqual(["taller-1"]);
+    expect(metadata["rm_onboarding_v1_completed_workshops"]).toEqual(["taller-1"]);
   });
 });
