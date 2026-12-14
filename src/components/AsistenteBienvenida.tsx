@@ -10,7 +10,7 @@ export function AsistenteBienvenida({ tallerId, nombreTaller }: { tallerId: stri
     let vigente = true;
     void supabase.auth.getUser().then(({ data, error }) => {
       if (!vigente || error || !data.user) return;
-      const vistos = data.user.user_metadata?.rm_asistente_bienvenida ?? {};
+      const vistos = data.user.user_metadata?.["rm_asistente_bienvenida"] ?? {};
       if (vistos[tallerId] !== true) setAbierta(true);
     }).catch(() => undefined);
     return () => { vigente = false; };
@@ -22,7 +22,7 @@ export function AsistenteBienvenida({ tallerId, nombreTaller }: { tallerId: stri
       const { data, error } = await supabase.auth.getUser();
       if (error) throw error;
       if (!data.user) throw new Error("Sesión no disponible");
-      const vistos = data.user.user_metadata?.rm_asistente_bienvenida ?? {};
+      const vistos = data.user.user_metadata?.["rm_asistente_bienvenida"] ?? {};
       const { error: guardarError } = await supabase.auth.updateUser({
         data: { ...data.user.user_metadata, rm_asistente_bienvenida: { ...vistos, [tallerId]: true } },
       });
