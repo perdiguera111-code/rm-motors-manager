@@ -1,4 +1,4 @@
-name: Validate R&M Motors
+name: Validate R&M Motors - strict checks
 
 on:
   workflow_dispatch:
