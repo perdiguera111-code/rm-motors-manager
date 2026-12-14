@@ -156,6 +156,7 @@ export interface FileRoutesByTo {
   '/historial/$token': typeof HistorialTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/panel/asistente': typeof AuthenticatedPanelAsistenteRoute
   '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
@@ -217,6 +218,7 @@ export interface FileRouteTypes {
     | '/historial/$token'
     | '/plataforma'
     | '/panel/facturacion'
+    | '/panel/asistente'
     | '/panel/biblioteca-tecnica'
     | '/panel/caja'
     | '/panel/clientes'
@@ -244,6 +246,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/'
     | '/_authenticated/panel/facturacion'
     | '/_authenticated/panel/ia'
+    | '/_authenticated/panel/asistente'
     | '/_authenticated/panel/biblioteca-tecnica'
     | '/_authenticated/panel/vehiculos/$id'
   fileRoutesById: FileRoutesById
@@ -361,6 +364,13 @@ declare module '@tanstack/react-router' {
       path: '/ia'
       fullPath: '/panel/ia'
       preLoaderRoute: typeof AuthenticatedPanelIaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/asistente': {
+      id: '/_authenticated/panel/asistente'
+      path: '/asistente'
+      fullPath: '/panel/asistente'
+      preLoaderRoute: typeof AuthenticatedPanelAsistenteRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
     '/_authenticated/panel/facturacion': {
