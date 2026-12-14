@@ -172,7 +172,7 @@ function Historial() {
                 {garantia.aplica && (
                   <div className="border-t pt-3">
                     {enviados[garantia.id] ? (
-                      <p className="flex items-start gap-2 text-sm text-green-700"><ClipboardCheck className="mt-0.5 size-4 shrink-0" />Solicitud enviada. El taller revisará tu caso. Número: {enviados[garantia.id].slice(0, 8)}</p>
+                      <p className="flex items-start gap-2 text-sm text-green-700"><ClipboardCheck className="mt-0.5 size-4 shrink-0" />Solicitud enviada. El taller revisará tu caso. Número: {enviados[garantia.id]?.slice(0, 8)}</p>
                     ) : (
                       <>
                         <Button type="button" size="sm" variant="outline" onClick={() => setReclamoAbierto(reclamoAbierto === garantia.id ? null : garantia.id)}>
