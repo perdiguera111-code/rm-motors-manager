@@ -38,6 +38,6 @@ describe("cuenta corriente y pagos parciales", () => {
 
   it("rechaza importes negativos e identificadores duplicados", () => {
     expect(() => calcularEstadoCuenta(10_000, [{ ...pagos[0]!, monto: -1 }])).toThrow(RangeError);
-    expect(() => calcularEstadoCuenta(10_000, [pagos[0], pagos[0]])).toThrow(/repetirse/);
+    expect(() => calcularEstadoCuenta(10_000, [pagos[0]!, pagos[0]!])).toThrow(/repetirse/);
   });
 });
