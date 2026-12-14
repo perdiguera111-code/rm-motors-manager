@@ -78,7 +78,7 @@ function EmpleadosPage() {
         sucursales: branchIds,
       });
     },
-    onSuccess: async (data: any) => {
+    onSuccess: async (data: { message?: string }) => {
       toast.success(data?.message ?? "Integrante agregado.");
       setEmail("");
       setNombre("");
@@ -100,7 +100,7 @@ function EmpleadosPage() {
         sucursales: branchIds,
       });
     },
-    onSuccess: async (data: any) => {
+    onSuccess: async (data: { message?: string }) => {
       toast.success(data?.message ?? "Permisos actualizados.");
       await qc.invalidateQueries({ queryKey: ["gestion-empleados", taller?.id] });
     },
@@ -115,7 +115,7 @@ function EmpleadosPage() {
       rol: rolEdicion,
       sucursales: rolEdicion === "propietario" ? sucursales.map((sucursal) => sucursal.id) : sucursalesEdicion,
     }),
-    onSuccess: async (data: any) => {
+    onSuccess: async (data: { message?: string }) => {
       toast.success(data?.message ?? "Integrante actualizado.");
       setEditando(null);
       await qc.invalidateQueries({ queryKey: ["gestion-empleados", taller?.id] });
@@ -125,13 +125,13 @@ function EmpleadosPage() {
 
   const reenviarAcceso = useMutation({
     mutationFn: async (integrante: Integrante) => ejecutarAccion({ action: "reenviar_acceso", user_id: integrante.user_id }),
-    onSuccess: (data: any) => toast.success(data?.message ?? "Correo de acceso enviado."),
+    onSuccess: (data: { message?: string }) => toast.success(data?.message ?? "Correo de acceso enviado."),
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo enviar el correo de acceso."),
   });
 
   const quitar = useMutation({
     mutationFn: async (integrante: Integrante) => ejecutarAccion({ action: "quitar", user_id: integrante.user_id }),
-    onSuccess: async (data: any) => {
+    onSuccess: async (data: { message?: string }) => {
       toast.success(data?.message ?? "Acceso revocado.");
       await qc.invalidateQueries({ queryKey: ["gestion-empleados", taller?.id] });
     },
