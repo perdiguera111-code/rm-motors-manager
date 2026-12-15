@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authenticated/panel/recordatorios")({
   head: () => ({ meta: [{ title: "Recordatorios · R&M Motors" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
-  component: RecordatoriosPage,
+  component: RecordatoriosPanel,
 });
 
 type Recordatorio = {
@@ -24,7 +24,7 @@ type Vehiculo = { id: string; patente: string; marca: string | null; modelo: str
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
-function RecordatoriosPage() {
+export function RecordatoriosPanel() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
   const [tipo, setTipo] = useState<Recordatorio["tipo"]>("mantenimiento");
