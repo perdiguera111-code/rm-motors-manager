@@ -145,7 +145,17 @@ function DiagnosticoPage() {
   const mapaVehiculos = useMemo(() => new Map((vehiculos.data ?? []).map(v => [
     v.id, [v.patente, v.marca, v.modelo].filter(Boolean).join(" · "),
   ])), [vehiculos.data]);
-  const catalogoFiltrado = (catalogoDtc.data ?? []).filter((item) => !busqueda.trim() || [item.codigo,item.descripcion,item.categoria].join(" ").toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")));
+  const catalogoFiltrado = (catalogoDtc.data ?? []).filter((item) => {
+    const termino = busqueda.trim().toUpperCase();
+    if (!termino) return true;
+    const [desde, hasta] = item.codigo.split("-");
+    const esCodigo = /^[PBCU]\\d{4}$/.test(termino);
+    if (esCodigo && desde && hasta && termino[0] === desde[0] && hasta[0] === termino[0]) {
+      const numero = Number(termino.slice(1));
+      return numero >= Number(desde.slice(1)) && numero <= Number(hasta.slice(1));
+    }
+    return [item.codigo,item.descripcion,item.categoria].join(" ").toLocaleLowerCase("es").includes(termino.toLocaleLowerCase("es"));
+  });
   const casosFiltrados = (casosCompartidos.data ?? []).filter((item) => !busqueda.trim() || [item.codigo_dtc,item.marca ?? "",item.modelo ?? "",item.motor ?? "",item.sintomas,item.pruebas_realizadas ?? "",item.solucion ?? ""].join(" ").toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")));
   const ordenesVehiculo = (ordenes.data ?? []).filter(o => o.vehiculo_id === vehiculoId);
   const filtrados = lista.filter(d => {
