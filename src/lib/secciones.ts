@@ -1,4 +1,4 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, ClipboardCheck, Wrench, History, Trash2, UserCog, Tags } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck, Wrench, History, Trash2, UserCog, Tags } from "lucide-react";
 
 // Orden visual principal solicitado para R&M Motors. Presupuestos y QR se mantienen
 // al final para conservar el acceso a las funciones ya implementadas.
