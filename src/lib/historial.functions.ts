@@ -26,7 +26,7 @@ export type SeguimientoPublico = {
 };
 export type HistorialPublico = {
   taller: { nombre: string; telefono: string | null; direccion: string | null; logoUrl: string | null };
-  vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null; fotoUrl: string | null };
+  vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null; motor: string | null; tipo: string | null; uso: string | null; fotoUrl: string | null };
   seguimiento: SeguimientoPublico | null;
   trabajos: { numero: number; fecha: string; fecha_entrega: string | null; estado: string; descripcion: string | null; km: number | null; items: string[] }[];
   garantias: GarantiaPublicaQR[];
