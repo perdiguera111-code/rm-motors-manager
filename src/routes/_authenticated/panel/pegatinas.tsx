@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/panel/pegatinas")({
 });
 
 type TipoPegatina = "distribucion" | "service" | "aceite" | "otros" | "qr";
-type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; qr_token: string | null };
+type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; qr_token: string | null; foto_path: string | null };
 
 const TITULOS: Record<TipoPegatina, string> = {
   distribucion: "Control de distribución",
@@ -40,13 +40,14 @@ function PegatinasPage() {
     queryKey: ["pegatinas-vehiculos", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Vehiculo[]> => {
-      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,anio,qr_token").eq("taller_id", taller!.id).order("patente");
+      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,anio,qr_token,foto_path").eq("taller_id", taller!.id).order("patente");
       if (error) throw error;
       return (data ?? []) as Vehiculo[];
     },
   });
   const vehiculo = useMemo(() => (vehiculos.data ?? []).find((v) => v.id === vehiculoId) ?? null, [vehiculos.data, vehiculoId]);
   const urlQr = vehiculo?.qr_token ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${vehiculo.qr_token}` : "";
+  const fotoQr = useQuery({ queryKey: ["pegatinas-foto", vehiculo?.id, vehiculo?.foto_path], enabled: Boolean(vehiculo?.foto_path), queryFn: async () => { const { data, error } = await supabase.storage.from("vehicle-photos").createSignedUrl(vehiculo!.foto_path!, 60 * 60); if (error) throw error; return data.signedUrl; } });
 
   return <div className="space-y-5">
     <style>{`@page { size: auto; margin: 8mm; } @media print { body * { visibility: hidden !important; } .pegatina-print, .pegatina-print * { visibility: visible !important; } .pegatina-print { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; } .no-print { display: none !important; } }`}</style>
@@ -74,7 +75,7 @@ function PegatinasPage() {
         </div>
         <h2 className="mt-4 text-xl font-black uppercase" style={{ color }}>{TITULOS[tipo]}</h2>
         {tipo === "qr" ? <div className="mt-4 space-y-3">
-          {vehiculo?.qr_token ? <><QRCodeSVG value={urlQr} size={210} level="M" marginSize={2}/><p className="font-mono text-2xl font-black tracking-widest">{vehiculo.patente}</p><p className="font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p><p className="text-xs">Escaneá para consultar el historial de servicio y garantías.</p></> : <div className="rounded-xl border border-dashed border-neutral-400 p-8 text-sm text-neutral-500"><QrCode className="mx-auto mb-2 size-8"/>Seleccioná un vehículo con QR asignado.</div>}
+          {vehiculo?.qr_token ? <>{fotoQr.data && <img src={fotoQr.data} alt={`Foto de ${vehiculo.patente}`} className="mx-auto mb-3 max-h-36 w-full rounded-lg object-contain"/>}<QRCodeSVG value={urlQr} size={210} level="M" marginSize={2}/><p className="font-mono text-2xl font-black tracking-widest">{vehiculo.patente}</p><p className="font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p><p className="text-xs">Escaneá para consultar el historial de servicio y garantías.</p></> : <div className="rounded-xl border border-dashed border-neutral-400 p-8 text-sm text-neutral-500"><QrCode className="mx-auto mb-2 size-8"/>Seleccioná un vehículo con QR asignado.</div>}
         </div> : <div className="mt-4 space-y-3 text-left">
           <p className="text-center font-mono text-xl font-black tracking-widest">{vehiculo?.patente || "PATENTE"}</p>
           <p className="text-center text-sm font-semibold">{[vehiculo?.marca,vehiculo?.modelo].filter(Boolean).join(" ") || "Vehículo"}</p>
