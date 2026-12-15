@@ -1545,6 +1545,7 @@ export type Database = {
       archivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
       reactivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
       eliminar_sucursal_definitivamente: { Args: { _taller_id: string }; Returns: boolean }
+      eliminar_revision_mecanico: { Args: { _revision_id: string }; Returns: boolean }
       crear_sucursal: { Args: { _nombre: string; _direccion?: string | null; _telefono?: string | null }; Returns: string }
       solicitar_revision_garantia: {
         Args: { _certificado_id: string; _descripcion: string; _token: string }
