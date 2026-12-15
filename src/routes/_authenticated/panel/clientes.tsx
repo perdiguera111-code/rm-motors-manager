@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Car, MessageCircle, Plus, Search, Trash2, User, List, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,8 +137,9 @@ function ClientesPage() {
   );
 }
 
-type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string; foto: File | null };
-const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "", foto: null });
+type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string; motor: string; tipo: string; uso: string; foto: File | null };
+const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "", motor: "", tipo: "", uso: "", foto: null });
+type OCRApi = { recognize: (image: File, languages: string) => Promise<{ data: { text: string } }> };
 
 function claveMarca(valor: string): string {
   return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
@@ -149,6 +150,8 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const [cli, setCli] = useState({ nombre: "", telefono: "", dni_cuit: "", notas: "" });
   const [autos, setAutos] = useState<AutoForm[]>([autoVacio()]);
+  const [leyendoCedula, setLeyendoCedula] = useState(false);
+  const entradaCedulaRef = useRef<HTMLInputElement>(null);
   const marcasSugeridas = useMemo(() => [...new Set([
     ...MARCAS_VEHICULOS,
     ...vehiculosExistentes.map((v) => v.marca?.trim()).filter((marca): marca is string => Boolean(marca)),
@@ -169,6 +172,42 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
     ...(modelosGuardados.get(claveMarca(marca)) ?? []),
   ])].sort((a, b) => a.localeCompare(b, "es"));
 
+  async function escanearCedula(files: FileList | null, indice: number) {
+    const imagenes = Array.from(files ?? []);
+    if (!imagenes.length) return;
+    if (imagenes.some((file) => !file.type.startsWith("image/") || file.size > 12 * 1024 * 1024)) { toast.error("Elegí imágenes de hasta 12 MB cada una."); return; }
+    setLeyendoCedula(true);
+    try {
+      const win = window as Window & { Tesseract?: OCRApi };
+      if (!win.Tesseract) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+          script.async = true; script.onload = () => resolve(); script.onerror = () => reject(new Error("No se pudo cargar el lector OCR. Podés completar los datos manualmente."));
+          document.head.appendChild(script);
+        });
+      }
+      if (!win.Tesseract) throw new Error("El lector OCR no está disponible en este navegador.");
+      const lecturas = await Promise.all(imagenes.map((file) => win.Tesseract!.recognize(file, "spa+eng")));
+      const texto = lecturas.map((lectura) => lectura.data.text).join("\\n");
+      const lineas = texto.split(/\\r?\\n/).map((linea) => linea.trim()).filter(Boolean);
+      const extraer = (etiqueta: RegExp) => {
+        const indiceLinea = lineas.findIndex((linea) => etiqueta.test(linea));
+        if (indiceLinea < 0) return "";
+        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\\s.\-]+/, "").trim();
+        return mismaLinea || lineas[indiceLinea + 1] || "";
+      };
+      const dominio = texto.match(/(?:DOMINIO|PATENTE)\\s*[:\\-]?\\s*([A-Z]{2,3}\\s?\\d{3}\\s?[A-Z]{0,2})/i)?.[1] ?? "";
+      const anio = texto.match(/(?:AÑO|ANO)(?:\\s+MODELO)?\\s*[:\\-]?\\s*((?:19|20)\\d{2})/i)?.[1] ?? "";
+      const valores = { patente: dominio.replace(/\\s/g, ""), marca: extraer(/MARCA\\s*[:\\-]?/i), modelo: extraer(/MODELO\\s*[:\\-]?/i), anio, motor: extraer(/MOTOR\\s*[:\\-]?/i), vin: extraer(/CHASIS|CHASSIS|VIN/i), tipo: extraer(/TIPO\\s*[:\\-]?/i), uso: extraer(/USO\\s*[:\\-]?/i) };
+      setAutos((actuales) => actuales.map((auto, i) => i === indice ? { ...auto, ...Object.fromEntries(Object.entries(valores).map(([key, value]) => [key, value.trim() ? (key === "patente" ? normalizarPatente(value) : value.trim()) : auto[key as keyof AutoForm]])) } as AutoForm : auto));
+      const reconocidos = Object.values(valores).filter((value) => value.trim()).length;
+      if (reconocidos) toast.success("Datos leídos. Revisalos y corregí cualquier error antes de guardar.");
+      else toast.warning("No se reconocieron datos claros. Probá con mejor luz o cargalos manualmente.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo leer la cédula."); }
+    finally { setLeyendoCedula(false); if (entradaCedulaRef.current) entradaCedulaRef.current.value = ""; }
+  }
+
   const guardar = useMutation({
     mutationFn: async () => {
       const { data: c, error } = await supabase
@@ -187,6 +226,9 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
           anio: a.anio ? Number(a.anio) : null,
           km: a.km ? Number(a.km) : null,
           vin: a.vin.trim().toUpperCase() || null,
+          motor: a.motor.trim() || null,
+          tipo: a.tipo.trim() || null,
+          uso: a.uso.trim() || null,
         }));
       if (filas.length) {
         const { data: insertados, error: e2 } = await supabase.from("vehiculos").insert(filas).select("id");
@@ -253,6 +295,10 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
               <div className="space-y-1.5"><Label htmlFor={`anio-${i}`}>Año</Label><Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`km-${i}`}>Kilometraje actual</Label><Input id={`km-${i}`} type="number" inputMode="numeric" min={0} value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`vin-${i}`}>N° Chasis / VIN</Label><Input id={`vin-${i}`} placeholder="Opcional" value={a.vin} onChange={(e) => setAuto(i, "vin", e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`motor-${i}`}>Motor</Label><Input id={`motor-${i}`} value={a.motor} onChange={(e) => setAuto(i, "motor", e.target.value)} placeholder="Número / código de motor"/></div>
+              <div className="space-y-1.5"><Label htmlFor={`tipo-${i}`}>Tipo</Label><Input id={`tipo-${i}`} value={a.tipo} onChange={(e) => setAuto(i, "tipo", e.target.value)} placeholder="Sedán, utilitario…"/></div>
+              <div className="space-y-1.5"><Label htmlFor={`uso-${i}`}>Uso</Label><Input id={`uso-${i}`} value={a.uso} onChange={(e) => setAuto(i, "uso", e.target.value)} placeholder="Particular, comercial…"/></div>
+              <div className="space-y-1.5 sm:col-span-3"><Label>Escaneo opcional de cédula</Label><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={leyendoCedula} onClick={() => { entradaCedulaRef.current?.click(); }}>{leyendoCedula ? "Leyendo cédula…" : "Escanear cédula"}</Button><span className="text-xs text-muted-foreground">Acepta foto de una o ambas caras, y capturas de cédula digital. No se guarda la imagen.</span></div><input ref={entradaCedulaRef} type="file" accept="image/*" multiple capture="environment" className="sr-only" onChange={(e) => void escanearCedula(e.target.files, i)} /></div>
               <div className="space-y-1.5 sm:col-span-3"><Label htmlFor={`foto-auto-${i}`}>Foto del vehículo (opcional)</Label><Input id={`foto-auto-${i}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e) => setFotoAuto(i, e.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Podés sacar una foto ahora o elegir una imagen. Hasta 5 MB.</p>{a.foto && <img src={URL.createObjectURL(a.foto)} alt="Vista previa del vehículo" className="h-28 w-44 rounded-lg border object-cover" />}</div>
               {autos.length > 1 && (
                 <Button type="button" variant="ghost" size="sm" className="justify-self-start text-destructive sm:col-span-3" onClick={() => setAutos((as) => as.filter((_, j) => j !== i))}>
