@@ -107,18 +107,19 @@ function DiagnosticoPage() {
 
   const compartirCaso = useMutation({
     mutationFn: async (d: Diagnostico) => {
-      const codigo = d.codigos_dtc[0]?.trim().toUpperCase().match(/[PBCU]\d{4}/i)?.[0];
-      if (!codigo) throw new Error("Este diagnóstico no tiene un código DTC para compartir.");
+      const codigos = [...new Set(d.codigos_dtc.map((valor) => valor.trim().toUpperCase().match(/[PBCU]\d{4}/i)?.[0]).filter((valor): valor is string => Boolean(valor)))];
+      if (!codigos.length) throw new Error("Este diagnóstico no tiene códigos DTC reconocibles para compartir.");
       const v = (vehiculos.data ?? []).find((item) => item.id === d.vehiculo_id);
-      const { error } = await supabase.from("casos_diagnostico_compartidos").insert({
+      const { error } = await supabase.from("casos_diagnostico_compartidos").insert(codigos.map((codigo) => ({
         codigo_dtc: codigo, marca: v?.marca ?? null, modelo: v?.modelo ?? null, anio: v?.anio ?? null, motor: v?.motor ?? null,
         sintomas: d.sintomas, pruebas_realizadas: d.pruebas_realizadas,
         solucion: [d.diagnostico, d.recomendacion].filter(Boolean).join("\n") || null,
         estado: estadoCompartido, taller_origen_id: taller!.id,
-      });
+      })));
       if (error) throw error;
+      return codigos.length;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["casos-diagnostico-compartidos"] }); toast.success("Caso técnico compartido sin datos del cliente ni del vehículo identificable."); },
+    onSuccess: async (cantidad) => { await qc.invalidateQueries({ queryKey: ["casos-diagnostico-compartidos"] }); toast.success(`${cantidad} caso(s) técnico(s) compartido(s) sin datos del cliente ni del vehículo identificable.`); },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo compartir el caso."),
   });
 
