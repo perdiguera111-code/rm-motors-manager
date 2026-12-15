@@ -1356,6 +1356,8 @@ export type Database = {
         }
         Update: {
           cliente_id?: string | null
+          cliente_nuevo_nombre?: string | null
+          cliente_nuevo_telefono?: string | null
           created_at?: string
           estado?: string
           fecha_hora?: string
