@@ -360,6 +360,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          predeterminado?: boolean
           condiciones?: string
           created_at?: string
           dias?: number
