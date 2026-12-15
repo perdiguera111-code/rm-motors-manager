@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/panel/diagnostico")({
   component: DiagnosticoPage,
 });
 
-type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null };
+type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; motor: string | null; km: number | null };
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type CasoCompartido = { id: string; codigo_dtc: string; marca: string | null; modelo: string | null; anio: number | null; motor: string | null; sintomas: string; pruebas_realizadas: string | null; solucion: string | null; estado: "resuelto" | "no_resuelto" | "pendiente"; created_at: string };
 type CodigoDtc = { codigo: string; descripcion: string; categoria: string };
@@ -45,7 +45,7 @@ function DiagnosticoPage() {
     queryKey: ["diagnostico-vehiculos", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Vehiculo[]> => {
       const { data, error } = await supabase.from("vehiculos")
-        .select("id,patente,marca,modelo,anio,km").eq("taller_id", taller!.id).order("patente");
+        .select("id,patente,marca,modelo,anio,motor,km").eq("taller_id", taller!.id).order("patente");
       if (error) throw error;
       return (data ?? []) as Vehiculo[];
     },
@@ -106,11 +106,11 @@ function DiagnosticoPage() {
 
   const compartirCaso = useMutation({
     mutationFn: async (d: Diagnostico) => {
-      const codigo = d.codigos_dtc[0]?.trim().toUpperCase();
+      const codigo = d.codigos_dtc[0]?.trim().toUpperCase().match(/[PBCU]\\d{4}/i)?.[0];
       if (!codigo) throw new Error("Este diagnóstico no tiene un código DTC para compartir.");
       const v = (vehiculos.data ?? []).find((item) => item.id === d.vehiculo_id);
       const { error } = await supabase.from("casos_diagnostico_compartidos").insert({
-        codigo_dtc: codigo, marca: v?.marca ?? null, modelo: v?.modelo ?? null, anio: v?.anio ?? null,
+        codigo_dtc: codigo, marca: v?.marca ?? null, modelo: v?.modelo ?? null, anio: v?.anio ?? null, motor: v?.motor ?? null,
         sintomas: d.sintomas, pruebas_realizadas: d.pruebas_realizadas,
         solucion: [d.diagnostico, d.recomendacion].filter(Boolean).join("\\n") || null,
         estado: d.estado === "resuelto" ? "resuelto" : "pendiente", taller_origen_id: taller!.id,
