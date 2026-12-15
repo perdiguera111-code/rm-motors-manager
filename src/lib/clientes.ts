@@ -6,7 +6,7 @@ export const vehiculosQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("vehiculos")
-      .select("id, patente, marca, modelo, anio, km, cliente:clientes(id, nombre, telefono)")
+      .select("id, patente, marca, modelo, anio, km, cliente:clientes(id, nombre, telefono, dni_cuit)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data;
@@ -18,7 +18,7 @@ export const clientesSinAutoQuery = queryOptions({
   queryFn: async () => {
     const { data, error } = await supabase
       .from("clientes")
-      .select("id, nombre, telefono, vehiculos(id)")
+      .select("id, nombre, telefono, dni_cuit, vehiculos(id)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     return data.filter((c) => c.vehiculos.length === 0);

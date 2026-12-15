@@ -1,0 +1,32 @@
+name: Validate R&M Motors - strict checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fix/correcciones-integrales-pruebas
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Production build
+        run: bun run build
+      - name: TypeScript
+        run: bun run typecheck
+      - name: ESLint
+        run: bun run lint
+      - name: Tests
+        run: bun run test

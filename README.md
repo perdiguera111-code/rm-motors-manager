@@ -20,13 +20,13 @@ Requisitos:
    supabase status
    ```
    `supabase db reset` crea la base local desde cero y ejecuta los archivos de `supabase/migrations`. No lo ejecutes contra producción.
-3. Copiar `.env.example` a `.env` y completar URL, publishable/anon key y service role key con los valores que muestra `supabase status`.
+3. Copiar `.env.example` a `.env`. El archivo ya incluye la URL y la publishable key pública del proyecto conectado. Si levantás Supabase local, reemplazá esos valores por la URL y la publishable/anon key que muestra `supabase status`.
 4. Iniciar la aplicación:
    ```bash
    bun run dev
    ```
 
-Si usás un proyecto Supabase remoto, tiene que ser uno de desarrollo separado. Revisá el proyecto seleccionado antes de usar `supabase link` o `supabase db push`. Nunca uses las claves de producción para estas pruebas.
+Si usás un proyecto Supabase remoto, tiene que ser uno de desarrollo separado. Revisá el proyecto seleccionado antes de usar `supabase link` o `supabase db push`. No ejecutes `supabase db reset` ni `supabase db push` contra el proyecto remoto conectado. Para pruebas locales aisladas, usá la URL y claves que entrega `supabase status`.
 
 ## Variables de entorno
 
@@ -34,7 +34,7 @@ Si usás un proyecto Supabase remoto, tiene que ser uno de desarrollo separado. 
 - `VITE_SUPABASE_PUBLISHABLE_KEY`: clave publishable/anon para el navegador.
 - `SUPABASE_URL`: URL del backend para el servidor.
 - `SUPABASE_PUBLISHABLE_KEY`: clave publishable/anon para llamadas server-side con sesión.
-- `SUPABASE_SERVICE_ROLE_KEY`: clave de servicio, sólo servidor. Nunca usar prefijo `VITE_` ni subirla a Git.
+- `SUPABASE_SERVICE_ROLE_KEY`: clave de servicio, sólo servidor. Nunca usar prefijo `VITE_` ni subirla a Git. No es necesaria para iniciar la interfaz.
 
 ## Comandos
 

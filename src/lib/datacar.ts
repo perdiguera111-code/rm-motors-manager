@@ -51,9 +51,9 @@ export function normalizarRespuestaDatacar(
   const id = payload.data?.id;
   if (!id || typeof id !== "object") throw new Error("DATACAR no devolvió datos de identificación para esta patente");
   return {
-    patente, marca: texto(id.brand), modelo: texto(id.model), anio: anioValido(id.year),
-    tipo: texto(id.type), origen: texto(id.origin), fabricante: texto(id.manufacturer),
-    version: texto(id.version), motor: texto(id.engine), combustible: texto(id.fuel),
+    patente, marca: texto(id["brand"]), modelo: texto(id["model"]), anio: anioValido(id["year"]),
+    tipo: texto(id["type"]), origen: texto(id["origin"]), fabricante: texto(id["manufacturer"]),
+    version: texto(id["version"]), motor: texto(id["engine"]), combustible: texto(id["fuel"]),
     proveedor: "datacar", consultadoEn,
   };
 }

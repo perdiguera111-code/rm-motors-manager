@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -19,7 +19,6 @@ export const Route = createFileRoute("/_authenticated/configurar")({
 });
 
 function Configurar() {
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -30,6 +29,11 @@ function Configurar() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    if (!nombre.trim()) {
+      toast.error("Ingresá el nombre del taller.");
+      return;
+    }
     setGuardando(true);
     try {
       const { data: auth } = await supabase.auth.getUser();
@@ -42,15 +46,17 @@ function Configurar() {
         if (error) throw new Error("No se pudo subir el logo");
       }
       const { error } = await supabase.rpc("crear_taller", {
-        _nombre: nombre,
+        _nombre: nombre.trim(),
         _telefono: telefono,
         _direccion: direccion,
         _logo_url: logoPath,
       });
       if (error) throw new Error(error.message);
       await qc.invalidateQueries({ queryKey: miTallerQuery.queryKey });
-      toast.success("¡Taller creado!");
-      navigate({ to: "/panel" });
+      toast.success("¡Taller creado! Entrando al panel…");
+      // Reload after the RPC has committed so the authenticated layout reads
+      // the newly-created profile/workshop instead of a cached null result.
+      window.location.replace("/panel");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Algo salió mal");
     } finally {

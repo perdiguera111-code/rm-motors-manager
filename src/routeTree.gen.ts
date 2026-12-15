@@ -18,15 +18,26 @@ import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as AuthenticatedPanelFacturacionRouteImport } from './routes/_authenticated/panel/facturacion'
 import { Route as AuthenticatedPanelIaRouteImport } from './routes/_authenticated/panel/ia'
-import { Route as AuthenticatedPanelBibliotecaTecnicaRouteImport } from './routes/_authenticated/panel/biblioteca-tecnica'
+import { Route as AuthenticatedPanelHerramientasExternasRouteImport } from './routes/_authenticated/panel/herramientas-externas'
+import { Route as AuthenticatedPanelRevisionesRouteImport } from './routes/_authenticated/panel/revisiones'
+import { Route as AuthenticatedPanelHerramientasMecanicoRouteImport } from './routes/_authenticated/panel/herramientas-mecanico'
 import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
 import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
 import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
 import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_authenticated/panel/configuracion'
+import { Route as AuthenticatedPanelAuditoriaRouteImport } from './routes/_authenticated/panel/auditoria'
+import { Route as AuthenticatedPanelPapeleraRouteImport } from './routes/_authenticated/panel/papelera'
 import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
 import { Route as AuthenticatedPanelStockRouteImport } from './routes/_authenticated/panel/stock'
 import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenticated/panel/turnos'
 import { Route as AuthenticatedPanelVehiculosIdRouteImport } from './routes/_authenticated/panel/vehiculos.$id'
+import { Route as AuthenticatedPanelDiagnosticoRouteImport } from './routes/_authenticated/panel/diagnostico'
+import { Route as AuthenticatedPanelRecordatoriosRouteImport } from './routes/_authenticated/panel/recordatorios'
+import { Route as AuthenticatedPanelGarantiasRouteImport } from './routes/_authenticated/panel/garantias'
+import { Route as AuthenticatedPanelPresupuestosRouteImport } from './routes/_authenticated/panel/presupuestos'
+import { Route as AuthenticatedPanelCodigosQrRouteImport } from './routes/_authenticated/panel/codigos-qr'
+import { Route as AuthenticatedPanelHistorialRouteImport } from './routes/_authenticated/panel/historial'
+import { Route as AuthenticatedPanelEmpleadosRouteImport } from './routes/_authenticated/panel/empleados'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -84,12 +95,32 @@ const AuthenticatedPanelConfiguracionRoute =
     path: '/configuracion',
     getParentRoute: () => AuthenticatedPanelRoute,
   } as any)
+const AuthenticatedPanelAuditoriaRoute = AuthenticatedPanelAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelPapeleraRoute = AuthenticatedPanelPapeleraRouteImport.update({
+  id: '/papelera',
+  path: '/papelera',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelOrdenesRoute =
   AuthenticatedPanelOrdenesRouteImport.update({
     id: '/ordenes',
     path: '/ordenes',
     getParentRoute: () => AuthenticatedPanelRoute,
   } as any)
+const AuthenticatedPanelRevisionesRoute = AuthenticatedPanelRevisionesRouteImport.update({
+  id: '/revisiones',
+  path: '/revisiones',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelHerramientasMecanicoRoute = AuthenticatedPanelHerramientasMecanicoRouteImport.update({
+  id: '/herramientas-mecanico',
+  path: '/herramientas-mecanico',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelStockRoute = AuthenticatedPanelStockRouteImport.update({
   id: '/stock',
   path: '/stock',
@@ -111,9 +142,9 @@ const AuthenticatedPanelIaRoute = AuthenticatedPanelIaRouteImport.update({
   path: '/ia',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
-const AuthenticatedPanelBibliotecaTecnicaRoute = AuthenticatedPanelBibliotecaTecnicaRouteImport.update({
-  id: '/biblioteca-tecnica',
-  path: '/biblioteca-tecnica',
+const AuthenticatedPanelHerramientasExternasRoute = AuthenticatedPanelHerramientasExternasRouteImport.update({
+  id: '/herramientas-externas',
+  path: '/herramientas-externas',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
 const AuthenticatedPanelVehiculosIdRoute =
@@ -122,6 +153,41 @@ const AuthenticatedPanelVehiculosIdRoute =
     path: '/vehiculos/$id',
     getParentRoute: () => AuthenticatedPanelRoute,
   } as any)
+const AuthenticatedPanelDiagnosticoRoute = AuthenticatedPanelDiagnosticoRouteImport.update({
+  id: '/diagnostico',
+  path: '/diagnostico',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelRecordatoriosRoute = AuthenticatedPanelRecordatoriosRouteImport.update({
+  id: '/recordatorios',
+  path: '/recordatorios',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelGarantiasRoute = AuthenticatedPanelGarantiasRouteImport.update({
+  id: '/garantias',
+  path: '/garantias',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelPresupuestosRoute = AuthenticatedPanelPresupuestosRouteImport.update({
+  id: '/presupuestos',
+  path: '/presupuestos',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelCodigosQrRoute = AuthenticatedPanelCodigosQrRouteImport.update({
+  id: '/codigos-qr',
+  path: '/codigos-qr',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelHistorialRoute = AuthenticatedPanelHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelEmpleadosRoute = AuthenticatedPanelEmpleadosRouteImport.update({
+  id: '/empleados',
+  path: '/empleados',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -132,15 +198,33 @@ export interface FileRoutesByFullPath {
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/ia': typeof AuthenticatedPanelIaRoute
-  '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
+  '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
   '/panel/stock': typeof AuthenticatedPanelStockRoute
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel/': typeof AuthenticatedPanelIndexRoute
   '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+  '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,11 +233,15 @@ export interface FileRoutesByTo {
   '/historial/$token': typeof HistorialTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
-  '/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
+  '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
   '/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
   '/panel/stock': typeof AuthenticatedPanelStockRoute
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel': typeof AuthenticatedPanelIndexRoute
@@ -171,14 +259,25 @@ export interface FileRoutesById {
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
   '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/_authenticated/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/_authenticated/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
   '/_authenticated/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/_authenticated/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/_authenticated/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
   '/_authenticated/panel/stock': typeof AuthenticatedPanelStockRoute
   '/_authenticated/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/_authenticated/panel/': typeof AuthenticatedPanelIndexRoute
   '/_authenticated/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/_authenticated/panel/ia': typeof AuthenticatedPanelIaRoute
-  '/_authenticated/panel/biblioteca-tecnica': typeof AuthenticatedPanelBibliotecaTecnicaRoute
+  '/_authenticated/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
   '/_authenticated/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/_authenticated/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/_authenticated/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/_authenticated/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/_authenticated/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/_authenticated/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/_authenticated/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/_authenticated/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -191,15 +290,33 @@ export interface FileRouteTypes {
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/ia'
-    | '/panel/biblioteca-tecnica'
+    | '/panel/herramientas-externas'
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
+    | '/panel/auditoria'
+    | '/panel/papelera'
     | '/panel/ordenes'
+    | '/panel/revisiones'
+    | '/panel/herramientas-mecanico'
     | '/panel/stock'
     | '/panel/turnos'
     | '/panel/'
     | '/panel/vehiculos/$id'
+    | '/panel/diagnostico'
+    | '/panel/recordatorios'
+    | '/panel/garantias'
+    | '/panel/presupuestos'
+    | '/panel/codigos-qr'
+    | '/panel/historial'
+    | '/panel/empleados'
+    | '/panel/diagnostico'
+    | '/panel/recordatorios'
+    | '/panel/garantias'
+    | '/panel/presupuestos'
+    | '/panel/codigos-qr'
+    | '/panel/historial'
+    | '/panel/empleados'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,11 +325,15 @@ export interface FileRouteTypes {
     | '/historial/$token'
     | '/plataforma'
     | '/panel/facturacion'
-    | '/panel/biblioteca-tecnica'
+    | '/panel/herramientas-externas'
     | '/panel/caja'
     | '/panel/clientes'
     | '/panel/configuracion'
+    | '/panel/auditoria'
+    | '/panel/papelera'
     | '/panel/ordenes'
+    | '/panel/revisiones'
+    | '/panel/herramientas-mecanico'
     | '/panel/stock'
     | '/panel/turnos'
     | '/panel'
@@ -229,14 +350,25 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
     | '/_authenticated/panel/configuracion'
+    | '/_authenticated/panel/auditoria'
+    | '/_authenticated/panel/papelera'
     | '/_authenticated/panel/ordenes'
+    | '/_authenticated/panel/revisiones'
+    | '/_authenticated/panel/herramientas-mecanico'
     | '/_authenticated/panel/stock'
     | '/_authenticated/panel/turnos'
     | '/_authenticated/panel/'
     | '/_authenticated/panel/facturacion'
     | '/_authenticated/panel/ia'
-    | '/_authenticated/panel/biblioteca-tecnica'
+    | '/_authenticated/panel/herramientas-externas'
     | '/_authenticated/panel/vehiculos/$id'
+    | '/_authenticated/panel/diagnostico'
+    | '/_authenticated/panel/recordatorios'
+    | '/_authenticated/panel/garantias'
+    | '/_authenticated/panel/presupuestos'
+    | '/_authenticated/panel/codigos-qr'
+    | '/_authenticated/panel/historial'
+    | '/_authenticated/panel/empleados'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -326,11 +458,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelConfiguracionRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/papelera': {
+      id: '/_authenticated/panel/papelera'
+      path: '/papelera'
+      fullPath: '/panel/papelera'
+      preLoaderRoute: typeof AuthenticatedPanelPapeleraRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/auditoria': {
+      id: '/_authenticated/panel/auditoria'
+      path: '/auditoria'
+      fullPath: '/panel/auditoria'
+      preLoaderRoute: typeof AuthenticatedPanelAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/ordenes': {
       id: '/_authenticated/panel/ordenes'
       path: '/ordenes'
       fullPath: '/panel/ordenes'
       preLoaderRoute: typeof AuthenticatedPanelOrdenesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/revisiones': {
+      id: '/_authenticated/panel/revisiones'
+      path: '/revisiones'
+      fullPath: '/panel/revisiones'
+      preLoaderRoute: typeof AuthenticatedPanelRevisionesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/herramientas-mecanico': {
+      id: '/_authenticated/panel/herramientas-mecanico'
+      path: '/herramientas-mecanico'
+      fullPath: '/panel/herramientas-mecanico'
+      preLoaderRoute: typeof AuthenticatedPanelHerramientasMecanicoRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
     '/_authenticated/panel/stock': {
@@ -361,11 +521,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelFacturacionRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
-    '/_authenticated/panel/biblioteca-tecnica': {
-      id: '/_authenticated/panel/biblioteca-tecnica'
-      path: '/biblioteca-tecnica'
-      fullPath: '/panel/biblioteca-tecnica'
-      preLoaderRoute: typeof AuthenticatedPanelBibliotecaTecnicaRouteImport
+    '/_authenticated/panel/herramientas-externas': {
+      id: '/_authenticated/panel/herramientas-externas'
+      path: '/herramientas-externas'
+      fullPath: '/panel/herramientas-externas'
+      preLoaderRoute: typeof AuthenticatedPanelHerramientasExternasRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
     '/_authenticated/panel/vehiculos/$id': {
@@ -375,6 +535,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelVehiculosIdRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/diagnostico': {
+      id: '/_authenticated/panel/diagnostico'
+      path: '/diagnostico'
+      fullPath: '/panel/diagnostico'
+      preLoaderRoute: typeof AuthenticatedPanelDiagnosticoRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/recordatorios': {
+      id: '/_authenticated/panel/recordatorios'
+      path: '/recordatorios'
+      fullPath: '/panel/recordatorios'
+      preLoaderRoute: typeof AuthenticatedPanelRecordatoriosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/garantias': {
+      id: '/_authenticated/panel/garantias'
+      path: '/garantias'
+      fullPath: '/panel/garantias'
+      preLoaderRoute: typeof AuthenticatedPanelGarantiasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/presupuestos': {
+      id: '/_authenticated/panel/presupuestos'
+      path: '/presupuestos'
+      fullPath: '/panel/presupuestos'
+      preLoaderRoute: typeof AuthenticatedPanelPresupuestosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/codigos-qr': {
+      id: '/_authenticated/panel/codigos-qr'
+      path: '/codigos-qr'
+      fullPath: '/panel/codigos-qr'
+      preLoaderRoute: typeof AuthenticatedPanelCodigosQrRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/historial': {
+      id: '/_authenticated/panel/historial'
+      path: '/historial'
+      fullPath: '/panel/historial'
+      preLoaderRoute: typeof AuthenticatedPanelHistorialRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/empleados': {
+      id: '/_authenticated/panel/empleados'
+      path: '/empleados'
+      fullPath: '/panel/empleados'
+      preLoaderRoute: typeof AuthenticatedPanelEmpleadosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
   }
 }
 
@@ -382,28 +591,50 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelCajaRoute: typeof AuthenticatedPanelCajaRoute
   AuthenticatedPanelClientesRoute: typeof AuthenticatedPanelClientesRoute
   AuthenticatedPanelConfiguracionRoute: typeof AuthenticatedPanelConfiguracionRoute
+  AuthenticatedPanelAuditoriaRoute: typeof AuthenticatedPanelAuditoriaRoute
+  AuthenticatedPanelPapeleraRoute: typeof AuthenticatedPanelPapeleraRoute
   AuthenticatedPanelOrdenesRoute: typeof AuthenticatedPanelOrdenesRoute
+  AuthenticatedPanelRevisionesRoute: typeof AuthenticatedPanelRevisionesRoute
+  AuthenticatedPanelHerramientasMecanicoRoute: typeof AuthenticatedPanelHerramientasMecanicoRoute
   AuthenticatedPanelStockRoute: typeof AuthenticatedPanelStockRoute
   AuthenticatedPanelTurnosRoute: typeof AuthenticatedPanelTurnosRoute
   AuthenticatedPanelFacturacionRoute: typeof AuthenticatedPanelFacturacionRoute
   AuthenticatedPanelIaRoute: typeof AuthenticatedPanelIaRoute
-  AuthenticatedPanelBibliotecaTecnicaRoute: typeof AuthenticatedPanelBibliotecaTecnicaRoute
+  AuthenticatedPanelHerramientasExternasRoute: typeof AuthenticatedPanelHerramientasExternasRoute
   AuthenticatedPanelIndexRoute: typeof AuthenticatedPanelIndexRoute
   AuthenticatedPanelVehiculosIdRoute: typeof AuthenticatedPanelVehiculosIdRoute
+  AuthenticatedPanelDiagnosticoRoute: typeof AuthenticatedPanelDiagnosticoRoute
+  AuthenticatedPanelRecordatoriosRoute: typeof AuthenticatedPanelRecordatoriosRoute
+  AuthenticatedPanelGarantiasRoute: typeof AuthenticatedPanelGarantiasRoute
+  AuthenticatedPanelPresupuestosRoute: typeof AuthenticatedPanelPresupuestosRoute
+  AuthenticatedPanelCodigosQrRoute: typeof AuthenticatedPanelCodigosQrRoute
+  AuthenticatedPanelHistorialRoute: typeof AuthenticatedPanelHistorialRoute
+  AuthenticatedPanelEmpleadosRoute: typeof AuthenticatedPanelEmpleadosRoute
 }
 
 const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelCajaRoute: AuthenticatedPanelCajaRoute,
   AuthenticatedPanelClientesRoute: AuthenticatedPanelClientesRoute,
   AuthenticatedPanelConfiguracionRoute: AuthenticatedPanelConfiguracionRoute,
+  AuthenticatedPanelAuditoriaRoute: AuthenticatedPanelAuditoriaRoute,
+  AuthenticatedPanelPapeleraRoute: AuthenticatedPanelPapeleraRoute,
   AuthenticatedPanelOrdenesRoute: AuthenticatedPanelOrdenesRoute,
+  AuthenticatedPanelRevisionesRoute: AuthenticatedPanelRevisionesRoute,
+  AuthenticatedPanelHerramientasMecanicoRoute: AuthenticatedPanelHerramientasMecanicoRoute,
   AuthenticatedPanelStockRoute: AuthenticatedPanelStockRoute,
   AuthenticatedPanelTurnosRoute: AuthenticatedPanelTurnosRoute,
   AuthenticatedPanelFacturacionRoute: AuthenticatedPanelFacturacionRoute,
   AuthenticatedPanelIaRoute: AuthenticatedPanelIaRoute,
-  AuthenticatedPanelBibliotecaTecnicaRoute: AuthenticatedPanelBibliotecaTecnicaRoute,
+  AuthenticatedPanelHerramientasExternasRoute: AuthenticatedPanelHerramientasExternasRoute,
   AuthenticatedPanelIndexRoute: AuthenticatedPanelIndexRoute,
   AuthenticatedPanelVehiculosIdRoute: AuthenticatedPanelVehiculosIdRoute,
+  AuthenticatedPanelDiagnosticoRoute: AuthenticatedPanelDiagnosticoRoute,
+  AuthenticatedPanelRecordatoriosRoute: AuthenticatedPanelRecordatoriosRoute,
+  AuthenticatedPanelGarantiasRoute: AuthenticatedPanelGarantiasRoute,
+  AuthenticatedPanelPresupuestosRoute: AuthenticatedPanelPresupuestosRoute,
+  AuthenticatedPanelCodigosQrRoute: AuthenticatedPanelCodigosQrRoute,
+  AuthenticatedPanelHistorialRoute: AuthenticatedPanelHistorialRoute,
+  AuthenticatedPanelEmpleadosRoute: AuthenticatedPanelEmpleadosRoute,
 }
 
 const AuthenticatedPanelRouteWithChildren =
