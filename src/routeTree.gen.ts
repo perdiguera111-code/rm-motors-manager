@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedConfigurarRouteImport } from './routes/_authenticated/configurar'
 import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
 import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
+import { Route as RevisionTokenRouteImport } from './routes/revision.$token'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as AuthenticatedPanelFacturacionRouteImport } from './routes/_authenticated/panel/facturacion'
 import { Route as AuthenticatedPanelIaRouteImport } from './routes/_authenticated/panel/ia'
@@ -72,6 +73,11 @@ const PlataformaRoute = PlataformaRouteImport.update({
 const HistorialTokenRoute = HistorialTokenRouteImport.update({
   id: '/historial/$token',
   path: '/historial/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevisionTokenRoute = RevisionTokenRouteImport.update({
+  id: '/revision/$token',
+  path: '/revision/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedPanelIndexRoute = AuthenticatedPanelIndexRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/ia': typeof AuthenticatedPanelIaRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
@@ -263,6 +271,7 @@ export interface FileRoutesById {
   '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
   '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
@@ -296,6 +305,7 @@ export interface FileRouteTypes {
     | '/configurar'
     | '/panel'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/ia'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/configurar'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/herramientas-externas'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configurar'
     | '/_authenticated/panel'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
@@ -389,6 +401,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   HistorialTokenRoute: typeof HistorialTokenRoute
+  RevisionTokenRoute: typeof RevisionTokenRoute
   PlataformaRoute: typeof PlataformaRoute
 }
 
@@ -441,6 +454,13 @@ declare module '@tanstack/react-router' {
       path: '/historial/$token'
       fullPath: '/historial/$token'
       preLoaderRoute: typeof HistorialTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revision/$token': {
+      id: '/revision/$token'
+      path: '/revision/$token'
+      fullPath: '/revision/$token'
+      preLoaderRoute: typeof RevisionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/panel/': {
@@ -680,6 +700,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   HistorialTokenRoute: HistorialTokenRoute,
+  RevisionTokenRoute: RevisionTokenRoute,
   PlataformaRoute: PlataformaRoute,
 }
 export const routeTree = rootRouteImport
