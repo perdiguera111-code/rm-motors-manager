@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
 
     const result = raw as {
       taller: { nombre: string; telefono: string | null; direccion: string | null; logo_path: string | null };
-      vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null; foto_path: string | null };
+      vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null; foto_path: string | null; motor: string | null; tipo: string | null; uso: string | null };
       seguimiento: unknown;
       trabajos: unknown[];
       garantias: {
@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
         direccion: result.taller.direccion,
         logoUrl,
       },
-      vehiculo: { patente: result.vehiculo.patente, marca: result.vehiculo.marca, modelo: result.vehiculo.modelo, anio: result.vehiculo.anio, km: result.vehiculo.km, fotoUrl },
+      vehiculo: { patente: result.vehiculo.patente, marca: result.vehiculo.marca, modelo: result.vehiculo.modelo, anio: result.vehiculo.anio, km: result.vehiculo.km, motor: result.vehiculo.motor, tipo: result.vehiculo.tipo, uso: result.vehiculo.uso, fotoUrl },
       seguimiento: result.seguimiento ?? null,
       trabajos: result.trabajos ?? [],
       garantias,
