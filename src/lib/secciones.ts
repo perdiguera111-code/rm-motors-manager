@@ -8,7 +8,7 @@ export const SECCIONES = [
   { to: "/panel/revisiones", label: "Hojas de revisión", corto: "Revisiones", icon: ClipboardCheck },
   { to: "/panel/herramientas-mecanico", label: "Herramientas del mecánico", corto: "Herramientas", icon: Wrench },
   { to: "/panel/diagnostico", label: "Diagnóstico automotor", corto: "Diagnóstico", icon: Activity },
-  { to: "/panel/recordatorios", label: "Recordatorios", corto: "Avisos", icon: BellRing },
+
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
   { to: "/panel/ia", label: "R&M Asistente", corto: "Asistente", icon: BellRing },
   { to: "/panel/herramientas-externas", label: "Herramientas externas", corto: "Enlaces", icon: ExternalLink },
