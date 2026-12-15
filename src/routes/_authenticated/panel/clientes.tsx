@@ -151,7 +151,7 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
   const [cli, setCli] = useState({ nombre: "", telefono: "", dni_cuit: "", notas: "" });
   const [autos, setAutos] = useState<AutoForm[]>([autoVacio()]);
   const [leyendoCedula, setLeyendoCedula] = useState(false);
-  const entradaCedulaRef = useRef<HTMLInputElement>(null);
+  const entradaCedulaRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const marcasSugeridas = useMemo(() => [...new Set([
     ...MARCAS_VEHICULOS,
     ...vehiculosExistentes.map((v) => v.marca?.trim()).filter((marca): marca is string => Boolean(marca)),
@@ -236,7 +236,7 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
       toast.error(error instanceof Error ? error.message : "No se pudo leer la cédula.");
     } finally {
       setLeyendoCedula(false);
-      if (entradaCedulaRef.current) entradaCedulaRef.current.value = "";
+      if (entradaCedulaRefs.current[indice]) entradaCedulaRefs.current[indice]!.value = "";
     }
   }
 
@@ -330,7 +330,7 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
               <div className="space-y-1.5"><Label htmlFor={`motor-${i}`}>Motor</Label><Input id={`motor-${i}`} value={a.motor} onChange={(e) => setAuto(i, "motor", e.target.value)} placeholder="Número / código de motor"/></div>
               <div className="space-y-1.5"><Label htmlFor={`tipo-${i}`}>Tipo</Label><Input id={`tipo-${i}`} value={a.tipo} onChange={(e) => setAuto(i, "tipo", e.target.value)} placeholder="Sedán, utilitario…"/></div>
               <div className="space-y-1.5"><Label htmlFor={`uso-${i}`}>Uso</Label><Input id={`uso-${i}`} value={a.uso} onChange={(e) => setAuto(i, "uso", e.target.value)} placeholder="Particular, comercial…"/></div>
-              <div className="space-y-1.5 sm:col-span-3"><Label>Escaneo opcional de cédula</Label><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={leyendoCedula} onClick={() => { entradaCedulaRef.current?.click(); }}>{leyendoCedula ? "Leyendo cédula…" : "Escanear cédula"}</Button><span className="text-xs text-muted-foreground">Acepta foto de una o ambas caras, y capturas de cédula digital. No se guarda la imagen.</span></div><input ref={entradaCedulaRef} type="file" accept="image/*" multiple capture="environment" className="sr-only" onChange={(e) => void escanearCedula(e.target.files, i)} /></div>
+              <div className="space-y-1.5 sm:col-span-3"><Label>Escaneo opcional de cédula</Label><div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={leyendoCedula} onClick={() => { entradaCedulaRefs.current[i]?.click(); }}>{leyendoCedula ? "Leyendo cédula…" : "Escanear cédula"}</Button><span className="text-xs text-muted-foreground">Acepta foto de una o ambas caras, y capturas de cédula digital. No se guarda la imagen.</span></div><input ref={(element) => { entradaCedulaRefs.current[i] = element; }} type="file" accept="image/*" multiple capture="environment" className="sr-only" onChange={(e) => void escanearCedula(e.target.files, i)} /></div>
               <div className="space-y-1.5 sm:col-span-3"><Label htmlFor={`foto-auto-${i}`}>Foto del vehículo (opcional)</Label><Input id={`foto-auto-${i}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e) => setFotoAuto(i, e.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Podés sacar una foto ahora o elegir una imagen. Hasta 5 MB.</p>{a.foto && <img src={URL.createObjectURL(a.foto)} alt="Vista previa del vehículo" className="h-28 w-44 rounded-lg border object-cover" />}</div>
               {autos.length > 1 && (
                 <Button type="button" variant="ghost" size="sm" className="justify-self-start text-destructive sm:col-span-3" onClick={() => { if (window.confirm("¿Seguro que deseas quitar este vehículo del nuevo ingreso?")) setAutos((as) => as.filter((_, j) => j !== i)); }}>
