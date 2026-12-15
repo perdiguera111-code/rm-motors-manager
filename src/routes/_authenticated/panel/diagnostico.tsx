@@ -106,7 +106,7 @@ function DiagnosticoPage() {
 
   const compartirCaso = useMutation({
     mutationFn: async (d: Diagnostico) => {
-      const codigo = d.codigos_dtc[0]?.trim().toUpperCase().match(/[PBCU]\\d{4}/i)?.[0];
+      const codigo = d.codigos_dtc[0]?.trim().toUpperCase().match(/[PBCU]\d{4}/i)?.[0];
       if (!codigo) throw new Error("Este diagnóstico no tiene un código DTC para compartir.");
       const v = (vehiculos.data ?? []).find((item) => item.id === d.vehiculo_id);
       const { error } = await supabase.from("casos_diagnostico_compartidos").insert({
