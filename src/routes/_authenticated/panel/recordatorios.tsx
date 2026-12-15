@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BellRing, CalendarClock, CheckCircle2, LoaderCircle, Plus, Search, Trash2 } from "lucide-react";
@@ -10,8 +10,8 @@ import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/panel/recordatorios")({
   head: () => ({ meta: [{ title: "Recordatorios · R&M Motors" }] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
-  component: RecordatoriosPanel,
+  beforeLoad: () => { throw redirect({ to: "/panel/ia" }); },
+  component: () => null,
 });
 
 type Recordatorio = {
