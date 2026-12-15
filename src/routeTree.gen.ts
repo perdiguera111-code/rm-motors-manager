@@ -33,6 +33,7 @@ import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPanelVehiculosIdRouteImport } from './routes/_authenticated/panel/vehiculos.$id'
 import { Route as AuthenticatedPanelDiagnosticoRouteImport } from './routes/_authenticated/panel/diagnostico'
 import { Route as AuthenticatedPanelRecordatoriosRouteImport } from './routes/_authenticated/panel/recordatorios'
+import { Route as AuthenticatedPanelPegatinasRouteImport } from './routes/_authenticated/panel/pegatinas'
 import { Route as AuthenticatedPanelGarantiasRouteImport } from './routes/_authenticated/panel/garantias'
 import { Route as AuthenticatedPanelPresupuestosRouteImport } from './routes/_authenticated/panel/presupuestos'
 import { Route as AuthenticatedPanelCodigosQrRouteImport } from './routes/_authenticated/panel/codigos-qr'
@@ -163,6 +164,11 @@ const AuthenticatedPanelRecordatoriosRoute = AuthenticatedPanelRecordatoriosRout
   path: '/recordatorios',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
+const AuthenticatedPanelPegatinasRoute = AuthenticatedPanelPegatinasRouteImport.update({
+  id: '/pegatinas',
+  path: '/pegatinas',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelGarantiasRoute = AuthenticatedPanelGarantiasRouteImport.update({
   id: '/garantias',
   path: '/garantias',
@@ -216,6 +222,8 @@ export interface FileRoutesByFullPath {
   '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
   '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
   '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
   '/panel/historial': typeof AuthenticatedPanelHistorialRoute
   '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
   '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
@@ -278,6 +286,7 @@ export interface FileRoutesById {
   '/_authenticated/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/_authenticated/panel/historial': typeof AuthenticatedPanelHistorialRoute
   '/_authenticated/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+  '/_authenticated/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -303,11 +312,13 @@ export interface FileRouteTypes {
     | '/panel/turnos'
     | '/panel/'
     | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
     | '/panel/diagnostico'
     | '/panel/recordatorios'
     | '/panel/garantias'
     | '/panel/presupuestos'
     | '/panel/codigos-qr'
+    | '/panel/pegatinas'
     | '/panel/historial'
     | '/panel/empleados'
     | '/panel/diagnostico'
@@ -369,6 +380,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/codigos-qr'
     | '/_authenticated/panel/historial'
     | '/_authenticated/panel/empleados'
+    | '/_authenticated/panel/pegatinas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -577,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelHistorialRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/pegatinas': {
+      id: '/_authenticated/panel/pegatinas'
+      path: '/pegatinas'
+      fullPath: '/panel/pegatinas'
+      preLoaderRoute: typeof AuthenticatedPanelPegatinasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/empleados': {
       id: '/_authenticated/panel/empleados'
       path: '/empleados'
@@ -610,6 +629,7 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelCodigosQrRoute: typeof AuthenticatedPanelCodigosQrRoute
   AuthenticatedPanelHistorialRoute: typeof AuthenticatedPanelHistorialRoute
   AuthenticatedPanelEmpleadosRoute: typeof AuthenticatedPanelEmpleadosRoute
+  AuthenticatedPanelPegatinasRoute: typeof AuthenticatedPanelPegatinasRoute
 }
 
 const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
@@ -635,6 +655,7 @@ const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelCodigosQrRoute: AuthenticatedPanelCodigosQrRoute,
   AuthenticatedPanelHistorialRoute: AuthenticatedPanelHistorialRoute,
   AuthenticatedPanelEmpleadosRoute: AuthenticatedPanelEmpleadosRoute,
+  AuthenticatedPanelPegatinasRoute: AuthenticatedPanelPegatinasRoute,
 }
 
 const AuthenticatedPanelRouteWithChildren =
