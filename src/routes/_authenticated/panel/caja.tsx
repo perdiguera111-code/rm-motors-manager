@@ -135,6 +135,7 @@ function CajaPage() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["asistente-resumen", taller?.id] }),
