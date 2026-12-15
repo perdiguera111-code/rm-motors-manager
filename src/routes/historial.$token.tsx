@@ -115,7 +115,7 @@ function Historial() {
           <span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{vehiculo.patente}</span>
           {vehiculo.fotoUrl && <img src={vehiculo.fotoUrl} alt={`Foto del vehículo ${vehiculo.patente}`} className="mt-4 max-h-72 w-full rounded-xl border object-cover" />}
           <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {[["Marca", vehiculo.marca], ["Modelo", vehiculo.modelo], ["Año", vehiculo.anio], ["Kilometraje", vehiculo.km != null ? `${vehiculo.km.toLocaleString("es-AR")} km` : null]].map(([l, val]) => (
+            {[["Marca", vehiculo.marca], ["Modelo", vehiculo.modelo], ["Año", vehiculo.anio], ["Motor", vehiculo.motor], ["Tipo", vehiculo.tipo], ["Uso", vehiculo.uso], ["Kilometraje", vehiculo.km != null ? `${vehiculo.km.toLocaleString("es-AR")} km` : null]].map(([l, val]) => (
               <div key={String(l)} className="min-w-0"><dt className="text-xs text-muted-foreground">{l}</dt><dd className="truncate font-medium">{val ?? "—"}</dd></div>
             ))}
           </dl>
