@@ -338,7 +338,7 @@ export type Database = {
       }
       garantias_presets: {
         Row: {
-          activo: boolean
+          activo: boolean; predeterminado: boolean
           condiciones: string
           created_at: string
           dias: number
@@ -349,7 +349,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          activo?: boolean
+          activo?: boolean; predeterminado?: boolean
           condiciones: string
           created_at?: string
           dias: number
@@ -1546,6 +1546,8 @@ export type Database = {
       reactivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
       eliminar_sucursal_definitivamente: { Args: { _taller_id: string }; Returns: boolean }
       eliminar_revision_mecanico: { Args: { _revision_id: string }; Returns: boolean }
+      establecer_preset_garantia_predeterminado: { Args: { _preset_id: string }; Returns: boolean }
+      finalizar_entrega_orden: { Args: { _orden_id: string }; Returns: number }
       crear_sucursal: { Args: { _nombre: string; _direccion?: string | null; _telefono?: string | null }; Returns: string }
       solicitar_revision_garantia: {
         Args: { _certificado_id: string; _descripcion: string; _token: string }
