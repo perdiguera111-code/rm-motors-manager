@@ -149,7 +149,7 @@ function DiagnosticoPage() {
     const termino = busqueda.trim().toUpperCase();
     if (!termino) return true;
     const [desde, hasta] = item.codigo.split("-");
-    const esCodigo = /^[PBCU]\\d{4}$/.test(termino);
+    const esCodigo = /^[PBCU]\d{4}$/.test(termino);
     if (esCodigo && desde && hasta && termino[0] === desde[0] && hasta[0] === termino[0]) {
       const numero = Number(termino.slice(1));
       return numero >= Number(desde.slice(1)) && numero <= Number(hasta.slice(1));
