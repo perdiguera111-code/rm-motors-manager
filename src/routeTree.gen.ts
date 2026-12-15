@@ -223,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
   '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
-  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
   '/panel/historial': typeof AuthenticatedPanelHistorialRoute
   '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
   '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
@@ -254,6 +253,7 @@ export interface FileRoutesByTo {
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel': typeof AuthenticatedPanelIndexRoute
   '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -349,6 +349,7 @@ export interface FileRouteTypes {
     | '/panel/turnos'
     | '/panel'
     | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
   id:
     | '__root__'
     | '/'
