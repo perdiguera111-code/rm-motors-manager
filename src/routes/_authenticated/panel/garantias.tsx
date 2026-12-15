@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/panel/garantias")({
 });
 
 const CONDICIONES_BASE = "La cobertura se limita exclusivamente al trabajo y componente indicados en este certificado. No cubre daños causados o agravados por intervenciones de terceros sobre ese mismo componente o sistema cuando exista relación causal comprobable. Esta condición no anula coberturas de otros componentes ni derechos irrenunciables del consumidor.";
-type Preset = { id: string; nombre: string; dias: number; condiciones: string; activo: boolean };
+type Preset = { id: string; nombre: string; dias: number; condiciones: string; activo: boolean; predeterminado: boolean };
 type Reparacion = { id: string; orden_id: string; descripcion_publica: string; estado: string };
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type Vehiculo = { id: string; patente: string };
@@ -170,8 +170,14 @@ function GarantiasPage() {
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo editar el plazo"),
   });
+  const marcarPredeterminado = useMutation({
+    mutationFn: async (preset: Preset) => { const { error } = await supabase.rpc("establecer_preset_garantia_predeterminado", { _preset_id: preset.id }); if (error) throw error; },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["garantias-presets", taller?.id] }); toast.success("Plazo predeterminado actualizado. Se usará al entregar nuevas órdenes."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo cambiar el plazo predeterminado"),
+  });
   const cambiarPreset = useMutation({
     mutationFn: async ({ preset, activo }: { preset: Preset; activo: boolean }) => {
+      if (!activo && preset.predeterminado) throw new Error("Elegí otro plazo predeterminado antes de desactivar éste.");
       const { error } = await supabase.from("garantias_presets").update({ activo }).eq("id", preset.id).eq("taller_id", taller!.id);
       if (error) throw error;
     },
@@ -273,11 +279,12 @@ function GarantiasPage() {
     <header><h1 className="font-display text-2xl font-bold">Garantías y evidencias</h1><p className="text-sm text-muted-foreground">Certificados por reparación, fotografías y solicitudes de revisión.</p></header>
 
     <section className="space-y-3 rounded-xl border bg-card p-4">
-      <div><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5" /> Plazos de garantía del taller</h2><p className="text-xs text-muted-foreground">Podés activar, desactivar o crear plazos. Los certificados ya emitidos conservan sus condiciones originales.</p></div>
+      <div><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5" /> Plazos de garantía del taller</h2><p className="text-xs text-muted-foreground">Elegí qué plazo se aplicará automáticamente al entregar una orden. Los certificados ya emitidos conservan sus condiciones originales.</p></div>
       <div className="grid gap-2 sm:grid-cols-2">
         {presets.map((preset) => <div key={preset.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-          <div><p className="font-medium">{preset.nombre}</p><p className="text-xs text-muted-foreground">{preset.dias} días · {preset.activo ? "Habilitado" : "Deshabilitado"}</p></div>
-          <div className="flex gap-2">
+          <div><p className="font-medium">{preset.nombre}</p><p className="text-xs text-muted-foreground">{preset.dias} días · {preset.activo ? "Habilitado" : "Deshabilitado"}{preset.predeterminado ? " · Predeterminado para entregas" : ""}</p></div>
+          <div className="flex flex-wrap gap-2">
+            {preset.activo && !preset.predeterminado && <Button size="sm" variant="outline" disabled={marcarPredeterminado.isPending} onClick={() => marcarPredeterminado.mutate(preset)}>Usar por defecto</Button>}
             <Button size="sm" variant="outline" onClick={() => { setPresetEditando(preset); setPresetEditNombre(preset.nombre); setPresetEditDias(String(preset.dias)); setPresetEditCondiciones(preset.condiciones); }}>Editar</Button>
             <Button size="sm" variant="outline" disabled={cambiarPreset.isPending} onClick={() => cambiarPreset.mutate({ preset, activo: !preset.activo })}>{preset.activo ? "Desactivar" : "Activar"}</Button>
           </div>
