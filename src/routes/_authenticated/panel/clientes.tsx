@@ -175,7 +175,10 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
   async function escanearCedula(files: FileList | null, indice: number) {
     const imagenes = Array.from(files ?? []);
     if (!imagenes.length) return;
-    if (imagenes.some((file) => !file.type.startsWith("image/") || file.size > 12 * 1024 * 1024)) { toast.error("Elegí imágenes de hasta 12 MB cada una."); return; }
+    if (imagenes.some((file) => !file.type.startsWith("image/") || file.size > 12 * 1024 * 1024)) {
+      toast.error("Elegí imágenes de hasta 12 MB cada una.");
+      return;
+    }
     setLeyendoCedula(true);
     try {
       const win = window as Window & { Tesseract?: OCRApi };
@@ -183,29 +186,56 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
         await new Promise<void>((resolve, reject) => {
           const script = document.createElement("script");
           script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-          script.async = true; script.onload = () => resolve(); script.onerror = () => reject(new Error("No se pudo cargar el lector OCR. Podés completar los datos manualmente."));
+          script.async = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("No se pudo cargar el lector OCR. Podés completar los datos manualmente."));
           document.head.appendChild(script);
         });
       }
       if (!win.Tesseract) throw new Error("El lector OCR no está disponible en este navegador.");
       const lecturas = await Promise.all(imagenes.map((file) => win.Tesseract!.recognize(file, "spa+eng")));
-      const texto = lecturas.map((lectura) => lectura.data.text).join("\\n");
-      const lineas = texto.split(/\\r?\\n/).map((linea) => linea.trim()).filter(Boolean);
+      const texto = lecturas.map((lectura) => lectura.data.text).join("\n");
+      const lineas = texto.split(/\r?\n/).map((linea) => linea.trim()).filter(Boolean);
       const extraer = (etiqueta: RegExp) => {
         const indiceLinea = lineas.findIndex((linea) => etiqueta.test(linea));
         if (indiceLinea < 0) return "";
-        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\\s.\-]+/, "").trim();
-        return mismaLinea || lineas[indiceLinea + 1] || "";
+        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\s.\-]+/, "").trim();
+        if (mismaLinea) return mismaLinea;
+        const siguiente = lineas[indiceLinea + 1] ?? "";
+        return /^(MARCA|MODELO|MOTOR|CHASIS|CHASSIS|VIN|TIPO|USO|DOMINIO|PATENTE)\b/i.test(siguiente) ? "" : siguiente;
       };
-      const dominio = texto.match(/(?:DOMINIO|PATENTE)\\s*[:\\-]?\\s*([A-Z]{2,3}\\s?\\d{3}\\s?[A-Z]{0,2})/i)?.[1] ?? "";
-      const anio = texto.match(/(?:AÑO|ANO)(?:\\s+MODELO)?\\s*[:\\-]?\\s*((?:19|20)\\d{2})/i)?.[1] ?? "";
-      const valores = { patente: dominio.replace(/\\s/g, ""), marca: extraer(/MARCA\\s*[:\\-]?/i), modelo: extraer(/MODELO\\s*[:\\-]?/i), anio, motor: extraer(/MOTOR\\s*[:\\-]?/i), vin: extraer(/CHASIS|CHASSIS|VIN/i), tipo: extraer(/TIPO\\s*[:\\-]?/i), uso: extraer(/USO\\s*[:\\-]?/i) };
-      setAutos((actuales) => actuales.map((auto, i) => i === indice ? { ...auto, ...Object.fromEntries(Object.entries(valores).map(([key, value]) => [key, value.trim() ? (key === "patente" ? normalizarPatente(value) : value.trim()) : auto[key as keyof AutoForm]])) } as AutoForm : auto));
+      const dominio = texto.match(/(?:DOMINIO|PATENTE)\s*[:\-]?\s*([A-Z]{2,3}\s?\d{3}\s?[A-Z]{0,2})/i)?.[1] ?? "";
+      const anio = texto.match(/(?:AÑO|ANO)(?:\s+MODELO)?\s*[:\-]?\s*((?:19|20)\d{2})/i)?.[1] ?? "";
+      const valores = {
+        patente: dominio.replace(/\s/g, ""),
+        marca: extraer(/MARCA\s*[:\-]?/i),
+        modelo: extraer(/MODELO\s*[:\-]?/i),
+        anio,
+        motor: extraer(/MOTOR\s*[:\-]?/i),
+        vin: extraer(/CHASIS|CHASSIS|VIN/i),
+        tipo: extraer(/TIPO\s*[:\-]?/i),
+        uso: extraer(/USO\s*[:\-]?/i),
+      };
+      setAutos((actuales) => actuales.map((auto, i) => i !== indice ? auto : ({
+        ...auto,
+        ...(valores.patente ? { patente: normalizarPatente(valores.patente) } : {}),
+        ...(valores.marca ? { marca: valores.marca.trim() } : {}),
+        ...(valores.modelo ? { modelo: valores.modelo.trim() } : {}),
+        ...(valores.anio ? { anio: valores.anio } : {}),
+        ...(valores.motor ? { motor: valores.motor.trim() } : {}),
+        ...(valores.vin ? { vin: valores.vin.trim().toUpperCase() } : {}),
+        ...(valores.tipo ? { tipo: valores.tipo.trim() } : {}),
+        ...(valores.uso ? { uso: valores.uso.trim() } : {}),
+      })));
       const reconocidos = Object.values(valores).filter((value) => value.trim()).length;
       if (reconocidos) toast.success("Datos leídos. Revisalos y corregí cualquier error antes de guardar.");
       else toast.warning("No se reconocieron datos claros. Probá con mejor luz o cargalos manualmente.");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo leer la cédula."); }
-    finally { setLeyendoCedula(false); if (entradaCedulaRef.current) entradaCedulaRef.current.value = ""; }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo leer la cédula.");
+    } finally {
+      setLeyendoCedula(false);
+      if (entradaCedulaRef.current) entradaCedulaRef.current.value = "";
+    }
   }
 
   const guardar = useMutation({
