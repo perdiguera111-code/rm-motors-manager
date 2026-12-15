@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowDownCircle, ArrowUpCircle, Wallet, Plus, Trash2, Search, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
 
 type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null };
 type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
-type Orden = { id: string; numero: number };
+type Orden = { id: string; numero: number; total: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 const fechaHoy = () => new Date().toLocaleDateString("en-CA");
 
@@ -59,11 +59,18 @@ function CajaPage() {
     queryKey: ["ordenes-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Orden[]> => {
-      const { data, error } = await supabase.from("ordenes_trabajo").select("id,numero").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false }).limit(200);
+      const { data, error } = await supabase.from("ordenes_trabajo").select("id,numero,total").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false }).limit(200);
       if (error) throw error;
       return (data ?? []) as Orden[];
     },
   });
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("orden");
+    const orden = (ordenes.data ?? []).find((item) => item.id === id);
+    if (!orden) return;
+    setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
+  }, [ordenes.data]);
+
   const abrirSesion = useMutation({
     mutationFn: async () => {
       const saldo = Number(saldoInicial.replace(",", "."));
@@ -110,6 +117,13 @@ function CajaPage() {
       if (!Number.isFinite(valor) || valor <= 0) throw new Error("El monto debe ser mayor a cero.");
       if (!fecha) throw new Error("Elegí la fecha del movimiento.");
       if (!sesion.data) throw new Error("Primero tenés que abrir la caja para registrar movimientos.");
+      if (ordenId && tipo === "ingreso") {
+        const orden = (ordenes.data ?? []).find((item) => item.id === ordenId);
+        if (!orden) throw new Error("La orden seleccionada ya no está disponible.");
+        const recibido = (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
+        const saldo = Math.max(0, Number(orden.total || 0) - recibido);
+        if (valor > saldo + 0.009) throw new Error(`El pago supera el saldo pendiente de ${money(saldo)}.`);
+      }
       const { error } = await supabase.from("movimientos_caja").insert({
         taller_id: taller!.id, tipo, concepto: concepto.trim(), monto: valor,
         medio_pago: medio || null, orden_id: ordenId || null, sesion_id: sesion.data.id,
@@ -118,7 +132,13 @@ function CajaPage() {
       if (error) throw error;
     },
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["asistente-resumen", taller?.id] }),
+      ]);
       toast.success("Movimiento registrado");
       setConcepto(""); setMonto(""); setOrdenId(""); setTipo("ingreso");
     },
