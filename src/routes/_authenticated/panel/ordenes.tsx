@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ClipboardList, Plus, Car, CalendarDays, Gauge, ArrowRight, LoaderCircle,
   Clock3, History, Wrench, Save, CalendarClock, Trash2, Calculator, Search, Printer,
@@ -100,6 +100,8 @@ function OrdenesPage() {
   const [itemsCostos, setItemsCostos] = useState<BorradorItemOrden[]>([]);
   const [ordenParaImprimir, setOrdenParaImprimir] = useState<string | null>(null);
 
+  useEffect(() => { const ordenId = new URLSearchParams(window.location.search).get("orden"); if (ordenId) setBusquedaOrden(ordenId); }, []);
+
   const ordenesQuery = useQuery({
     queryKey: ["ordenes-trabajo", taller?.id],
     enabled: Boolean(taller?.id),
@@ -163,6 +165,10 @@ function OrdenesPage() {
       return (data ?? []) as EventoEstado[];
     },
   });
+  const pagosOrdenQuery = useQuery({
+    queryKey: ["pagos-ordenes", taller?.id], enabled: Boolean(taller?.id), refetchInterval: 15000,
+    queryFn: async () => { const { data, error } = await supabase.from("movimientos_caja").select("orden_id,tipo,monto").eq("taller_id", taller!.id).eq("tipo", "ingreso").not("orden_id", "is", null); if (error) throw error; return data ?? []; },
+  });
   const itemsOrdenQuery = useQuery({
     queryKey: ["items-economicos-orden", taller?.id],
     enabled: Boolean(taller?.id),
@@ -215,6 +221,7 @@ function OrdenesPage() {
     return agrupados;
   }, [itemsOrdenQuery.data]);
   const ordenesDesdePresupuesto = useMemo(() => new Set((presupuestosVinculadosQuery.data ?? []).map((item) => item.orden_id).filter((id): id is string => id !== null)), [presupuestosVinculadosQuery.data]);
+  const pagosPorOrden = useMemo(() => { const mapa = new Map<string, number>(); for (const pago of pagosOrdenQuery.data ?? []) if (pago.orden_id) mapa.set(pago.orden_id, (mapa.get(pago.orden_id) ?? 0) + Number(pago.monto || 0)); return mapa; }, [pagosOrdenQuery.data]);
   const esOrdenDePresupuesto = Boolean(ordenParaCostos && ordenesDesdePresupuesto.has(ordenParaCostos.id));
   const totalCostosBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.costo_unitario, 0), [itemsCostos]);
   const totalVentaBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.precio_unitario, 0), [itemsCostos]);
@@ -266,6 +273,8 @@ function OrdenesPage() {
       if (estado === "entregado") {
         const pendientes = lineas.filter((linea) => linea.estado !== "entregado" && linea.estado !== "no_realizado");
         if (pendientes.length > 0) throw new Error("No se puede entregar: quedan reparaciones sin finalizar");
+        const recibido = pagosPorOrden.get(orden.id) ?? 0;
+        if (Number(orden.total || 0) > 0 && recibido <= 0) throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
       }
       const { error } = await supabase.from("ordenes_trabajo").update({
         estado, ...(estado === "entregado" ? { fecha_entrega: new Date().toISOString() } : {}),
@@ -387,7 +396,7 @@ function OrdenesPage() {
       if (!q) return true;
       const vehiculo = orden.vehiculo_id ? vehiculos.get(orden.vehiculo_id) : undefined;
       return [
-        String(orden.numero), orden.descripcion ?? "", orden.estado,
+        String(orden.numero), orden.id, orden.descripcion ?? "", orden.estado,
         vehiculo?.patente ?? "", vehiculo?.marca ?? "", vehiculo?.modelo ?? "",
       ].some((valor) => valor.toLocaleLowerCase("es").includes(q));
     });
@@ -431,11 +440,12 @@ function OrdenesPage() {
       const v = o.vehiculo_id ? vehiculos.get(o.vehiculo_id) : undefined;
       const actual = ESTADOS.includes(o.estado as EstadoOrden) ? o.estado as EstadoOrden : o.estado === "pendiente" ? "recibido" : null;
       const lineas = reparacionesPorOrden.get(o.id) ?? [];
-      const puedeEntregar = lineas.every((linea) => linea.estado === "entregado" || linea.estado === "no_realizado");
+      const recibido = pagosPorOrden.get(o.id) ?? 0;
+      const puedeEntregar = lineas.every((linea) => linea.estado === "entregado" || linea.estado === "no_realizado") && (Number(o.total || 0) <= 0 || recibido > 0);
       const siguientes = actual ? ESTADOS.filter((s) => puedeCambiarEstadoOrden(actual, s) && (s !== "entregado" || puedeEntregar)) : [];
       const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
       const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
-      return <article key={o.id} className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
+      return <article id={`orden-${o.id}`} key={o.id} className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-4 shadow-xs">
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span><Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button>{taller?.rol === "dueno" && papeleraDisponibleQuery.data && <Button className="orden-no-print" size="sm" variant="destructive" disabled={eliminarOrden.isPending} onClick={() => { if (window.confirm("¿Enviar la orden #" + o.numero + " a la papelera? Podrás recuperarla después.")) eliminarOrden.mutate(o); }}><Trash2 className="size-3.5" /> Eliminar OT</Button>}</div></div>
         <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
           <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
