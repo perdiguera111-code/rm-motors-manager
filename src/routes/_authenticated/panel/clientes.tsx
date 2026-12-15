@@ -5,6 +5,7 @@ import { Car, MessageCircle, Plus, Search, Trash2, User, List, LayoutGrid } from
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clientesSinAutoQuery, vehiculosQuery } from "@/lib/clientes";
+import { miTallerQuery } from "@/lib/taller";
 import { linkWhatsApp, normalizarPatente } from "@/lib/whatsapp";
 import { MARCAS_VEHICULOS, modelosDeMarca } from "@/lib/catalogo-vehiculos";
 import { Button } from "@/components/ui/button";
@@ -123,8 +124,8 @@ function ClientesPage() {
   );
 }
 
-type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string };
-const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "" });
+type AutoForm = { patente: string; marca: string; modelo: string; anio: string; km: string; vin: string; foto: File | null };
+const autoVacio = (): AutoForm => ({ patente: "", marca: "", modelo: "", anio: "", km: "", vin: "", foto: null });
 
 function claveMarca(valor: string): string {
   return valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
@@ -132,6 +133,7 @@ function claveMarca(valor: string): string {
 
 function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: boolean; onClose: () => void; vehiculosExistentes: Array<{ marca: string | null; modelo: string | null }> }) {
   const qc = useQueryClient();
+  const { data: taller } = useSuspenseQuery(miTallerQuery);
   const [cli, setCli] = useState({ nombre: "", telefono: "", dni_cuit: "", notas: "" });
   const [autos, setAutos] = useState<AutoForm[]>([autoVacio()]);
   const marcasSugeridas = useMemo(() => [...new Set([
@@ -174,8 +176,18 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
           vin: a.vin.trim().toUpperCase() || null,
         }));
       if (filas.length) {
-        const { error: e2 } = await supabase.from("vehiculos").insert(filas);
+        const { data: insertados, error: e2 } = await supabase.from("vehiculos").insert(filas).select("id");
         if (e2) throw new Error(e2.code === "23505" ? "Esa patente ya está cargada en tu taller (el cliente se guardó igual)." : e2.message);
+        for (const [index, vehiculo] of (insertados ?? []).entries()) {
+          const foto = autos.filter((a) => normalizarPatente(a.patente))[index]?.foto;
+          if (!foto) continue;
+          const extension = foto.type === "image/png" ? "png" : foto.type === "image/webp" ? "webp" : "jpg";
+          const ruta = `${taller!.id}/${vehiculo.id}/${Date.now()}.${extension}`;
+          const { error: uploadError } = await supabase.storage.from("vehicle-photos").upload(ruta, foto, { contentType: foto.type, upsert: true });
+          if (uploadError) throw uploadError;
+          const { error: updateError } = await supabase.from("vehiculos").update({ foto_path: ruta }).eq("id", vehiculo.id).eq("taller_id", taller!.id);
+          if (updateError) throw updateError;
+        }
       }
     },
     onSettled: () => {
@@ -191,7 +203,8 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar"),
   });
 
-  const setAuto = (i: number, k: keyof AutoForm, v: string) => setAutos((as) => as.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
+  const setAuto = (i: number, k: Exclude<keyof AutoForm, "foto">, v: string) => setAutos((as) => as.map((a, j) => (j === i ? { ...a, [k]: v } : a)));
+  const setFotoAuto = (i: number, foto: File | null) => setAutos((as) => as.map((a, j) => (j === i ? { ...a, foto } : a)));
   const waOk = !cli.telefono || linkWhatsApp(cli.telefono);
 
   return (
@@ -227,6 +240,7 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
               <div className="space-y-1.5"><Label htmlFor={`anio-${i}`}>Año</Label><Input id={`anio-${i}`} type="number" inputMode="numeric" min={1900} max={2100} value={a.anio} onChange={(e) => setAuto(i, "anio", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`km-${i}`}>Kilometraje actual</Label><Input id={`km-${i}`} type="number" inputMode="numeric" min={0} value={a.km} onChange={(e) => setAuto(i, "km", e.target.value)} /></div>
               <div className="space-y-1.5"><Label htmlFor={`vin-${i}`}>N° Chasis / VIN</Label><Input id={`vin-${i}`} placeholder="Opcional" value={a.vin} onChange={(e) => setAuto(i, "vin", e.target.value)} /></div>
+              <div className="space-y-1.5 sm:col-span-3"><Label htmlFor={`foto-auto-${i}`}>Foto del vehículo (opcional)</Label><Input id={`foto-auto-${i}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e) => setFotoAuto(i, e.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Podés sacar una foto ahora o elegir una imagen. Hasta 5 MB.</p>{a.foto && <img src={URL.createObjectURL(a.foto)} alt="Vista previa del vehículo" className="h-28 w-44 rounded-lg border object-cover" />}</div>
               {autos.length > 1 && (
                 <Button type="button" variant="ghost" size="sm" className="justify-self-start text-destructive sm:col-span-3" onClick={() => setAutos((as) => as.filter((_, j) => j !== i))}>
                   <Trash2 className="size-4" /> Quitar vehículo
