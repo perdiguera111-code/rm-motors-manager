@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, Camera, ClipboardList, ExternalLink, MessageCircle, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Camera, ClipboardList, ExternalLink, MessageCircle, Printer, Trash2, ImagePlus } from "lucide-react";
 import { vehiculoQuery } from "@/lib/clientes";
 import { miTallerQuery } from "@/lib/taller";
 import { linkWhatsApp } from "@/lib/whatsapp";
@@ -34,10 +34,28 @@ function FichaVehiculo() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db=supabase as any;
   const [codigoQrId,setCodigoQrId]=useState("");
+  const [subiendoFoto,setSubiendoFoto]=useState(false);
   const [scanOpen,setScanOpen]=useState(false);
   const [scanError,setScanError]=useState("");
   const videoRef=useRef<HTMLVideoElement>(null);
   const qrAsignado=useQuery({queryKey:["qr-asignado-vehiculo",id,taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("vehiculo_id",id).eq("estado","asignado").maybeSingle();if(error)throw error;return data;}});
+  const fotoVehiculo=useQuery({queryKey:["foto-vehiculo",id,v?.foto_path],enabled:!!v?.foto_path,queryFn:async()=>{const {data,error}=await supabase.storage.from("vehicle-photos").createSignedUrl(v!.foto_path!,60*60);if(error)throw error;return data.signedUrl;}});
+  async function actualizarFoto(file:File|null){
+    if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){toast.error("Elegí una imagen JPG, PNG o WebP de hasta 5 MB.");return;}
+    setSubiendoFoto(true);
+    try{
+      const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      const ruta=`${taller!.id}/${id}/${Date.now()}.${extension}`;
+      const {error:uploadError}=await supabase.storage.from("vehicle-photos").upload(ruta,file,{contentType:file.type,upsert:true});
+      if(uploadError)throw uploadError;
+      const {error:updateError}=await supabase.from("vehiculos").update({foto_path:ruta}).eq("id",id).eq("taller_id",taller!.id);
+      if(updateError)throw updateError;
+      await qc.invalidateQueries({queryKey:["vehiculo",id]});
+      toast.success("Foto del vehículo actualizada.");
+    }catch(error){toast.error(error instanceof Error?error.message:"No se pudo guardar la foto.");}
+    finally{setSubiendoFoto(false);}
+  }
   const historialTecnicoQuery = useQuery({
     queryKey: ["historial-tecnico-vehiculo", id, taller?.id],
     enabled: Boolean(taller?.id),
@@ -119,7 +137,8 @@ function FichaVehiculo() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5 no-print">
           <section className="rounded-xl border bg-card p-5">
-            <span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{v.patente}</span>
+            {fotoVehiculo.data && <img src={fotoVehiculo.data} alt={`Foto de ${v.patente}`} className="mb-4 max-h-64 w-full rounded-xl border object-cover" />}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{v.patente}</span><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"><ImagePlus className="size-4"/>{subiendoFoto?"Guardando foto…":fotoVehiculo.data?"Cambiar foto":"Agregar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" disabled={subiendoFoto} onChange={(e)=>{void actualizarFoto(e.target.files?.[0]??null);e.currentTarget.value="";}}/></label></div>
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               {dato("Marca", v.marca)}{dato("Modelo", v.modelo)}{dato("Año", v.anio)}
               {dato("Kilometraje", v.km != null ? `${v.km.toLocaleString("es-AR")} km` : null)}{dato("Color", v.color)}{dato("Chasis / VIN", v.vin)}
