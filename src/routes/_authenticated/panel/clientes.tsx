@@ -199,7 +199,9 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
       const extraer = (etiqueta: RegExp) => {
         const indiceLinea = lineas.findIndex((linea) => etiqueta.test(linea));
         if (indiceLinea < 0) return "";
-        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\s.-]+/, "").trim();
+        const lineaActual = lineas[indiceLinea];
+        if (!lineaActual) return "";
+        const mismaLinea = lineaActual.replace(etiqueta, "").replace(/^[:\s.-]+/, "").trim();
         if (mismaLinea) return mismaLinea;
         const siguiente = lineas[indiceLinea + 1] ?? "";
         return /^(MARCA|MODELO|MOTOR|CHASIS|CHASSIS|VIN|TIPO|USO|DOMINIO|PATENTE)\b/i.test(siguiente) ? "" : siguiente;
