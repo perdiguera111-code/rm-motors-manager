@@ -141,7 +141,7 @@ function FichaVehiculo() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><span className="inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-2xl font-bold tracking-widest">{v.patente}</span><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted"><ImagePlus className="size-4"/>{subiendoFoto?"Guardando foto…":fotoVehiculo.data?"Cambiar foto":"Agregar foto"}<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" disabled={subiendoFoto} onChange={(e)=>{void actualizarFoto(e.target.files?.[0]??null);e.currentTarget.value="";}}/></label></div>
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
               {dato("Marca", v.marca)}{dato("Modelo", v.modelo)}{dato("Año", v.anio)}
-              {dato("Kilometraje", v.km != null ? `${v.km.toLocaleString("es-AR")} km` : null)}{dato("Color", v.color)}{dato("Chasis / VIN", v.vin)}
+              {dato("Kilometraje", v.km != null ? `${v.km.toLocaleString("es-AR")} km` : null)}{dato("Motor", v.motor)}{dato("Tipo", v.tipo)}{dato("Uso", v.uso)}{dato("Color", v.color)}{dato("Chasis / VIN", v.vin)}
             </dl>
           </section>
           {v.cliente && (
