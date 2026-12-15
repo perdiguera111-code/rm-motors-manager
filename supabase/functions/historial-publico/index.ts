@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
 
     const result = raw as {
       taller: { nombre: string; telefono: string | null; direccion: string | null; logo_path: string | null };
-      vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null };
+      vehiculo: { patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null; foto_path: string | null };
       seguimiento: unknown;
       trabajos: unknown[];
       garantias: {
@@ -68,6 +68,13 @@ Deno.serve(async (req: Request) => {
     } else if (logoPath) {
       const { data: signed } = await admin.storage.from("logos").createSignedUrl(logoPath, 60 * 60);
       logoUrl = signed?.signedUrl ?? null;
+    }
+
+    let fotoUrl: string | null = null;
+    const fotoPath = result.vehiculo?.foto_path?.trim() ?? "";
+    if (fotoPath) {
+      const { data: signed } = await admin.storage.from("vehicle-photos").createSignedUrl(fotoPath, 60 * 60);
+      fotoUrl = signed?.signedUrl ?? null;
     }
 
     const garantias = await Promise.all((result.garantias ?? []).map(async (garantia) => {
@@ -102,7 +109,7 @@ Deno.serve(async (req: Request) => {
         direccion: result.taller.direccion,
         logoUrl,
       },
-      vehiculo: result.vehiculo,
+      vehiculo: { patente: result.vehiculo.patente, marca: result.vehiculo.marca, modelo: result.vehiculo.modelo, anio: result.vehiculo.anio, km: result.vehiculo.km, fotoUrl },
       seguimiento: result.seguimiento ?? null,
       trabajos: result.trabajos ?? [],
       garantias,
