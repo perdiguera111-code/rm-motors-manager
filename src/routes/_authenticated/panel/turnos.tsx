@@ -91,7 +91,7 @@ function TurnosPage() {
   const lista = turnos.data ?? [];
   const nombres = useMemo(() => new Map((clientes.data ?? []).map(c => [c.id, c.nombre])), [clientes.data]);
   const autos = useMemo(() => new Map((vehiculos.data ?? []).map(v => [v.id, [v.patente, v.marca, v.modelo].filter(Boolean).join(" · ")])), [vehiculos.data]);
-  const filtrados = lista.filter(t => (filtro === "todos" || normalizarEstado(t.estado) === filtro) && (!busqueda.trim() || [nombres.get(t.cliente_id ?? "") ?? "", autos.get(t.vehiculo_id ?? "") ?? "", t.motivo ?? ""].some(x => x.toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")))));
+  const filtrados = lista.filter(t => (filtro === "todos" || normalizarEstado(t.estado) === filtro) && (!busqueda.trim() || [nombres.get(t.cliente_id ?? "") ?? "", t.cliente_nuevo_nombre ?? "", t.cliente_nuevo_telefono ?? "", autos.get(t.vehiculo_id ?? "") ?? "", t.motivo ?? ""].some(x => x.toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")))));
   const proximos = lista.filter(t => !["cancelado", "finalizado", "atendido"].includes(t.estado) && new Date(t.fecha_hora).getTime() >= Date.now()).length;
 
   return <div className="space-y-5">
