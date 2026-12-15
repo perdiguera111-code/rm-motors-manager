@@ -276,14 +276,25 @@ function OrdenesPage() {
         const recibido = pagosPorOrden.get(orden.id) ?? 0;
         if (Number(orden.total || 0) > 0 && recibido <= 0) throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
       }
-      const { error } = await supabase.from("ordenes_trabajo").update({
-        estado, ...(estado === "entregado" ? { fecha_entrega: new Date().toISOString() } : {}),
-      }).eq("id", orden.id).eq("taller_id", taller!.id);
+      if (estado === "entregado") {
+        const { data, error } = await supabase.rpc("finalizar_entrega_orden", { _orden_id: orden.id });
+        if (error) throw error;
+        return Number(data ?? 0);
+      }
+      const { error } = await supabase.from("ordenes_trabajo").update({ estado })
+        .eq("id", orden.id).eq("taller_id", taller!.id);
       if (error) throw error;
+      return 0;
     },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
-      await qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] });
+    onSuccess: async (certificadosEmitidos) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["certificados-garantia", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["garantias-reparaciones", taller?.id] }),
+      ]);
+      if (certificadosEmitidos > 0) toast.success(`Entrega registrada y ${certificadosEmitidos} garantía(s) generada(s).`);
+      else toast.success("Estado de la orden actualizado.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo cambiar el estado"),
   });
