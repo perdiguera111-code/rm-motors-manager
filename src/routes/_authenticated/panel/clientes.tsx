@@ -29,6 +29,17 @@ export const Route = createFileRoute("/_authenticated/panel/clientes")({
 function ClientesPage() {
   const { data: vehiculos } = useSuspenseQuery(vehiculosQuery);
   const { data: sinAuto } = useSuspenseQuery(clientesSinAutoQuery);
+  const qc = useQueryClient();
+  const eliminarVehiculo = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("vehiculos").delete().eq("id", id); if (error) throw error; },
+    onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: vehiculosQuery.queryKey }), qc.invalidateQueries({ queryKey: clientesSinAutoQuery.queryKey })]); toast.success("Vehículo eliminado."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo eliminar el vehículo. Puede tener historial vinculado."),
+  });
+  const eliminarCliente = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.from("clientes").delete().eq("id", id); if (error) throw error; },
+    onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: clientesSinAutoQuery.queryKey }), qc.invalidateQueries({ queryKey: vehiculosQuery.queryKey })]); toast.success("Cliente eliminado."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo eliminar el cliente. Puede tener registros vinculados."),
+  });
   const [q, setQ] = useState("");
   const [abierto, setAbierto] = useState(false);
   const [vista, setVista] = useState<"lista" | "mosaico">("lista");
@@ -96,11 +107,10 @@ function ClientesPage() {
                     <p className="mt-2 truncate font-medium">{[v.marca, v.modelo, v.anio].filter(Boolean).join(" ") || "Sin datos del modelo"}</p>
                     <p className="flex items-center gap-1 truncate text-sm text-muted-foreground"><User className="size-3.5 shrink-0" />{v.cliente?.nombre ?? "Sin dueño"}</p>{v.cliente?.dni_cuit && <p className="text-xs text-muted-foreground">DNI: {v.cliente.dni_cuit}</p>}{v.cliente?.telefono && <p className="text-xs text-muted-foreground">{v.cliente.telefono}</p>}
                   </div>
-                  {wa && (
-                    <a href={wa} target="_blank" rel="noreferrer" className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${v.cliente?.nombre}`}>
-                      <MessageCircle className="size-5" />
-                    </a>
-                  )}
+                  <div className="relative z-10 flex shrink-0 flex-col gap-2">
+                    {wa && <a href={wa} target="_blank" rel="noreferrer" className="grid size-11 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${v.cliente?.nombre}`}><MessageCircle className="size-5" /></a>}
+                    <Button type="button" size="icon" variant="ghost" aria-label={`Eliminar vehículo ${v.patente}`} disabled={eliminarVehiculo.isPending} onClick={() => { if (window.confirm(`¿Seguro que deseas eliminar el vehículo ${v.patente}? Si tiene órdenes o historial, se conservará y la base impedirá borrarlo.`)) eliminarVehiculo.mutate(v.id); }}><Trash2 className="size-4 text-destructive"/></Button>
+                  </div>
                 </div>
               </div>
             );
@@ -113,7 +123,10 @@ function ClientesPage() {
                   <p className="truncate font-medium">{c.nombre}</p>
                   <p className="text-sm text-muted-foreground">Cliente sin vehículo{c.dni_cuit ? ` · DNI ${c.dni_cuit}` : ""}{c.telefono ? ` · ${c.telefono}` : ""}</p>
                 </div>
-                {wa && <a href={wa} target="_blank" rel="noreferrer" className="grid size-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${c.nombre}`}><MessageCircle className="size-5" /></a>}
+                <div className="flex shrink-0 items-center gap-2">
+                  {wa && <a href={wa} target="_blank" rel="noreferrer" className="grid size-11 place-items-center rounded-full bg-[#25D366] text-white" aria-label={`WhatsApp a ${c.nombre}`}><MessageCircle className="size-5" /></a>}
+                  <Button type="button" size="icon" variant="ghost" aria-label={`Eliminar cliente ${c.nombre}`} disabled={eliminarCliente.isPending} onClick={() => { if (window.confirm(`¿Seguro que deseas eliminar al cliente ${c.nombre}? Si tiene órdenes u otros registros vinculados, no se borrará.`)) eliminarCliente.mutate(c.id); }}><Trash2 className="size-4 text-destructive"/></Button>
+                </div>
               </div>
             );
           })}
