@@ -1,4 +1,4 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck, Wrench, History, Trash2, UserCog } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, CreditCard, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck, Wrench, History, Trash2, UserCog, Tags } from "lucide-react";
 
 // Orden visual principal solicitado para R&M Motors. Presupuestos y QR se mantienen
 // al final para conservar el acceso a las funciones ya implementadas.
@@ -8,7 +8,7 @@ export const SECCIONES = [
   { to: "/panel/revisiones", label: "Hojas de revisión", corto: "Revisiones", icon: ClipboardCheck },
   { to: "/panel/herramientas-mecanico", label: "Herramientas del mecánico", corto: "Herramientas", icon: Wrench },
   { to: "/panel/diagnostico", label: "Diagnóstico automotor", corto: "Diagnóstico", icon: Activity },
-  { to: "/panel/recordatorios", label: "Recordatorios", corto: "Avisos", icon: BellRing },
+
   { to: "/panel/garantias", label: "Garantías y Evidencias", corto: "Garantías", icon: ShieldCheck },
   { to: "/panel/ia", label: "R&M Asistente", corto: "Asistente", icon: BellRing },
   { to: "/panel/herramientas-externas", label: "Herramientas externas", corto: "Enlaces", icon: ExternalLink },
@@ -24,6 +24,7 @@ export const SECCIONES = [
   { to: "/panel/facturacion", label: "Mi plan y pagos", corto: "Mi plan", icon: CreditCard },
   { to: "/panel/presupuestos", label: "Presupuestos", corto: "Presupuestos", icon: FileText },
   { to: "/panel/codigos-qr", label: "Gestión de códigos QR", corto: "Códigos QR", icon: QrCode },
+  { to: "/panel/pegatinas", label: "Pegatinas", corto: "Pegatinas", icon: Tags },
 ] as const;
 
 // Secciones administrativas reservadas a propietarios y encargados con acceso completo.

@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedConfigurarRouteImport } from './routes/_authenticated/configurar'
 import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
 import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
+import { Route as RevisionTokenRouteImport } from './routes/revision.$token'
 import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as AuthenticatedPanelFacturacionRouteImport } from './routes/_authenticated/panel/facturacion'
 import { Route as AuthenticatedPanelIaRouteImport } from './routes/_authenticated/panel/ia'
@@ -33,6 +34,7 @@ import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPanelVehiculosIdRouteImport } from './routes/_authenticated/panel/vehiculos.$id'
 import { Route as AuthenticatedPanelDiagnosticoRouteImport } from './routes/_authenticated/panel/diagnostico'
 import { Route as AuthenticatedPanelRecordatoriosRouteImport } from './routes/_authenticated/panel/recordatorios'
+import { Route as AuthenticatedPanelPegatinasRouteImport } from './routes/_authenticated/panel/pegatinas'
 import { Route as AuthenticatedPanelGarantiasRouteImport } from './routes/_authenticated/panel/garantias'
 import { Route as AuthenticatedPanelPresupuestosRouteImport } from './routes/_authenticated/panel/presupuestos'
 import { Route as AuthenticatedPanelCodigosQrRouteImport } from './routes/_authenticated/panel/codigos-qr'
@@ -71,6 +73,11 @@ const PlataformaRoute = PlataformaRouteImport.update({
 const HistorialTokenRoute = HistorialTokenRouteImport.update({
   id: '/historial/$token',
   path: '/historial/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevisionTokenRoute = RevisionTokenRouteImport.update({
+  id: '/revision/$token',
+  path: '/revision/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedPanelIndexRoute = AuthenticatedPanelIndexRouteImport.update({
@@ -163,6 +170,11 @@ const AuthenticatedPanelRecordatoriosRoute = AuthenticatedPanelRecordatoriosRout
   path: '/recordatorios',
   getParentRoute: () => AuthenticatedPanelRoute,
 } as any)
+const AuthenticatedPanelPegatinasRoute = AuthenticatedPanelPegatinasRouteImport.update({
+  id: '/pegatinas',
+  path: '/pegatinas',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
 const AuthenticatedPanelGarantiasRoute = AuthenticatedPanelGarantiasRouteImport.update({
   id: '/garantias',
   path: '/garantias',
@@ -195,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/ia': typeof AuthenticatedPanelIaRoute
@@ -216,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
   '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
   '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
   '/panel/historial': typeof AuthenticatedPanelHistorialRoute
   '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
   '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
@@ -231,6 +245,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/configurar': typeof AuthenticatedConfigurarRoute
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
   '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
@@ -246,6 +261,7 @@ export interface FileRoutesByTo {
   '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
   '/panel': typeof AuthenticatedPanelIndexRoute
   '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -255,6 +271,7 @@ export interface FileRoutesById {
   '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
   '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
   '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
   '/plataforma': typeof PlataformaRoute
   '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
   '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
@@ -278,6 +295,7 @@ export interface FileRoutesById {
   '/_authenticated/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
   '/_authenticated/panel/historial': typeof AuthenticatedPanelHistorialRoute
   '/_authenticated/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+  '/_authenticated/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -287,6 +305,7 @@ export interface FileRouteTypes {
     | '/configurar'
     | '/panel'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/ia'
@@ -303,11 +322,13 @@ export interface FileRouteTypes {
     | '/panel/turnos'
     | '/panel/'
     | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
     | '/panel/diagnostico'
     | '/panel/recordatorios'
     | '/panel/garantias'
     | '/panel/presupuestos'
     | '/panel/codigos-qr'
+    | '/panel/pegatinas'
     | '/panel/historial'
     | '/panel/empleados'
     | '/panel/diagnostico'
@@ -323,6 +344,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/configurar'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/panel/facturacion'
     | '/panel/herramientas-externas'
@@ -338,6 +360,7 @@ export interface FileRouteTypes {
     | '/panel/turnos'
     | '/panel'
     | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
   id:
     | '__root__'
     | '/'
@@ -346,6 +369,7 @@ export interface FileRouteTypes {
     | '/_authenticated/configurar'
     | '/_authenticated/panel'
     | '/historial/$token'
+    | '/revision/$token'
     | '/plataforma'
     | '/_authenticated/panel/caja'
     | '/_authenticated/panel/clientes'
@@ -369,6 +393,7 @@ export interface FileRouteTypes {
     | '/_authenticated/panel/codigos-qr'
     | '/_authenticated/panel/historial'
     | '/_authenticated/panel/empleados'
+    | '/_authenticated/panel/pegatinas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -376,6 +401,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   HistorialTokenRoute: typeof HistorialTokenRoute
+  RevisionTokenRoute: typeof RevisionTokenRoute
   PlataformaRoute: typeof PlataformaRoute
 }
 
@@ -428,6 +454,13 @@ declare module '@tanstack/react-router' {
       path: '/historial/$token'
       fullPath: '/historial/$token'
       preLoaderRoute: typeof HistorialTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revision/$token': {
+      id: '/revision/$token'
+      path: '/revision/$token'
+      fullPath: '/revision/$token'
+      preLoaderRoute: typeof RevisionTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/panel/': {
@@ -577,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPanelHistorialRouteImport
       parentRoute: typeof AuthenticatedPanelRoute
     }
+    '/_authenticated/panel/pegatinas': {
+      id: '/_authenticated/panel/pegatinas'
+      path: '/pegatinas'
+      fullPath: '/panel/pegatinas'
+      preLoaderRoute: typeof AuthenticatedPanelPegatinasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
     '/_authenticated/panel/empleados': {
       id: '/_authenticated/panel/empleados'
       path: '/empleados'
@@ -610,6 +650,7 @@ interface AuthenticatedPanelRouteChildren {
   AuthenticatedPanelCodigosQrRoute: typeof AuthenticatedPanelCodigosQrRoute
   AuthenticatedPanelHistorialRoute: typeof AuthenticatedPanelHistorialRoute
   AuthenticatedPanelEmpleadosRoute: typeof AuthenticatedPanelEmpleadosRoute
+  AuthenticatedPanelPegatinasRoute: typeof AuthenticatedPanelPegatinasRoute
 }
 
 const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
@@ -635,6 +676,7 @@ const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
   AuthenticatedPanelCodigosQrRoute: AuthenticatedPanelCodigosQrRoute,
   AuthenticatedPanelHistorialRoute: AuthenticatedPanelHistorialRoute,
   AuthenticatedPanelEmpleadosRoute: AuthenticatedPanelEmpleadosRoute,
+  AuthenticatedPanelPegatinasRoute: AuthenticatedPanelPegatinasRoute,
 }
 
 const AuthenticatedPanelRouteWithChildren =
@@ -658,6 +700,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   HistorialTokenRoute: HistorialTokenRoute,
+  RevisionTokenRoute: RevisionTokenRoute,
   PlataformaRoute: PlataformaRoute,
 }
 export const routeTree = rootRouteImport

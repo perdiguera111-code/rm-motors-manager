@@ -16,7 +16,7 @@ export type AlertaAsistente = {
   titulo: string;
   detalle: string;
   nivel: NivelAlerta;
-  destino: "/panel/ordenes" | "/panel/clientes" | "/panel/stock" | "/panel/turnos" | "/panel/garantias";
+  destino: "/panel/ordenes" | "/panel/clientes" | "/panel/stock" | "/panel/turnos" | "/panel/garantias" | "/panel/ia";
 };
 
 type Cliente = { id: string; nombre: string; created_at: string };
@@ -30,6 +30,7 @@ type Producto = { id: string; nombre: string; cantidad: number | string; stock_m
 type Movimiento = { id: string; orden_id: string | null; tipo: string; monto: number | string; fecha: string };
 type Turno = { id: string; fecha_hora: string; estado: string; motivo: string | null };
 type Certificado = { id: string; fecha_vencimiento: string | null; aplica: boolean; descripcion_publica: string; trabajo_id: string };
+type Recordatorio = { id: string; titulo: string; programado_para: string; estado: string };
 
 export type ResumenAsistente = {
   turnosHoy: number;
@@ -47,7 +48,7 @@ const nombreVehiculo = (v?: Vehiculo) => v ? [v.marca, v.modelo].filter(Boolean)
 
 export function calcularResumenAsistente(datos: {
   clientes: Cliente[]; vehiculos: Vehiculo[]; ordenes: Orden[]; productos: Producto[];
-  movimientos: Movimiento[]; turnos: Turno[]; certificados: Certificado[];
+  movimientos: Movimiento[]; turnos: Turno[]; certificados: Certificado[]; recordatorios?: Recordatorio[];
 }, ahora = new Date()): ResumenAsistente {
   const clientes = new Map(datos.clientes.map((c) => [c.id, c]));
   const vehiculos = new Map(datos.vehiculos.map((v) => [v.id, v]));
@@ -185,6 +186,15 @@ export function calcularResumenAsistente(datos: {
     });
   }
 
+  // Los recordatorios manuales creados en el módulo anterior ahora también alimentan R&M Asistente.
+  for (const r of datos.recordatorios ?? []) {
+    if (r.estado !== "pendiente") continue;
+    const fecha = new Date(r.programado_para);
+    if (!Number.isFinite(fecha.getTime())) continue;
+    if (fecha <= ahora) agregar({ id: `recordatorio:${r.id}`, regla: "recordatorio_vencido", titulo: r.titulo, detalle: `Recordatorio vencido desde ${fecha.toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}.`, nivel: "urgente", destino: "/panel/ia" });
+    else if (fecha.getTime() - ahora.getTime() <= 24 * 60 * 60_000) agregar({ id: `recordatorio:${r.id}`, regla: "recordatorio_proximo", titulo: r.titulo, detalle: `Programado para ${fecha.toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}.`, nivel: "info", destino: "/panel/ia" });
+  }
+
   const prioridad: Record<NivelAlerta, number> = { urgente: 0, aviso: 1, info: 2 };
   alertas.sort((a, b) => prioridad[a.nivel] - prioridad[b.nivel] || a.titulo.localeCompare(b.titulo, "es"));
   return { turnosHoy, ordenesAbiertas: ordenesAbiertas.length, saldoPendiente, productosBajos: productosBajos.length, alertas, actualizadoEn: ahora.toISOString() };
@@ -193,7 +203,7 @@ export function calcularResumenAsistente(datos: {
 export const asistenteResumenQuery = (tallerId: string) => queryOptions({
   queryKey: ["asistente-resumen", tallerId],
   queryFn: async (): Promise<ResumenAsistente> => {
-    const [clientes, vehiculos, ordenes, productos, movimientos, turnos, certificados] = await Promise.all([
+    const [clientes, vehiculos, ordenes, productos, movimientos, turnos, certificados, recordatorios] = await Promise.all([
       supabase.from("clientes").select("id,nombre,created_at").eq("taller_id", tallerId),
       supabase.from("vehiculos").select("id,patente,marca,modelo,cliente_id").eq("taller_id", tallerId),
       supabase.from("ordenes_trabajo").select("id,numero,estado,descripcion,fecha_ingreso,fecha_entrega,fecha_estimada_entrega,estado_actualizado_en,total,vehiculo_id,cliente_id").eq("taller_id", tallerId),
@@ -201,13 +211,14 @@ export const asistenteResumenQuery = (tallerId: string) => queryOptions({
       supabase.from("movimientos_caja").select("id,orden_id,tipo,monto,fecha").eq("taller_id", tallerId),
       supabase.from("turnos").select("id,fecha_hora,estado,motivo").eq("taller_id", tallerId),
       supabase.from("certificados_garantia").select("id,fecha_vencimiento,aplica,descripcion_publica,trabajo_id").eq("taller_id", tallerId),
+      supabase.from("recordatorios").select("id,titulo,programado_para,estado").eq("taller_id", tallerId).eq("estado", "pendiente"),
     ]);
-    const error = clientes.error ?? vehiculos.error ?? ordenes.error ?? productos.error ?? movimientos.error ?? turnos.error ?? certificados.error;
+    const error = clientes.error ?? vehiculos.error ?? ordenes.error ?? productos.error ?? movimientos.error ?? turnos.error ?? certificados.error ?? recordatorios.error;
     if (error) throw error;
     return calcularResumenAsistente({
       clientes: clientes.data ?? [], vehiculos: vehiculos.data ?? [], ordenes: ordenes.data ?? [],
       productos: productos.data ?? [], movimientos: movimientos.data ?? [], turnos: turnos.data ?? [],
-      certificados: certificados.data ?? [],
+      certificados: certificados.data ?? [], recordatorios: recordatorios.data ?? [],
     });
   },
   staleTime: 60_000,

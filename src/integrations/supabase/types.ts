@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalogo_dtc: {
+        Row: { codigo: string; descripcion: string; categoria: string }
+        Insert: { codigo: string; descripcion: string; categoria?: string }
+        Update: { codigo?: string; descripcion?: string; categoria?: string }
+        Relationships: []
+      }
+      casos_diagnostico_compartidos: {
+        Row: { id: string; codigo_dtc: string; marca: string | null; modelo: string | null; anio: number | null; motor: string | null; sintomas: string; pruebas_realizadas: string | null; solucion: string | null; estado: "resuelto" | "no_resuelto" | "pendiente"; taller_origen_id: string; creado_por: string; created_at: string; updated_at: string }
+        Insert: { id?: string; codigo_dtc: string; marca?: string | null; modelo?: string | null; anio?: number | null; motor?: string | null; sintomas: string; pruebas_realizadas?: string | null; solucion?: string | null; estado?: "resuelto" | "no_resuelto" | "pendiente"; taller_origen_id: string; creado_por?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; codigo_dtc?: string; marca?: string | null; modelo?: string | null; anio?: number | null; motor?: string | null; sintomas?: string; pruebas_realizadas?: string | null; solucion?: string | null; estado?: "resuelto" | "no_resuelto" | "pendiente"; taller_origen_id?: string; creado_por?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       auditoria_actividad: {
         Row: {
           accion: string
@@ -326,7 +338,7 @@ export type Database = {
       }
       garantias_presets: {
         Row: {
-          activo: boolean
+          activo: boolean; predeterminado: boolean
           condiciones: string
           created_at: string
           dias: number
@@ -337,7 +349,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          activo?: boolean
+          activo?: boolean; predeterminado?: boolean
           condiciones: string
           created_at?: string
           dias: number
@@ -348,6 +360,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          predeterminado?: boolean
           condiciones?: string
           created_at?: string
           dias?: number
@@ -1226,6 +1239,8 @@ export type Database = {
           logo_url: string | null
           nombre: string
           telefono: string | null
+          activa: boolean
+          archivado_en: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1236,6 +1251,8 @@ export type Database = {
           logo_url?: string | null
           nombre: string
           telefono?: string | null
+          activa?: boolean
+          archivado_en?: string | null
         }
         Update: {
           creado_por?: string
@@ -1245,6 +1262,8 @@ export type Database = {
           logo_url?: string | null
           nombre?: string
           telefono?: string | null
+          activa?: boolean
+          archivado_en?: string | null
         }
         Relationships: []
       }
@@ -1312,6 +1331,8 @@ export type Database = {
       turnos: {
         Row: {
           cliente_id: string | null
+          cliente_nuevo_nombre: string | null
+          cliente_nuevo_telefono: string | null
           created_at: string
           estado: string
           fecha_hora: string
@@ -1323,6 +1344,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cliente_id?: string | null
+          cliente_nuevo_nombre?: string | null
+          cliente_nuevo_telefono?: string | null
           created_at?: string
           estado?: string
           fecha_hora: string
@@ -1333,6 +1356,8 @@ export type Database = {
         }
         Update: {
           cliente_id?: string | null
+          cliente_nuevo_nombre?: string | null
+          cliente_nuevo_telefono?: string | null
           created_at?: string
           estado?: string
           fecha_hora?: string
@@ -1399,6 +1424,10 @@ export type Database = {
         Row: {
           anio: number | null
           cliente_id: string | null
+          foto_path: string | null
+          motor: string | null
+          tipo: string | null
+          uso: string | null
           color: string | null
           created_at: string
           id: string
@@ -1414,6 +1443,10 @@ export type Database = {
         Insert: {
           anio?: number | null
           cliente_id?: string | null
+          foto_path?: string | null
+          motor?: string | null
+          tipo?: string | null
+          uso?: string | null
           color?: string | null
           created_at?: string
           id?: string
@@ -1428,6 +1461,10 @@ export type Database = {
         Update: {
           anio?: number | null
           cliente_id?: string | null
+          foto_path?: string | null
+          motor?: string | null
+          tipo?: string | null
+          uso?: string | null
           color?: string | null
           created_at?: string
           id?: string
@@ -1510,6 +1547,14 @@ export type Database = {
         Returns: { taller_id: string; nombre: string; direccion: string | null; telefono: string | null; rol: string; es_activa: boolean }[]
       }
       seleccionar_sucursal: { Args: { _taller_id: string }; Returns: string }
+      listar_sucursales_empresa: { Args: Record<PropertyKey, never>; Returns: { taller_id: string; nombre: string; direccion: string | null; telefono: string | null; activa: boolean; archivado_en: string | null; es_actual: boolean }[] }
+      desactivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
+      archivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
+      reactivar_sucursal: { Args: { _taller_id: string }; Returns: boolean }
+      eliminar_sucursal_definitivamente: { Args: { _taller_id: string }; Returns: boolean }
+      eliminar_revision_mecanico: { Args: { _revision_id: string }; Returns: boolean }
+      establecer_preset_garantia_predeterminado: { Args: { _preset_id: string }; Returns: boolean }
+      finalizar_entrega_orden: { Args: { _orden_id: string }; Returns: number }
       crear_sucursal: { Args: { _nombre: string; _direccion?: string | null; _telefono?: string | null }; Returns: string }
       solicitar_revision_garantia: {
         Args: { _certificado_id: string; _descripcion: string; _token: string }

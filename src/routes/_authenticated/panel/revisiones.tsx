@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ClipboardCopy, ClipboardList, FilePlus2, Link2, RefreshCw, ShieldCheck, Ban, Camera, FileText } from "lucide-react";
+import { ClipboardCopy, ClipboardList, FilePlus2, Link2, RefreshCw, ShieldCheck, Ban, Camera, FileText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
@@ -122,6 +122,19 @@ function RevisionesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo revocar el enlace."),
   });
 
+  const eliminar = useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await db.rpc("eliminar_revision_mecanico", { _revision_id: id });
+      if (error) throw error;
+      if (!data) throw new Error("La hoja ya no está disponible para eliminar.");
+    },
+    onSuccess: async () => {
+      await Promise.all([qc.invalidateQueries({ queryKey: ["revisiones-mecanico", taller?.id] }), qc.invalidateQueries({ queryKey: ["papelera-registros"] })]);
+      toast.success("Hoja enviada a la papelera.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar la hoja."),
+  });
+
   const vehiculoPorId = new Map((vehiculos.data ?? []).map((v) => [v.id, v]));
   if (taller?.rol !== "dueno") return <div className="rounded-xl border p-6 text-sm text-muted-foreground">Esta sección está disponible para el dueño del taller.</div>;
 
@@ -181,7 +194,7 @@ function RevisionesPage() {
             {obs.map((o,i) => <div key={i} className="rounded-lg bg-muted/50 p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">{sectores[o.sector] ?? o.sector} · {o.estado === "requiere_reparacion" ? "Requiere reparación" : o.estado === "recomendacion" ? "Recomendación" : "Informativo"}</p><p className="mt-1 whitespace-pre-wrap text-sm">{o.descripcion}</p></div>)}
             {r.comentario_general && <p className="whitespace-pre-wrap text-sm">{r.comentario_general}</p>}
             {r.fotos?.length > 0 && <div className="flex flex-wrap gap-2">{r.fotos.map((f: Foto,i: number) => f.url ? <a key={i} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.nombre} className="size-20 rounded-lg object-cover" /></a> : <span key={i} className="text-xs text-muted-foreground"><Camera className="inline size-4" /> {f.nombre}</span>)}</div>}
-            {r.estado === "pendiente" && <Button variant="outline" size="sm" onClick={() => revocar.mutate(r.id)} disabled={revocar.isPending}><Ban className="mr-2 size-4" />Revocar enlace</Button>}{r.estado === "enviada" && <Button size="sm" onClick={() => { window.location.href = `/panel/presupuestos?revision=${encodeURIComponent(r.id)}`; }}><FileText className="mr-2 size-4" />Preparar presupuesto</Button>}
+            {r.estado === "pendiente" && <Button variant="outline" size="sm" onClick={() => revocar.mutate(r.id)} disabled={revocar.isPending}><Ban className="mr-2 size-4" />Revocar enlace</Button>}{r.estado === "enviada" && <Button size="sm" onClick={() => { window.location.href = `/panel/presupuestos?revision=${encodeURIComponent(r.id)}`; }}><FileText className="mr-2 size-4" />Preparar presupuesto</Button>}{(r.estado === "revocada" || r.estado === "vencida") && <Button size="sm" variant="ghost" disabled={eliminar.isPending} onClick={() => { if (window.confirm("¿Seguro que deseas eliminar esta hoja de revisión? Se enviará a la papelera y podrás recuperarla.")) eliminar.mutate(r.id); }}><Trash2 className="mr-2 size-4 text-destructive"/>Eliminar enlace</Button>}
           </article>;
         }) : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"><ShieldCheck className="mx-auto mb-2 size-8 opacity-50" />Todavía no generaste hojas de revisión.</div>}
       </section>
