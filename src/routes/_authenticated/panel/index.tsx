@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw, Wallet, TrendingUp, Clock3 } from "lucide-react";
+import { Settings2, Eye, EyeOff, ArrowUp, ArrowDown, RotateCcw, Wallet, TrendingUp, Clock3, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
@@ -43,6 +43,7 @@ function Inicio() {
   const [userId, setUserId] = useState<string | null>(null);
   const [orden, setOrden] = useState<string[]>(TARJETAS_INICIO.map((x) => x.to));
   const [ocultas, setOcultas] = useState<string[]>([]);
+  const [mostrarDeudas, setMostrarDeudas] = useState(false);
   const storageKey = `rm-dashboard-v1-${taller?.id ?? "sin-taller"}-${userId ?? "usuario"}`;
   const resumenCaja = useQuery({
     queryKey: ["dashboard-caja", taller?.id],
@@ -68,6 +69,30 @@ function Inicio() {
       const movimientosSesion = sesion ? movimientos.filter((m) => m.sesion_id === sesion.id && m.medio_pago === "efectivo") : [];
       const disponible = sesion ? Number(sesion.saldo_inicial || 0) + movimientosSesion.reduce((s, m) => s + (m.tipo === "ingreso" ? 1 : -1) * Number(m.monto || 0), 0) : 0;
       return { ingresos, pendientes, disponible, cajaAbierta: Boolean(sesion) };
+    },
+  });
+  const deudasQuery = useQuery({
+    queryKey: ["dashboard-deudas", taller?.id],
+    enabled: Boolean(taller?.id) && taller?.rol === "dueno",
+    refetchInterval: 15000,
+    queryFn: async () => {
+      const [ordenesRes, movimientosRes, clientesRes, vehiculosRes] = await Promise.all([
+        supabase.from("ordenes_trabajo").select("id,numero,total,estado,cliente_id,vehiculo_id").eq("taller_id", taller!.id).neq("estado", "cancelado"),
+        supabase.from("movimientos_caja").select("orden_id,tipo,monto").eq("taller_id", taller!.id).eq("tipo", "ingreso"),
+        supabase.from("clientes").select("id,nombre").eq("taller_id", taller!.id),
+        supabase.from("vehiculos").select("id,patente,marca,modelo").eq("taller_id", taller!.id),
+      ]);
+      const error = ordenesRes.error ?? movimientosRes.error ?? clientesRes.error ?? vehiculosRes.error;
+      if (error) throw error;
+      const clientes = new Map((clientesRes.data ?? []).map((c) => [c.id, c.nombre]));
+      const vehiculos = new Map((vehiculosRes.data ?? []).map((v) => [v.id, v]));
+      const pagos = new Map<string, number>();
+      for (const movimiento of movimientosRes.data ?? []) if (movimiento.orden_id) pagos.set(movimiento.orden_id, (pagos.get(movimiento.orden_id) ?? 0) + Number(movimiento.monto || 0));
+      return (ordenesRes.data ?? []).map((orden) => {
+        const saldo = Math.max(0, Number(orden.total || 0) - (pagos.get(orden.id) ?? 0));
+        const vehiculo = orden.vehiculo_id ? vehiculos.get(orden.vehiculo_id) : null;
+        return { id: orden.id, numero: orden.numero, saldo, cliente: clientes.get(orden.cliente_id ?? "") ?? "Cliente sin registrar", vehiculo: vehiculo ? [vehiculo.marca,vehiculo.modelo].filter(Boolean).join(" ") : "Vehículo", patente: vehiculo?.patente ?? "Sin patente" };
+      }).filter((orden) => orden.saldo > 0).sort((a,b) => b.saldo-a.saldo);
     },
   });
   const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -122,10 +147,15 @@ function Inicio() {
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
           <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.ingresos)}</p>
         </Link>
-        <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Clock3 className="size-4" /> Pendiente de cobro</p>
-          <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.pendientes)}</p>
-        </Link>
+        <div className="rounded-xl border bg-card">
+          <button type="button" aria-expanded={mostrarDeudas} onClick={() => setMostrarDeudas((actual) => !actual)} className="w-full rounded-xl p-4 text-left transition hover:bg-muted/40">
+            <p className="flex items-center justify-between gap-2 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Clock3 className="size-4" /> Pendiente de cobro</span>{mostrarDeudas ? <ChevronUp className="size-4"/> : <ChevronDown className="size-4"/>}</p>
+            <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.pendientes)}</p>
+          </button>
+          {mostrarDeudas && <div className="space-y-2 border-t p-3">
+            {deudasQuery.isLoading ? <p className="text-xs text-muted-foreground">Cargando deudas…</p> : deudasQuery.error ? <p className="text-xs text-destructive">No se pudieron cargar las órdenes pendientes.</p> : !deudasQuery.data?.length ? <p className="text-xs text-muted-foreground">No hay saldos pendientes.</p> : deudasQuery.data.map((deuda) => <a key={deuda.id} href={`/panel/ordenes?orden=${encodeURIComponent(deuda.id)}`} className="block rounded-lg border p-2 text-sm hover:bg-muted/50"><div className="flex items-center justify-between gap-2"><b>{deuda.cliente}</b><b className="tabular-nums">{money(deuda.saldo)}</b></div><p className="text-xs text-muted-foreground">{deuda.vehiculo} · {deuda.patente} · OT #{deuda.numero}</p></a>)}
+          </div>}
+        </div>
         <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Wallet className="size-4" /> Disponible en caja</p>
           <p className="mt-2 text-xl font-bold tabular-nums">{resumenCaja.isPending ? "Cargando…" : resumenCaja.error ? "No disponible" : money(resumenCaja.data.disponible)}</p>
