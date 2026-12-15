@@ -59,7 +59,7 @@ const LABEL: Record<string, string> = {
   recibido: "Vehículo recibido", diagnostico: "En diagnóstico",
   esperando_autorizacion: "Esperando autorización", reparacion: "En reparación",
   esperando_repuestos: "Esperando repuestos", pruebas: "En pruebas",
-  listo_para_retirar: "Listo para retirar", completado: "Completado",
+  listo_para_retirar: "Listo para entregar", completado: "Completado",
   entregado: "Entregado", cancelado: "Cancelado", pendiente: "Pendiente",
 };
 const ESTADOS: EstadoOrden[] = [
