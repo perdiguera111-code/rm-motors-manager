@@ -14,8 +14,10 @@ export const Route = createFileRoute("/_authenticated/panel/diagnostico")({
   component: DiagnosticoPage,
 });
 
-type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null };
+type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null };
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
+type CasoCompartido = { id: string; codigo_dtc: string; marca: string | null; modelo: string | null; anio: number | null; motor: string | null; sintomas: string; pruebas_realizadas: string | null; solucion: string | null; estado: "resuelto" | "no_resuelto" | "pendiente"; created_at: string };
+type CodigoDtc = { codigo: string; descripcion: string; categoria: string };
 type Diagnostico = {
   id: string; vehiculo_id: string; orden_id: string | null; kilometraje: number | null;
   sistema: string; sintomas: string; codigos_dtc: string[]; datos_registrados: string[];
@@ -43,7 +45,7 @@ function DiagnosticoPage() {
     queryKey: ["diagnostico-vehiculos", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Vehiculo[]> => {
       const { data, error } = await supabase.from("vehiculos")
-        .select("id,patente,marca,modelo,km").eq("taller_id", taller!.id).order("patente");
+        .select("id,patente,marca,modelo,anio,km").eq("taller_id", taller!.id).order("patente");
       if (error) throw error;
       return (data ?? []) as Vehiculo[];
     },
@@ -67,6 +69,15 @@ function DiagnosticoPage() {
       if (error) throw error;
       return (data ?? []) as unknown as Diagnostico[];
     },
+  });
+
+  const catalogoDtc = useQuery({
+    queryKey: ["catalogo-dtc"],
+    queryFn: async (): Promise<CodigoDtc[]> => { const { data, error } = await supabase.from("catalogo_dtc").select("codigo,descripcion,categoria").order("codigo"); if (error) throw error; return (data ?? []) as CodigoDtc[]; },
+  });
+  const casosCompartidos = useQuery({
+    queryKey: ["casos-diagnostico-compartidos"],
+    queryFn: async (): Promise<CasoCompartido[]> => { const { data, error } = await supabase.from("casos_diagnostico_compartidos").select("id,codigo_dtc,marca,modelo,anio,motor,sintomas,pruebas_realizadas,solucion,estado,created_at").order("created_at", { ascending: false }).limit(300); if (error) throw error; return (data ?? []) as CasoCompartido[]; },
   });
 
   const guardar = useMutation({
@@ -93,6 +104,23 @@ function DiagnosticoPage() {
     onError: error => toast.error(error instanceof Error ? error.message : "No se pudo guardar el diagnóstico"),
   });
 
+  const compartirCaso = useMutation({
+    mutationFn: async (d: Diagnostico) => {
+      const codigo = d.codigos_dtc[0]?.trim().toUpperCase();
+      if (!codigo) throw new Error("Este diagnóstico no tiene un código DTC para compartir.");
+      const v = (vehiculos.data ?? []).find((item) => item.id === d.vehiculo_id);
+      const { error } = await supabase.from("casos_diagnostico_compartidos").insert({
+        codigo_dtc: codigo, marca: v?.marca ?? null, modelo: v?.modelo ?? null, anio: v?.anio ?? null,
+        sintomas: d.sintomas, pruebas_realizadas: d.pruebas_realizadas,
+        solucion: [d.diagnostico, d.recomendacion].filter(Boolean).join("\\n") || null,
+        estado: d.estado === "resuelto" ? "resuelto" : "pendiente", taller_origen_id: taller!.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["casos-diagnostico-compartidos"] }); toast.success("Caso técnico compartido sin datos del cliente ni del vehículo identificable."); },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo compartir el caso."),
+  });
+
   const cambiarEstado = useMutation({
     mutationFn: async ({ id, estado }: { id: string; estado: Diagnostico["estado"] }) => {
       const { error } = await supabase.from("diagnosticos").update({ estado })
@@ -115,6 +143,8 @@ function DiagnosticoPage() {
   const mapaVehiculos = useMemo(() => new Map((vehiculos.data ?? []).map(v => [
     v.id, [v.patente, v.marca, v.modelo].filter(Boolean).join(" · "),
   ])), [vehiculos.data]);
+  const catalogoFiltrado = (catalogoDtc.data ?? []).filter((item) => !busqueda.trim() || [item.codigo,item.descripcion,item.categoria].join(" ").toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")));
+  const casosFiltrados = (casosCompartidos.data ?? []).filter((item) => !busqueda.trim() || [item.codigo_dtc,item.marca ?? "",item.modelo ?? "",item.motor ?? "",item.sintomas,item.pruebas_realizadas ?? "",item.solucion ?? ""].join(" ").toLocaleLowerCase("es").includes(busqueda.trim().toLocaleLowerCase("es")));
   const ordenesVehiculo = (ordenes.data ?? []).filter(o => o.vehiculo_id === vehiculoId);
   const filtrados = lista.filter(d => {
     const texto = [mapaVehiculos.get(d.vehiculo_id) ?? "", d.sistema, d.sintomas, ...d.codigos_dtc].join(" ").toLocaleLowerCase("es");
@@ -147,6 +177,12 @@ function DiagnosticoPage() {
       </div>
     </section>
 
+    <section className="space-y-3 rounded-xl border bg-card p-4">
+      <div><h2 className="font-semibold">Biblioteca colaborativa de fallas</h2><p className="text-xs text-muted-foreground">Casos compartidos de forma anónima por talleres participantes. Una coincidencia no confirma una reparación: compará motor, síntomas y pruebas.</p></div>
+      {catalogoDtc.isLoading ? <p className="text-sm text-muted-foreground">Cargando catálogo DTC…</p> : <div className="space-y-2"><h3 className="text-sm font-semibold">Familias de códigos conocidas</h3>{catalogoFiltrado.map((item) => <div key={item.codigo} className="rounded-lg border p-3"><p className="font-mono text-sm font-bold">{item.codigo}</p><p className="text-sm">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.categoria}</p></div>)}</div>}
+      <div className="space-y-2"><h3 className="text-sm font-semibold">Experiencias de otros talleres</h3>{casosCompartidos.isLoading ? <p className="text-sm text-muted-foreground">Buscando casos compartidos…</p> : casosFiltrados.length ? casosFiltrados.slice(0,30).map((caso) => <article key={caso.id} className="rounded-lg border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-mono font-bold">{caso.codigo_dtc}</p><span className="rounded-full bg-muted px-2 py-1 text-xs">{caso.estado === "resuelto" ? "Resuelto" : caso.estado === "no_resuelto" ? "No resuelto" : "Pendiente"}</span></div><p className="mt-1 text-sm font-medium">{[caso.marca,caso.modelo,caso.anio,caso.motor].filter(Boolean).join(" · ") || "Vehículo no especificado"}</p><p className="mt-1 text-sm">{caso.sintomas}</p>{caso.pruebas_realizadas && <p className="mt-1 text-xs text-muted-foreground"><b>Pruebas:</b> {caso.pruebas_realizadas}</p>}{caso.solucion && <p className="mt-1 text-sm"><b>Solución / conclusión:</b> {caso.solucion}</p>}</article>) : <p className="text-sm text-muted-foreground">Todavía no hay casos compartidos que coincidan con la búsqueda.</p>}</div>
+    </section>
+
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Historial de diagnósticos</h2><span className="text-xs text-muted-foreground">{filtrados.length} registros</span></div>
       <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Buscar patente, sistema, síntoma o DTC…" value={busqueda} onChange={e => setBusqueda(e.target.value)}/></div>
@@ -161,7 +197,7 @@ function DiagnosticoPage() {
         {d.pruebas_realizadas && <p className="text-sm"><b>Pruebas:</b> {d.pruebas_realizadas}</p>}
         {d.diagnostico && <p className="text-sm"><b>Conclusión:</b> {d.diagnostico}</p>}
         {d.recomendacion && <p className="text-sm"><b>Recomendación:</b> {d.recomendacion}</p>}
-        <div className="flex justify-end gap-2 border-t pt-2"><Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="size-3.5"/> Imprimir</Button><Button size="sm" variant="ghost" disabled={eliminar.isPending} onClick={() => { if (window.confirm("¿Eliminar este diagnóstico?")) eliminar.mutate(d.id); }}><Trash2 className="size-3.5 text-destructive"/> Eliminar</Button></div>
+        <div className="flex flex-wrap justify-end gap-2 border-t pt-2"><Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="size-3.5"/> Imprimir</Button><Button size="sm" variant="outline" disabled={compartirCaso.isPending || !d.codigos_dtc.length} onClick={() => compartirCaso.mutate(d)}>{compartirCaso.isPending ? "Compartiendo…" : "Compartir caso anónimo"}</Button><Button size="sm" variant="ghost" disabled={eliminar.isPending} onClick={() => { if (window.confirm("¿Eliminar este diagnóstico?")) eliminar.mutate(d.id); }}><Trash2 className="size-3.5 text-destructive"/> Eliminar</Button></div>
       </article>)}</div>}
     </section>
     <p className="text-xs text-muted-foreground"><Activity className="mr-1 inline size-3"/> Este módulo conserva el historial técnico del taller. No sustituye las pruebas de confirmación ni el criterio del técnico.</p>
