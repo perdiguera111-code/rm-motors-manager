@@ -1459,6 +1459,10 @@ export type Database = {
         Update: {
           anio?: number | null
           cliente_id?: string | null
+          foto_path?: string | null
+          motor?: string | null
+          tipo?: string | null
+          uso?: string | null
           color?: string | null
           created_at?: string
           id?: string
