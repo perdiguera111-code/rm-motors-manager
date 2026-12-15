@@ -199,22 +199,22 @@ function NuevoIngreso({ abierto, onClose, vehiculosExistentes }: { abierto: bool
       const extraer = (etiqueta: RegExp) => {
         const indiceLinea = lineas.findIndex((linea) => etiqueta.test(linea));
         if (indiceLinea < 0) return "";
-        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\s.\-]+/, "").trim();
+        const mismaLinea = lineas[indiceLinea].replace(etiqueta, "").replace(/^[:\s.-]+/, "").trim();
         if (mismaLinea) return mismaLinea;
         const siguiente = lineas[indiceLinea + 1] ?? "";
         return /^(MARCA|MODELO|MOTOR|CHASIS|CHASSIS|VIN|TIPO|USO|DOMINIO|PATENTE)\b/i.test(siguiente) ? "" : siguiente;
       };
-      const dominio = texto.match(/(?:DOMINIO|PATENTE)\s*[:\-]?\s*([A-Z]{2,3}\s?\d{3}\s?[A-Z]{0,2})/i)?.[1] ?? "";
-      const anio = texto.match(/(?:AÑO|ANO)(?:\s+MODELO)?\s*[:\-]?\s*((?:19|20)\d{2})/i)?.[1] ?? "";
+      const dominio = texto.match(/(?:DOMINIO|PATENTE)\s*[:-]?\s*([A-Z]{2,3}\s?\d{3}\s?[A-Z]{0,2})/i)?.[1] ?? "";
+      const anio = texto.match(/(?:AÑO|ANO)(?:\s+MODELO)?\s*[:-]?\s*((?:19|20)\d{2})/i)?.[1] ?? "";
       const valores = {
         patente: dominio.replace(/\s/g, ""),
-        marca: extraer(/MARCA\s*[:\-]?/i),
-        modelo: extraer(/MODELO\s*[:\-]?/i),
+        marca: extraer(/MARCA\s*[:-]?/i),
+        modelo: extraer(/MODELO\s*[:-]?/i),
         anio,
-        motor: extraer(/MOTOR\s*[:\-]?/i),
+        motor: extraer(/MOTOR\s*[:-]?/i),
         vin: extraer(/CHASIS|CHASSIS|VIN/i),
-        tipo: extraer(/TIPO\s*[:\-]?/i),
-        uso: extraer(/USO\s*[:\-]?/i),
+        tipo: extraer(/TIPO\s*[:-]?/i),
+        uso: extraer(/USO\s*[:-]?/i),
       };
       setAutos((actuales) => actuales.map((auto, i) => i !== indice ? auto : ({
         ...auto,
