@@ -528,7 +528,7 @@ function OrdenesPage() {
         </section>
 
         {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}
-        {o.estado === "listo_para_retirar" && !puedeEntregar && <p className="text-xs text-amber-700">La entrega se habilita cuando todas las reparaciones estén entregadas o marcadas como no realizadas.</p>}
+        {o.estado === "listo_para_retirar" && !puedeEntregar && <p className="text-xs text-amber-700">{lineas.some((linea) => linea.estado !== "entregado" && linea.estado !== "no_realizado") ? "La entrega se habilita cuando todas las reparaciones estén entregadas o marcadas como no realizadas." : Number(o.total || 0) > 0 && recibido <= 0 ? "Registrá primero un pago en Caja. Si es parcial, el saldo pendiente se conserva." : "Revisá los requisitos pendientes antes de entregar."}</p>}
         <details className="border-t pt-2 text-xs">
           <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de estados de la orden</summary>
           <ol className="mt-2 space-y-1 pl-5">
