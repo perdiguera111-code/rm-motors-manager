@@ -32,6 +32,7 @@ const TARJETAS_INICIO = [
   { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
   { to: "/panel/presupuestos", titulo: "Presupuestos", descripcion: "Cotizaciones, IVA, descuentos y aprobación" },
   { to: "/panel/codigos-qr", titulo: "Gestión de códigos QR", descripcion: "Generar, importar y asignar códigos QR" },
+  { to: "/panel/pegatinas", titulo: "Pegatinas", descripcion: "Diseñá e imprimí recordatorios de mantenimiento y porta QR" },
   { to: "/panel/revisiones", titulo: "Hojas de revisión", descripcion: "Inspecciones de los mecánicos" },
 ] as const;
 
