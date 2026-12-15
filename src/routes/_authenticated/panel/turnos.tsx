@@ -96,7 +96,7 @@ function TurnosPage() {
     mutationFn: async (datos: { turno: Turno; nombre: string; telefono: string; dni: string; patente: string; marca: string; modelo: string; anio: string }) => {
       const nombre = datos.nombre.trim();
       if (!nombre) throw new Error("Ingresá el nombre del cliente.");
-      if (datos.anio.trim() && !/^(19|20)\\d{2}$/.test(datos.anio.trim())) throw new Error("El año del vehículo debe tener cuatro dígitos.");
+      if (datos.anio.trim() && !/^(19|20)\d{2}$/.test(datos.anio.trim())) throw new Error("El año del vehículo debe tener cuatro dígitos.");
       const digitos = (valor: string) => valor.replace(/\D/g, "");
       const normalizarNombre = (valor: string) => valor.trim().toLocaleLowerCase("es").replace(/\s+/g, " ");
       const { data: clientesActuales, error: errorClientes } = await supabase.from("clientes").select("id,nombre,telefono,dni_cuit").eq("taller_id", taller!.id);
