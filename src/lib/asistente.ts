@@ -16,7 +16,7 @@ export type AlertaAsistente = {
   titulo: string;
   detalle: string;
   nivel: NivelAlerta;
-  destino: "/panel/ordenes" | "/panel/clientes" | "/panel/stock" | "/panel/turnos" | "/panel/garantias";
+  destino: "/panel/ordenes" | "/panel/clientes" | "/panel/stock" | "/panel/turnos" | "/panel/garantias" | "/panel/ia";
 };
 
 type Cliente = { id: string; nombre: string; created_at: string };
