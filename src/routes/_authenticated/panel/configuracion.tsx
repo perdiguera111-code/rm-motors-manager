@@ -173,13 +173,19 @@ function GestionSucursales() {
  const sucursalesQuery=useQuery({
   queryKey:["mis-sucursales"],
   queryFn:async()=>{
-   const {data,error}=await supabase.rpc("mis_sucursales");
+   const {data,error}=await supabase.rpc("listar_sucursales_empresa");
    if(error)throw error;
    return data;
   },
   enabled:taller?.rol==="dueno",
  });
  if(taller?.rol!=="dueno")return null;
+ async function gestionarSucursal(accion:"desactivar_sucursal"|"archivar_sucursal"|"reactivar_sucursal"|"eliminar_sucursal_definitivamente",id:string){
+  const mensajes={desactivar_sucursal:"¿Desactivar esta sucursal? Dejará de aparecer en el selector diario.",archivar_sucursal:"¿Archivar esta sucursal? Se conservarán todos sus datos e historial.",reactivar_sucursal:"¿Reactivar esta sucursal?",eliminar_sucursal_definitivamente:"¿Eliminar definitivamente esta sucursal? Sólo se permitirá si no tiene registros históricos vinculados."};
+  if(!window.confirm(mensajes[accion]))return;
+  try{const {error}=await supabase.rpc(accion,{_taller_id:id});if(error)throw error;await Promise.all([qc.invalidateQueries({queryKey:["mis-sucursales"]}),qc.invalidateQueries({queryKey:miTallerQuery.queryKey})]);toast.success(accion==="eliminar_sucursal_definitivamente"?"Sucursal eliminada definitivamente.": "Estado de sucursal actualizado.");}
+  catch(error){toast.error(error instanceof Error?error.message:"No se pudo completar la acción.");}
+ }
  async function crear(e:React.FormEvent){
   e.preventDefault();
   if(nombre.trim().length<2){toast.error("Ingresá un nombre para la sucursal.");return;}
@@ -200,9 +206,15 @@ function GestionSucursales() {
  return <section className="rounded-xl border bg-card p-5 space-y-4">
   <div><h2 className="flex items-center gap-2 font-semibold"><Building2 className="size-5"/> Empresa y sucursales</h2><p className="mt-1 text-sm text-muted-foreground">Administrá las sucursales de una misma empresa. Cada una conserva su caja, clientes, vehículos, órdenes y stock separados.</p></div>
   <div className="grid gap-2 sm:grid-cols-2">
-   {(sucursalesQuery.data??[]).map((s)=> <div key={s.taller_id} className="rounded-lg border p-3">
-    <p className="font-medium">{s.nombre}{s.es_activa?<span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">Activa</span>:null}</p>
-    <p className="text-xs text-muted-foreground">{s.direccion||"Sin dirección"}{s.telefono?" · "+s.telefono:""}</p>
+   {(sucursalesQuery.data??[]).map((s)=> <div key={s.taller_id} className="space-y-3 rounded-lg border p-3">
+    <div><p className="font-medium">{s.nombre}<span className={"ml-2 rounded-full px-2 py-0.5 text-xs "+(s.activa?"bg-emerald-100 text-emerald-800":"bg-muted text-muted-foreground")}>{s.activa?"Activa":s.archivado_en?"Archivada":"Desactivada"}</span>{s.es_actual?<span className="ml-2 text-xs font-semibold text-primary">Actual</span>:null}</p>
+    <p className="text-xs text-muted-foreground">{s.direccion||"Sin dirección"}{s.telefono?" · "+s.telefono:""}</p></div>
+    <div className="flex flex-wrap gap-2">
+     {s.activa && !s.es_actual && <><Button type="button" size="sm" variant="outline" onClick={()=>void gestionarSucursal("desactivar_sucursal",s.taller_id)}>Desactivar</Button><Button type="button" size="sm" variant="outline" onClick={()=>void gestionarSucursal("archivar_sucursal",s.taller_id)}>Archivar</Button></>}
+     {!s.activa && <Button type="button" size="sm" variant="outline" onClick={()=>void gestionarSucursal("reactivar_sucursal",s.taller_id)}>Reactivar</Button>}
+     {!s.activa && <Button type="button" size="sm" variant="destructive" onClick={()=>void gestionarSucursal("eliminar_sucursal_definitivamente",s.taller_id)}>Eliminar definitivamente</Button>}
+     {s.es_actual && <span className="self-center text-xs text-muted-foreground">Cambiá a otra sucursal antes de desactivar o archivar.</span>}
+    </div>
    </div>)}
   </div>
   <form onSubmit={crear} className="grid gap-3 rounded-lg bg-muted/40 p-4 sm:grid-cols-2">
