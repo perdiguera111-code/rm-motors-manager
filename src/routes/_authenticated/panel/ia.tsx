@@ -6,6 +6,7 @@ import { miTallerQuery } from "@/lib/taller";
 import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
 import { AsistenteBienvenida } from "@/components/AsistenteBienvenida";
+import { RecordatoriosPanel } from "./recordatorios";
 
 export const Route = createFileRoute("/_authenticated/panel/ia")({
   head: () => ({ meta: [{ title: "Asistente · R&M Motors" }] }),
@@ -56,6 +57,8 @@ function AsistentePage() {
             <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><CircleAlert className={`size-4 shrink-0 ${alerta.nivel === "urgente" ? "text-destructive" : alerta.nivel === "aviso" ? "text-amber-600" : "text-muted-foreground"}`} /><h3 className="font-semibold">{alerta.titulo}</h3></div><p className="mt-1 pl-6 text-sm text-muted-foreground">{alerta.detalle}</p></div><Link to={alerta.destino} className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">Ver detalle <Clock3 className="size-4" /></Link></div>
           </article>)}</div>}
       </section>
+
+      <RecordatoriosPanel />
 
       <section className="rounded-xl border bg-muted/30 p-4">
         <div className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-primary" /> Control humano y privacidad</div>
