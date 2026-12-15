@@ -40,6 +40,7 @@ function DiagnosticoPage() {
   const [resultado, setResultado] = useState("");
   const [recomendacion, setRecomendacion] = useState("");
   const [busqueda, setBusqueda] = useState("");
+  const [estadoCompartido, setEstadoCompartido] = useState<"resuelto" | "no_resuelto" | "pendiente">("pendiente");
 
   const vehiculos = useQuery({
     queryKey: ["diagnostico-vehiculos", taller?.id], enabled: !!taller?.id,
@@ -112,8 +113,8 @@ function DiagnosticoPage() {
       const { error } = await supabase.from("casos_diagnostico_compartidos").insert({
         codigo_dtc: codigo, marca: v?.marca ?? null, modelo: v?.modelo ?? null, anio: v?.anio ?? null, motor: v?.motor ?? null,
         sintomas: d.sintomas, pruebas_realizadas: d.pruebas_realizadas,
-        solucion: [d.diagnostico, d.recomendacion].filter(Boolean).join("\\n") || null,
-        estado: d.estado === "resuelto" ? "resuelto" : "pendiente", taller_origen_id: taller!.id,
+        solucion: [d.diagnostico, d.recomendacion].filter(Boolean).join("\n") || null,
+        estado: estadoCompartido, taller_origen_id: taller!.id,
       });
       if (error) throw error;
     },
@@ -179,6 +180,7 @@ function DiagnosticoPage() {
 
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <div><h2 className="font-semibold">Biblioteca colaborativa de fallas</h2><p className="text-xs text-muted-foreground">Casos compartidos de forma anónima por talleres participantes. Una coincidencia no confirma una reparación: compará motor, síntomas y pruebas.</p></div>
+      <div className="flex flex-wrap items-center gap-2"><label htmlFor="estado-compartido" className="text-sm">Estado del caso que vas a compartir</label><select id="estado-compartido" className="h-9 rounded-md border bg-background px-2 text-sm" value={estadoCompartido} onChange={(e) => setEstadoCompartido(e.target.value as typeof estadoCompartido)}><option value="pendiente">Pendiente de solución</option><option value="no_resuelto">No se resolvió</option><option value="resuelto">Resuelto</option></select></div>
       {catalogoDtc.isLoading ? <p className="text-sm text-muted-foreground">Cargando catálogo DTC…</p> : <div className="space-y-2"><h3 className="text-sm font-semibold">Familias de códigos conocidas</h3>{catalogoFiltrado.map((item) => <div key={item.codigo} className="rounded-lg border p-3"><p className="font-mono text-sm font-bold">{item.codigo}</p><p className="text-sm">{item.descripcion}</p><p className="text-xs text-muted-foreground">{item.categoria}</p></div>)}</div>}
       <div className="space-y-2"><h3 className="text-sm font-semibold">Experiencias de otros talleres</h3>{casosCompartidos.isLoading ? <p className="text-sm text-muted-foreground">Buscando casos compartidos…</p> : casosFiltrados.length ? casosFiltrados.slice(0,30).map((caso) => <article key={caso.id} className="rounded-lg border p-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-mono font-bold">{caso.codigo_dtc}</p><span className="rounded-full bg-muted px-2 py-1 text-xs">{caso.estado === "resuelto" ? "Resuelto" : caso.estado === "no_resuelto" ? "No resuelto" : "Pendiente"}</span></div><p className="mt-1 text-sm font-medium">{[caso.marca,caso.modelo,caso.anio,caso.motor].filter(Boolean).join(" · ") || "Vehículo no especificado"}</p><p className="mt-1 text-sm">{caso.sintomas}</p>{caso.pruebas_realizadas && <p className="mt-1 text-xs text-muted-foreground"><b>Pruebas:</b> {caso.pruebas_realizadas}</p>}{caso.solucion && <p className="mt-1 text-sm"><b>Solución / conclusión:</b> {caso.solucion}</p>}</article>) : <p className="text-sm text-muted-foreground">Todavía no hay casos compartidos que coincidan con la búsqueda.</p>}</div>
     </section>
