@@ -50,7 +50,8 @@ function FichaVehiculo() {
       const {error:uploadError}=await supabase.storage.from("vehicle-photos").upload(ruta,file,{contentType:file.type,upsert:true});
       if(uploadError)throw uploadError;
       const {error:updateError}=await supabase.from("vehiculos").update({foto_path:ruta}).eq("id",id).eq("taller_id",taller!.id);
-      if(updateError)throw updateError;
+      if(updateError){await supabase.storage.from("vehicle-photos").remove([ruta]);throw updateError;}
+      if(v?.foto_path && v.foto_path!==ruta) await supabase.storage.from("vehicle-photos").remove([v.foto_path]);
       await qc.invalidateQueries({queryKey:["vehiculo",id]});
       toast.success("Foto del vehículo actualizada.");
     }catch(error){toast.error(error instanceof Error?error.message:"No se pudo guardar la foto.");}
