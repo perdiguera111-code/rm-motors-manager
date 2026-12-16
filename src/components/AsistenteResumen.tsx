@@ -39,7 +39,7 @@ export function AsistenteCampanita({ tallerId }: { tallerId: string }) {
       to={reclamosPendientes > 0 ? "/panel/garantias" : "/panel/ia"}
       aria-label={reclamosPendientes ? `${reclamosPendientes} solicitudes de garantía pendientes` : cantidad ? `R&M Asistente: ${cantidad} alertas pendientes` : "Abrir Asistente"}
       className="relative grid size-10 shrink-0 place-items-center rounded-lg border transition hover:bg-accent"
-      title={reclamosPendientes ? `${reclamosPendientes} solicitud(es) de garantía pendiente(s)` : "R&M Asistente"}
+      title={reclamosPendientes ? `Revisar ${reclamosPendientes} solicitud(es) de garantía` : "R&M Asistente"}
     >
       {cantidad ? <BellRing className="size-5" /> : <Bell className="size-5" />}
       {cantidad > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground">{cantidad > 99 ? "99+" : cantidad}</span>}
