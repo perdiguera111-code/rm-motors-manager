@@ -72,8 +72,10 @@ function CajaPage() {
     const id = new URLSearchParams(window.location.search).get("orden");
     const orden = (ordenes.data ?? []).find((item) => item.id === id);
     if (!orden) return;
+    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
     setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
-  }, [ordenes.data]);
+    setMonto(String(Math.max(0, Number(orden.total || 0) - pagado)));
+  }, [ordenes.data, movimientos.data]);
 
   const abrirSesion = useMutation({
     mutationFn: async () => {
