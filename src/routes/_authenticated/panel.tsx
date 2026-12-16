@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin } from "lucide-react";
+import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
@@ -38,9 +38,17 @@ function PanelLayout() {
   const [masAbierto, setMasAbierto] = useState(false);
   const [sucursales, setSucursales] = useState<Array<{ taller_id: string; nombre: string; direccion: string | null; telefono: string | null; rol: string; es_activa: boolean }>>([]);
   const [cambiandoSucursal, setCambiandoSucursal] = useState(false);
+  const [esSuperAdministrador, setEsSuperAdministrador] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const tallerId = taller?.id;
+  useEffect(() => {
+    let vigente = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (vigente) setEsSuperAdministrador(data.user?.app_metadata?.["platform_admin"] === true);
+    });
+    return () => { vigente = false; };
+  }, []);
   useEffect(() => {
     if (!tallerId) return;
     let vigente = true;
@@ -103,6 +111,7 @@ function PanelLayout() {
               {!colapsado && <span className="truncate">{traducir(s.label)}</span>}
             </Link>
           ))}
+          {esSuperAdministrador && <Link to="/plataforma" title="Superadministrador" className={cn(linkCls, "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground")} activeProps={{ className: "bg-sidebar-primary text-sidebar-primary-foreground" }}><ShieldCheck className="size-5 shrink-0" />{!colapsado && <span className="truncate">Superadministrador</span>}</Link>}
         </nav>
         <div className="space-y-1 border-t border-sidebar-border p-3">
           <button onClick={() => setColapsado((v) => !v)} className={cn(linkCls, "w-full")} aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}>
@@ -183,6 +192,7 @@ function PanelLayout() {
                 <s.icon className="size-5" /> {traducir(s.label)}
               </Link>
             ))}
+            {esSuperAdministrador && <Link to="/plataforma" onClick={() => setMasAbierto(false)} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium hover:bg-muted"><ShieldCheck className="size-5" />Superadministrador</Link>}
             <button onClick={salir} className="flex items-center gap-3 rounded-lg px-3 py-3 font-medium text-destructive hover:bg-muted">
               <LogOut className="size-5" /> Cerrar sesión
             </button>

@@ -11,7 +11,6 @@ import { miTallerQuery } from "@/lib/taller";
 import { puedeCambiarEstadoOrden, type EstadoOrden } from "@/lib/ordenes-trabajo";
 import {
   ETIQUETAS_ESTADO_REPARACION,
-  puedeCambiarEstadoReparacion,
   type EstadoReparacion,
 } from "@/lib/seguimiento";
 import { Button } from "@/components/ui/button";
@@ -65,10 +64,6 @@ const LABEL: Record<string, string> = {
 const ESTADOS: EstadoOrden[] = [
   "recibido", "diagnostico", "esperando_autorizacion", "reparacion",
   "esperando_repuestos", "pruebas", "listo_para_retirar", "completado", "entregado", "cancelado",
-];
-const ESTADOS_REPARACION: EstadoReparacion[] = [
-  "recibido", "diagnostico", "esperando_autorizacion", "esperando_repuestos",
-  "reparacion", "pruebas", "listo_para_retirar", "entregado", "no_realizado",
 ];
 
 function aFechaLocalInput(value: string) {
@@ -265,31 +260,34 @@ function OrdenesPage() {
     mutationFn: async ({ orden, estado }: { orden: Orden; estado: EstadoOrden }) => {
       const actual = ESTADOS.includes(orden.estado as EstadoOrden) ? orden.estado as EstadoOrden : orden.estado === "pendiente" ? "recibido" : null;
       if (!actual || !puedeCambiarEstadoOrden(actual, estado)) throw new Error("Cambio de estado no permitido");
-      const lineas = reparacionesPorOrden.get(orden.id) ?? [];
-      if (estado === "listo_para_retirar") {
-        const pendientes = lineas.filter((linea) => !["listo_para_retirar", "entregado", "no_realizado"].includes(linea.estado));
-        if (pendientes.length > 0) throw new Error("No se puede marcar lista: quedan reparaciones sin probar o finalizar");
-      }
-      if (estado === "entregado") {
-        const pendientes = lineas.filter((linea) => linea.estado !== "entregado" && linea.estado !== "no_realizado");
-        if (pendientes.length > 0) throw new Error("No se puede entregar: quedan reparaciones sin finalizar");
-        const recibido = pagosPorOrden.get(orden.id) ?? 0;
-        if (Number(orden.total || 0) > 0 && recibido <= 0) throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
+      const recibido = pagosPorOrden.get(orden.id) ?? 0;
+      if (estado === "entregado" && Number(orden.total || 0) > 0 && recibido <= 0) {
+        throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
       }
       if (estado === "entregado") {
         const { data, error } = await supabase.rpc("finalizar_entrega_orden", { _orden_id: orden.id });
         if (error) throw error;
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado: "entregado" })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
         return Number(data ?? 0);
       }
       const { error } = await supabase.from("ordenes_trabajo").update({ estado })
         .eq("id", orden.id).eq("taller_id", taller!.id);
       if (error) throw error;
+      if (estado !== "completado" && estado !== "cancelado") {
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
+      }
       return 0;
     },
     onSuccess: async (certificadosEmitidos) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["certificados-garantia", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["garantias-reparaciones", taller?.id] }),
       ]);
@@ -379,26 +377,6 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudieron guardar los conceptos"),
   });
 
-  const cambiarEstadoReparacion = useMutation({
-    mutationFn: async ({ reparacion, estado }: { reparacion: Reparacion; estado: EstadoReparacion }) => {
-      if (!puedeCambiarEstadoReparacion(reparacion.estado, estado)) throw new Error("Cambio de estado no permitido");
-      const { error } = await supabase.from("trabajos_orden").update({ estado })
-        .eq("id", reparacion.id).eq("taller_id", taller!.id);
-      if (error) throw error;
-      if (ordenesDesdePresupuesto.has(reparacion.orden_id)) {
-        const { error: itemError } = await supabase.from("orden_items").update({ completado: estado === "listo_para_retirar" || estado === "entregado" })
-          .eq("orden_id", reparacion.orden_id).eq("taller_id", taller!.id).eq("tipo", "reparacion").eq("posicion", reparacion.posicion);
-        if (itemError) throw itemError;
-      }
-    },
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] });
-      await qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] });
-      await qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] });
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo actualizar la reparación"),
-  });
-
   const ordenes = useMemo(() => ordenesQuery.data ?? [], [ordenesQuery.data]);
   const ordenesFiltradas = useMemo(() => {
     const q = busquedaOrden.trim().toLocaleLowerCase("es");
@@ -452,7 +430,7 @@ function OrdenesPage() {
       const actual = ESTADOS.includes(o.estado as EstadoOrden) ? o.estado as EstadoOrden : o.estado === "pendiente" ? "recibido" : null;
       const lineas = reparacionesPorOrden.get(o.id) ?? [];
       const recibido = pagosPorOrden.get(o.id) ?? 0;
-      const puedeEntregar = lineas.every((linea) => linea.estado === "entregado" || linea.estado === "no_realizado") && (Number(o.total || 0) <= 0 || recibido > 0);
+      const puedeEntregar = Number(o.total || 0) <= 0 || recibido > 0;
       const siguientes = actual ? ESTADOS.filter((s) => puedeCambiarEstadoOrden(actual, s) && (s !== "entregado" || puedeEntregar)) : [];
       const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
       const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
@@ -510,12 +488,11 @@ function OrdenesPage() {
           <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4" /> Reparaciones ({lineas.length})</h3><Button size="sm" variant="outline" onClick={() => setOrdenParaTrabajo(o)}><Plus className="size-3.5" /> Agregar</Button></div>
           {lineas.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">Todavía no hay reparaciones individuales. Agregalas para mostrar el avance por trabajo en el QR.</p>
           : lineas.map((linea) => {
-            const siguientesLinea = ESTADOS_REPARACION.filter((estado) => puedeCambiarEstadoReparacion(linea.estado, estado));
             const historialLinea = (historialReparacionesQuery.data ?? []).filter((evento) => evento.trabajo_id === linea.id);
             return <div key={linea.id} className="space-y-2 rounded-lg border p-3">
               <div className="flex flex-wrap items-start justify-between gap-2"><p className="text-sm font-medium">{linea.descripcion_publica}</p><span className="rounded-full bg-accent px-2 py-0.5 text-xs">{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</span></div>
               {linea.notas_internas && <p className="text-xs text-muted-foreground">Nota interna: {linea.notas_internas}</p>}
-              {siguientesLinea.length > 0 && <div className="flex flex-wrap gap-1.5">{siguientesLinea.map((estado) => <Button key={estado} size="sm" variant="outline" className="h-8 text-xs" disabled={cambiarEstadoReparacion.isPending} onClick={() => cambiarEstadoReparacion.mutate({ reparacion: linea, estado })}>{ETIQUETAS_ESTADO_REPARACION[estado]}</Button>)}</div>}
+              <p className="text-xs text-muted-foreground">El estado se actualiza desde la orden completa.</p>
               <details className="text-xs">
                 <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de esta reparación</summary>
                 <ol className="mt-2 space-y-1 pl-5">
@@ -528,7 +505,7 @@ function OrdenesPage() {
         </section>
 
         {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}
-        {o.estado === "listo_para_retirar" && !puedeEntregar && <p className="text-xs text-amber-700">{lineas.some((linea) => linea.estado !== "entregado" && linea.estado !== "no_realizado") ? "La entrega se habilita cuando todas las reparaciones estén entregadas o marcadas como no realizadas." : Number(o.total || 0) > 0 && recibido <= 0 ? "Registrá primero un pago en Caja. Si es parcial, el saldo pendiente se conserva." : "Revisá los requisitos pendientes antes de entregar."}</p>}
+        {o.estado === "listo_para_retirar" && !puedeEntregar && <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700"><span>Primero tenés que abrir Caja y registrar el pago de esta orden. Si es parcial, el saldo pendiente se conserva.</span><a className="font-semibold underline" href={`/panel/caja?orden=${o.id}`}>Ir a Caja para cobrar</a></div>}
         <details className="border-t pt-2 text-xs">
           <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de estados de la orden</summary>
           <ol className="mt-2 space-y-1 pl-5">

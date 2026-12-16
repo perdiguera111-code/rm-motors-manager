@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Bell, BellRing, CalendarClock, Car, CircleAlert, ClipboardList, Package, Wallet, Wrench, ArrowRight, LoaderCircle } from "lucide-react";
 import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 function formatoDinero(valor: number) {
   return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(valor);
@@ -19,13 +20,26 @@ function iconoAlerta(alerta: AlertaAsistente) {
 
 export function AsistenteCampanita({ tallerId }: { tallerId: string }) {
   const { data } = useQuery({ ...asistenteResumenQuery(tallerId), enabled: Boolean(tallerId) });
-  const cantidad = data?.alertas.length ?? 0;
+  const { data: reclamosPendientes = 0 } = useQuery({
+    queryKey: ["notificaciones-garantia", tallerId],
+    enabled: Boolean(tallerId),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("reclamos_garantia")
+        .select("id", { count: "exact", head: true })
+        .eq("taller_id", tallerId)
+        .neq("estado", "aceptado").neq("estado", "rechazado");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const cantidad = (data?.alertas.length ?? 0) + reclamosPendientes;
   return (
     <Link
-      to="/panel/ia"
-      aria-label={cantidad ? `R&M Asistente: ${cantidad} alertas pendientes` : "Abrir Asistente"}
+      to={reclamosPendientes > 0 ? "/panel/garantias" : "/panel/ia"}
+      aria-label={reclamosPendientes ? `${reclamosPendientes} solicitudes de garantía pendientes` : cantidad ? `R&M Asistente: ${cantidad} alertas pendientes` : "Abrir Asistente"}
       className="relative grid size-10 shrink-0 place-items-center rounded-lg border transition hover:bg-accent"
-      title="R&M Asistente"
+      title={reclamosPendientes ? `Revisar ${reclamosPendientes} solicitud(es) de garantía` : "R&M Asistente"}
     >
       {cantidad ? <BellRing className="size-5" /> : <Bell className="size-5" />}
       {cantidad > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground">{cantidad > 99 ? "99+" : cantidad}</span>}

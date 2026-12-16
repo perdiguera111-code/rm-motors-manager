@@ -1,89 +1,65 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Printer, Tags, QrCode } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/panel/pegatinas")({
-  head: () => ({ meta: [{ title: "Pegatinas · R&M Motors" }] }),
+  head: () => ({ meta: [{ title: "Pegatinas y tarjetas · R&M Motors" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(miTallerQuery),
   component: PegatinasPage,
 });
 
-type TipoPegatina = "distribucion" | "service" | "aceite" | "otros" | "qr";
-type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null; qr_token: string | null; foto_path: string | null };
-
-const TITULOS: Record<TipoPegatina, string> = {
+type TipoPlantilla = "distribucion" | "service" | "aceite" | "otros" | "tarjeta" | "qr";
+const TITULOS: Record<TipoPlantilla, string> = {
   distribucion: "Control de distribución",
-  service: "Próximo service",
+  service: "Service / mantenimiento",
   aceite: "Cambio de aceite",
   otros: "Mantenimiento realizado",
-  qr: "Identidad e historial del vehículo",
+  tarjeta: "Ficha de mantenimiento del vehículo",
+  qr: "Este vehículo tiene historial digital",
 };
 
 function PegatinasPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
-  const [tipo, setTipo] = useState<TipoPegatina>("service");
-  const [vehiculoId, setVehiculoId] = useState("");
-  const [fecha, setFecha] = useState(new Date().toLocaleDateString("en-CA"));
-  const [kilometraje, setKilometraje] = useState("");
-  const [proximoKm, setProximoKm] = useState("");
-  const [proximaFecha, setProximaFecha] = useState("");
-  const [detalle, setDetalle] = useState("");
+  const [tipo, setTipo] = useState<TipoPlantilla>("tarjeta");
+  const [copias, setCopias] = useState("6");
   const [color, setColor] = useState("#111827");
-  const vehiculos = useQuery({
-    queryKey: ["pegatinas-vehiculos", taller?.id],
-    enabled: !!taller?.id,
-    queryFn: async (): Promise<Vehiculo[]> => {
-      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,anio,qr_token,foto_path").eq("taller_id", taller!.id).order("patente");
-      if (error) throw error;
-      return (data ?? []) as Vehiculo[];
-    },
-  });
-  const vehiculo = useMemo(() => (vehiculos.data ?? []).find((v) => v.id === vehiculoId) ?? null, [vehiculos.data, vehiculoId]);
-  const urlQr = vehiculo?.qr_token ? `${typeof window !== "undefined" ? window.location.origin : ""}/historial/${vehiculo.qr_token}` : "";
-  const fotoQr = useQuery({ queryKey: ["pegatinas-foto", vehiculo?.id, vehiculo?.foto_path], enabled: Boolean(vehiculo?.foto_path), queryFn: async () => { const { data, error } = await supabase.storage.from("vehicle-photos").createSignedUrl(vehiculo!.foto_path!, 60 * 60); if (error) throw error; return data.signedUrl; } });
+
+  const cantidad = Math.min(24, Math.max(1, Number.parseInt(copias, 10) || 1));
+  const campos = tipo === "distribucion"
+    ? ["Patente: ____________________", "Vehículo: ___________________", "Fecha: ____ / ____ / ______", "Kilometraje: ______________ km", "Próximo control: ____________"]
+    : tipo === "aceite"
+      ? ["Patente: ____________________", "Aceite: _____________________", "Filtro: ______________________", "Kilometraje: ______________ km", "Próximo cambio: _____________"]
+      : tipo === "otros"
+        ? ["Patente: ____________________", "Trabajo realizado: ___________", "Fecha: ____ / ____ / ______", "Kilometraje: ______________ km", "Próximo control: ____________"]
+        : ["Patente: ____________________", "Marca / modelo: ______________", "Fecha del servicio: ____/____/____", "Kilometraje: ______________ km", "Próximo service: ____________"];
 
   return <div className="space-y-5">
-    <style>{`@page { size: auto; margin: 8mm; } @media print { body * { visibility: hidden !important; } .pegatina-print, .pegatina-print * { visibility: visible !important; } .pegatina-print { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; } .no-print { display: none !important; } }`}</style>
-    <header className="no-print"><h1 className="font-display text-2xl font-bold">Pegatinas</h1><p className="text-sm text-muted-foreground">Diseñá, personalizá y imprimí recordatorios de mantenimiento con la identidad de tu taller.</p></header>
-    <section className="no-print grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
-      <div className="space-y-1"><Label htmlFor="tipo-pegatina">Tipo de pegatina</Label><select id="tipo-pegatina" className="h-10 w-full rounded-md border bg-background px-3" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPegatina)}><option value="distribucion">Distribución</option><option value="service">Service / mantenimiento</option><option value="aceite">Cambio de aceite</option><option value="otros">Otros servicios</option><option value="qr">Porta QR del historial</option></select></div>
-      <div className="space-y-1"><Label htmlFor="vehiculo-pegatina">Vehículo</Label><select id="vehiculo-pegatina" className="h-10 w-full rounded-md border bg-background px-3" value={vehiculoId} onChange={(e) => setVehiculoId(e.target.value)}><option value="">Elegir vehículo…</option>{(vehiculos.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.patente} · {[v.marca,v.modelo].filter(Boolean).join(" ")}</option>)}</select></div>
-      <div className="space-y-1"><Label htmlFor="color-pegatina">Color de identidad</Label><select id="color-pegatina" className="h-10 w-full rounded-md border bg-background px-3" value={color} onChange={(e) => setColor(e.target.value)}><option value="#111827">Negro grafito</option><option value="#b91c1c">Rojo</option><option value="#1d4ed8">Azul</option><option value="#047857">Verde</option><option value="#7c3aed">Violeta</option></select></div>
-      {tipo !== "qr" && <>
-        <div className="space-y-1"><Label htmlFor="fecha-pegatina">Fecha del trabajo</Label><Input id="fecha-pegatina" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}/></div>
-        <div className="space-y-1"><Label htmlFor="km-pegatina">Kilometraje actual</Label><Input id="km-pegatina" inputMode="numeric" type="number" min="0" value={kilometraje} onChange={(e) => setKilometraje(e.target.value)} placeholder="Ej. 120000"/></div>
-        <div className="space-y-1"><Label htmlFor="proximo-km">Próximo kilometraje</Label><Input id="proximo-km" inputMode="numeric" type="number" min="0" value={proximoKm} onChange={(e) => setProximoKm(e.target.value)} placeholder="Ej. 130000"/></div>
-        <div className="space-y-1"><Label htmlFor="proxima-fecha">Próxima fecha (opcional)</Label><Input id="proxima-fecha" type="date" value={proximaFecha} onChange={(e) => setProximaFecha(e.target.value)}/></div>
-        <div className="space-y-1 sm:col-span-2"><Label htmlFor="detalle-pegatina">Detalle / aceite / repuestos (opcional)</Label><Input id="detalle-pegatina" value={detalle} onChange={(e) => setDetalle(e.target.value)} placeholder="Ej. 10W-40, filtro de aceite…"/></div>
-      </>}
-      {tipo === "qr" && <p className="text-sm text-muted-foreground sm:col-span-2">Elegí un vehículo que ya tenga un QR asignado. La etiqueta llevará al historial público de ese vehículo.</p>}
+    <style>{`@page { size: A4; margin: 8mm; } @media print { body * { visibility: hidden !important; } .plantillas-print, .plantillas-print * { visibility: visible !important; } .plantillas-print { display: grid !important; position: absolute; inset: 0; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5mm; } .no-print { display: none !important; } .plantilla { break-inside: avoid; box-shadow: none !important; } }`}</style>
+    <header className="no-print"><h1 className="font-display text-2xl font-bold">Pegatinas y tarjetas</h1><p className="text-sm text-muted-foreground">Plantillas genéricas para imprimir en cantidad y completar a mano. No se vinculan a un vehículo.</p></header>
+    <section className="no-print grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-3">
+      <div className="space-y-1"><Label htmlFor="tipo-plantilla">Plantilla</Label><select id="tipo-plantilla" className="h-10 w-full rounded-md border bg-background px-3" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPlantilla)}><option value="tarjeta">Tarjeta de mantenimiento</option><option value="service">Próximo service</option><option value="distribucion">Distribución</option><option value="aceite">Cambio de aceite</option><option value="otros">Otros servicios</option><option value="qr">Porta-QR explicativo</option></select></div>
+      <div className="space-y-1"><Label htmlFor="copias-plantilla">Cantidad de copias (1 a 24)</Label><Input id="copias-plantilla" type="number" min="1" max="24" value={copias} onChange={(e) => setCopias(e.target.value)} /></div>
+      <div className="space-y-1"><Label htmlFor="color-plantilla">Color del taller</Label><select id="color-plantilla" className="h-10 w-full rounded-md border bg-background px-3" value={color} onChange={(e) => setColor(e.target.value)}><option value="#111827">Negro grafito</option><option value="#b91c1c">Rojo</option><option value="#1d4ed8">Azul</option><option value="#047857">Verde</option><option value="#7c3aed">Violeta</option></select></div>
+      <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Se imprimen {cantidad} unidades por tanda, distribuidas en una hoja A4 o en varias si hace falta.</p><Button onClick={() => window.print()}><Printer className="size-4" /> Imprimir {cantidad} copias</Button></div>
     </section>
-
-    <section className="space-y-3">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Vista previa</h2><p className="text-xs text-muted-foreground">Se imprime con el nombre y logo de la sucursal activa.</p></div><Button onClick={() => window.print()} disabled={tipo === "qr" && !vehiculo?.qr_token}><Printer className="size-4"/> Imprimir pegatina</Button></div>
-      <div className="pegatina-print mx-auto w-full max-w-[440px] rounded-2xl border-2 bg-white p-5 text-center text-neutral-950 shadow-sm" style={{ borderColor: color }}>
-        <div className="flex items-center justify-center gap-3 border-b border-neutral-300 pb-3" style={{ borderColor: color }}>
-          {taller?.logoUrl ? <img src={taller.logoUrl} alt={`Logo de ${taller.nombre}`} className="size-12 rounded-lg object-contain"/> : <div className="grid size-12 place-items-center rounded-lg text-white" style={{ backgroundColor: color }}><Tags className="size-6"/></div>}
-          <div className="text-left"><p className="font-display text-lg font-black leading-tight">{taller?.nombre}</p><p className="text-xs font-semibold uppercase tracking-widest text-neutral-600">Servicio y mantenimiento</p></div>
-        </div>
-        <h2 className="mt-4 text-xl font-black uppercase" style={{ color }}>{TITULOS[tipo]}</h2>
-        {tipo === "qr" ? <div className="mt-4 space-y-3">
-          {vehiculo?.qr_token ? <>{fotoQr.data && <img src={fotoQr.data} alt={`Foto de ${vehiculo.patente}`} className="mx-auto mb-3 max-h-36 w-full rounded-lg object-contain"/>}<QRCodeSVG value={urlQr} size={210} level="M" marginSize={2}/><p className="font-mono text-2xl font-black tracking-widest">{vehiculo.patente}</p><p className="font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p><p className="text-xs">Escaneá para consultar el historial de servicio y garantías.</p></> : <div className="rounded-xl border border-dashed border-neutral-400 p-8 text-sm text-neutral-500"><QrCode className="mx-auto mb-2 size-8"/>Seleccioná un vehículo con QR asignado.</div>}
-        </div> : <div className="mt-4 space-y-3 text-left">
-          <p className="text-center font-mono text-xl font-black tracking-widest">{vehiculo?.patente || "PATENTE"}</p>
-          <p className="text-center text-sm font-semibold">{[vehiculo?.marca,vehiculo?.modelo].filter(Boolean).join(" ") || "Vehículo"}</p>
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-neutral-300 p-3 text-sm"><div><p className="text-xs text-neutral-500">Fecha</p><b>{fecha || "—"}</b></div><div><p className="text-xs text-neutral-500">Kilometraje</p><b>{kilometraje ? `${Number(kilometraje).toLocaleString("es-AR")} km` : "—"}</b></div><div><p className="text-xs text-neutral-500">Próximo km</p><b>{proximoKm ? `${Number(proximoKm).toLocaleString("es-AR")} km` : "—"}</b></div><div><p className="text-xs text-neutral-500">Próxima fecha</p><b>{proximaFecha || "—"}</b></div></div>
-          {detalle && <p className="rounded-lg bg-neutral-100 p-3 text-sm">{detalle}</p>}
-          <p className="pt-1 text-center text-xs font-bold uppercase tracking-wider">Conservá esta etiqueta · R&M Motors</p>
-        </div>}
-      </div>
+    <section className="plantillas-print grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {Array.from({ length: cantidad }, (_, index) => <article key={index} className="plantilla mx-auto w-full max-w-[440px] rounded-xl border-2 bg-white p-4 text-neutral-950 shadow-sm" style={{ borderColor: color }}>
+        <header className="flex items-center gap-2 border-b pb-2" style={{ borderColor: color }}>
+          <div className="grid size-9 shrink-0 place-items-center rounded-lg text-white" style={{ backgroundColor: color }}><Tags className="size-5" /></div>
+          <div className="min-w-0"><p className="truncate text-base font-black">{taller?.nombre || "Taller mecánico"}</p><p className="text-[9px] font-semibold uppercase tracking-widest text-neutral-500">Servicio y mantenimiento</p></div>
+        </header>
+        <h2 className="mt-3 text-center text-sm font-black uppercase" style={{ color }}>{TITULOS[tipo]}</h2>
+        {tipo === "qr" ? <div className="mt-3 grid grid-cols-[1fr_1.2fr] items-center gap-3">
+          <div className="grid aspect-square place-items-center border-2 border-dashed border-neutral-400 p-2 text-center"><QrCode className="size-9 text-neutral-400" /><span className="text-[9px] font-bold uppercase">Pegá aquí el QR asignado</span></div>
+          <div className="space-y-2 text-[10px] leading-snug"><p className="font-black">Escaneá este QR con la cámara de tu celular.</p><p>Consultá el historial de mantenimiento, las reparaciones realizadas, el estado del servicio y la información de garantía disponible.</p><p className="font-semibold">Guardá este porta-QR en un lugar visible del vehículo.</p></div>
+        </div> : <div className="mt-3 space-y-2 text-[10px] font-medium">{campos.map((campo) => <p key={campo}>{campo}</p>)}{tipo === "tarjeta" && <p>Observaciones: __________________________________</p>}</div>}
+        <footer className="mt-3 border-t pt-2 text-center text-[8px] font-semibold text-neutral-500" style={{ borderColor: color }}>Conservá esta tarjeta para el próximo mantenimiento · {taller?.telefono || "Contacto del taller"}</footer>
+      </article>)}
     </section>
   </div>;
 }

@@ -64,12 +64,18 @@ function CajaPage() {
       return (data ?? []) as Orden[];
     },
   });
+  const ordenSeleccionada = (ordenes.data ?? []).find((item) => item.id === ordenId) ?? null;
+  const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
+  const saldoSeleccionado = ordenSeleccionada ? Math.max(0, Number(ordenSeleccionada.total || 0) - pagadoSeleccionado) : 0;
+
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("orden");
     const orden = (ordenes.data ?? []).find((item) => item.id === id);
     if (!orden) return;
+    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
     setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
-  }, [ordenes.data]);
+    setMonto(String(Math.max(0, Number(orden.total || 0) - pagado)));
+  }, [ordenes.data, movimientos.data]);
 
   const abrirSesion = useMutation({
     mutationFn: async () => {
@@ -213,8 +219,9 @@ function CajaPage() {
         <label className="space-y-1 text-sm">Monto (ARS)<Input inputMode="decimal" type="number" min="0.01" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} placeholder="0,00"/></label>
         <label className="space-y-1 text-sm">Fecha<Input type="date" value={fecha} onChange={e => setFecha(e.target.value)}/></label>
         <label className="space-y-1 text-sm">Medio de pago<select className="h-10 w-full rounded-md border bg-background px-3" value={medio} onChange={e => setMedio(e.target.value)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="debito">Débito</option><option value="credito">Crédito</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></label>
-        <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => setOrdenId(e.target.value)}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
+        <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso").reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
       </div>
+      {ordenSeleccionada && tipo === "ingreso" && <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm sm:grid-cols-3"><div><p className="text-muted-foreground">Total de la orden</p><p className="font-semibold tabular-nums">{money(Number(ordenSeleccionada.total || 0))}</p></div><div><p className="text-muted-foreground">Ya abonado</p><p className="font-semibold tabular-nums">{money(pagadoSeleccionado)}</p></div><div><p className="text-muted-foreground">Saldo pendiente</p><p className="font-bold tabular-nums">{money(saldoSeleccionado)}</p></div><div className="flex flex-wrap gap-2 sm:col-span-3"><Button type="button" size="sm" variant="outline" disabled={saldoSeleccionado <= 0} onClick={() => { setMonto(String(saldoSeleccionado)); setConcepto(`Cobro de orden #${ordenSeleccionada.numero}`); }}>Cobrar saldo completo</Button><span className="self-center text-xs text-muted-foreground">Para un pago parcial, ingresá un importe menor al saldo pendiente.</span></div></div>}
       <Button disabled={guardar.isPending || !sesion.data || sesion.isLoading} onClick={() => guardar.mutate()}><Plus className="size-4"/>{guardar.isPending ? "Guardando…" : "Guardar movimiento"}</Button>
     </section>
     <section className="space-y-3">
