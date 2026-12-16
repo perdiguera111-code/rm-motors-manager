@@ -18,6 +18,15 @@ const sectores = [
 type Sector = typeof sectores[number][0];
 type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
 type Foto = { nombre: string; tipo: string; base64: string };
+type EstadoChecklist = "correcto" | "requiere_atencion" | "no_aplica";
+const checklistGeneral = [
+  ["niveles", "Niveles de aceite y fluidos"], ["refrigeracion", "Sistema de refrigeración y mangueras"],
+  ["correas", "Correas y tensores"], ["fugas", "Pérdidas de aceite o fluidos"],
+  ["frenos", "Frenos y desgaste"], ["neumaticos", "Neumáticos y presión"],
+  ["luces", "Luces y señalización"], ["bateria", "Batería y carga"],
+  ["direccion", "Dirección y suspensión"], ["limpiaparabrisas", "Limpiaparabrisas y lavaparabrisas"],
+  ["escape", "Escape y soportes"], ["seguridad", "Elementos de seguridad"],
+] as const;
 
 async function leerFoto(file: File): Promise<Foto> {
   const bitmap = await createImageBitmap(file);
@@ -52,6 +61,7 @@ function HojaRevision() {
   const [error, setError] = useState("");
   const [observaciones, setObservaciones] = useState<Partial<Record<Sector, string>>>({});
   const [niveles, setNiveles] = useState<Partial<Record<Sector, Nivel>>>({});
+  const [checklist, setChecklist] = useState<Partial<Record<string, EstadoChecklist>>>({});
   const [comentario, setComentario] = useState("");
   const [nombreMecanico, setNombreMecanico] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -74,7 +84,7 @@ function HojaRevision() {
     return () => { activa = false; };
   }, [token]);
 
-  const cantidadObservaciones = useMemo(() => Object.values(observaciones).filter((v) => Boolean(v?.trim())).length, [observaciones]);
+  const cantidadObservaciones = useMemo(() => Object.values(observaciones).filter((v) => Boolean(v?.trim())).length + Object.keys(checklist).length, [observaciones, checklist]);
 
   function actualizarFoto(files: FileList | null) {
     const nuevos = Array.from(files ?? []);
@@ -102,10 +112,18 @@ function HojaRevision() {
     }
     setEnviando(true);
     try {
-      const items = sectores.flatMap(([sector]) => {
-        const descripcion = observaciones[sector]?.trim();
-        return descripcion ? [{ sector, descripcion, estado: niveles[sector] ?? "requiere_reparacion" }] : [];
-      });
+      const items = [
+        ...sectores.flatMap(([sector]) => {
+          const descripcion = observaciones[sector]?.trim();
+          return descripcion ? [{ sector, descripcion, estado: niveles[sector] ?? "requiere_reparacion" }] : [];
+        }),
+        ...checklistGeneral.flatMap(([key, label]) => {
+          const estado = checklist[key];
+          if (!estado) return [];
+          const detalle = estado === "correcto" ? "Correcto" : estado === "requiere_atencion" ? "Requiere atención" : "No aplica";
+          return [{ sector: "otros" as Sector, descripcion: `Checklist general — ${label}: ${detalle}`, estado: estado === "requiere_atencion" ? "requiere_reparacion" as Nivel : "informativo" as Nivel }];
+        }),
+      ];
       const fotos = await Promise.all(archivos.map(leerFoto));
       const { data, error: invokeError } = await supabase.functions.invoke("revision-mecanico", {
         body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), observaciones: items, comentario_general: comentario.trim(), fotos },
@@ -150,6 +168,7 @@ function HojaRevision() {
               <option value="requiere_reparacion">Requiere reparación</option><option value="recomendacion">Recomendación</option><option value="informativo">Sólo informativo</option>
             </select>
           </div>)}
+          <section className="space-y-3 rounded-xl border bg-card p-3"><div><h2 className="font-semibold">Checklist de revisiones generales</h2><p className="text-xs text-muted-foreground">Marcá el resultado de cada punto que revises. Los que dejes sin seleccionar no se registran.</p></div><div className="grid gap-2 sm:grid-cols-2">{checklistGeneral.map(([key, label]) => <label key={key} className="space-y-1 rounded-lg border p-2 text-sm"><span className="font-medium">{label}</span><select aria-label={label} value={checklist[key] ?? ""} onChange={(e) => setChecklist((actual) => ({ ...actual, [key]: e.target.value as EstadoChecklist }))} className="h-10 w-full rounded-md border bg-background px-2 text-sm"><option value="">Sin revisar</option><option value="correcto">Correcto</option><option value="requiere_atencion">Requiere atención</option><option value="no_aplica">No aplica</option></select></label>)}</div></section>
           <div className="space-y-2"><label htmlFor="comentario-general" className="font-semibold">Observación general</label><Textarea id="comentario-general" rows={3} placeholder="Comentarios adicionales sobre el estado general del vehículo…" value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
           <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
         </section>
