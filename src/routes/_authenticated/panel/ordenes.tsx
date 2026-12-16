@@ -275,9 +275,11 @@ function OrdenesPage() {
       const { error } = await supabase.from("ordenes_trabajo").update({ estado })
         .eq("id", orden.id).eq("taller_id", taller!.id);
       if (error) throw error;
-      const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
-        .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
-      if (trabajosError) throw trabajosError;
+      if (estado !== "completado" && estado !== "cancelado") {
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
+      }
       return 0;
     },
     onSuccess: async (certificadosEmitidos) => {
