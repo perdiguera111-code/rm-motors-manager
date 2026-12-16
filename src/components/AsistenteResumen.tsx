@@ -28,7 +28,7 @@ export function AsistenteCampanita({ tallerId }: { tallerId: string }) {
       const { count, error } = await supabase.from("reclamos_garantia")
         .select("id", { count: "exact", head: true })
         .eq("taller_id", tallerId)
-        .not("estado", "in", "(aceptado,rechazado)");
+        .neq("estado", "aceptado").neq("estado", "rechazado");
       if (error) throw error;
       return count ?? 0;
     },
