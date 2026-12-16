@@ -284,6 +284,8 @@ function OrdenesPage() {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["certificados-garantia", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["garantias-reparaciones", taller?.id] }),
       ]);
