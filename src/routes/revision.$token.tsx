@@ -141,24 +141,25 @@ function HojaRevision() {
         tipo: extraer(/TIPO\s*[:-]?/i),
         uso: extraer(/USO\s*[:-]?/i),
       } : {};
-      let reconocidos = 0;
+      const cantidadReconocida =
+        (categoria === "tablero" && km ? 1 : 0) +
+        ((categoria === "patente" || categoria === "cedula") && patente ? 1 : 0) +
+        Object.values(valores).filter(Boolean).length;
       setDatosVehiculo((actual) => {
         const next = { ...actual, datos_cedula: { ...actual.datos_cedula } };
-        if (categoria === "tablero" && km) { next.km = km; reconocidos++; }
-        if ((categoria === "patente" || categoria === "cedula") && patente) { next.patente = patente; reconocidos++; }
+        if (categoria === "tablero" && km) next.km = km;
+        if ((categoria === "patente" || categoria === "cedula") && patente) next.patente = patente;
         for (const [key, value] of Object.entries(valores)) {
-          if (value) {
-            if (["patente", "marca", "modelo", "anio"].includes(key)) {
-              next[key as "patente" | "marca" | "modelo" | "anio"] = value;
-            } else {
-              next.datos_cedula[key] = value;
-            }
-            reconocidos++;
+          if (!value) continue;
+          if (["patente", "marca", "modelo", "anio"].includes(key)) {
+            next[key as "patente" | "marca" | "modelo" | "anio"] = value;
+          } else {
+            next.datos_cedula[key] = value;
           }
         }
         return next;
       });
-      if (reconocidos > 0) toast.success("Datos leídos. Revisalos y corregí cualquier error antes de enviar.");
+      if (cantidadReconocida > 0) toast.success("Datos leídos. Revisalos y corregí cualquier error antes de enviar.");
       else toast.warning("No se reconocieron datos claros. Probá con mejor luz o completalos manualmente.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo leer la imagen.");
