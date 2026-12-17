@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BellRing, CircleAlert, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
+import { supabase } from "@/integrations/supabase/client";
 import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
 import { AsistenteBienvenida } from "@/components/AsistenteBienvenida";
@@ -58,7 +59,7 @@ function AsistentePage() {
         {reclamosGarantia.isLoading ? <p className="text-sm text-muted-foreground">Consultando solicitudes…</p>
           : reclamosGarantia.error ? <p className="text-sm text-destructive">No se pudieron consultar las solicitudes de garantía.</p>
           : reclamosGarantia.data?.total ? <div className="space-y-2">
-            {reclamosGarantia.data.items.map((reclamo) => <article key={reclamo.id} className="rounded-lg border p-3">
+            {reclamosGarantia.data.items.map((reclamo: { id: string; descripcion_cliente: string; estado: string; created_at: string }) => <article key={reclamo.id} className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">{new Date(reclamo.created_at).toLocaleString("es-AR")} · {reclamo.estado === "evaluando" ? "En evaluación" : "Nueva solicitud"}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm">{reclamo.descripcion_cliente}</p>
             </article>)}
