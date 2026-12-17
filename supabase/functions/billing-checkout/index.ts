@@ -224,6 +224,7 @@ Deno.serve(async (request) => {
   }
 
   if (action === "rollback-branch-price") {
+    if (!mpToken) return json({ error: "Mercado Pago no está configurado para revertir la cuota." }, 503);
     const { data: subscription } = await admin.from("suscripciones_empresa")
       .select("modalidad,estado,id_suscripcion_proveedor")
       .eq("empresa_id", empresaId).maybeSingle();
