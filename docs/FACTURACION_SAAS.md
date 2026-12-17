@@ -109,3 +109,8 @@ La administración de facturación pertenece a la plataforma, no a cada taller. 
 - [ ] Configuración de precios y activación en producción.
 
 La implementación por organización está agregada al repositorio, pero todavía requiere pruebas en Supabase local/desarrollo. La migración nueva crea `suscripciones_empresa` como fuente canónica; las suscripciones históricas que permanezcan en `suscripciones_taller` requieren conciliación manual antes de migrar organizaciones con cobros existentes, porque no se deben modificar montos recurrentes del proveedor sin verificar cada cuenta. No se aplicó a producción y no hay cobros reales activos. Para configurar secretos y asignar el administrador central, seguir `supabase/functions/README.md`. La integración de renovación requiere pruebas de extremo a extremo con credenciales sandbox, eventos duplicados/fuera de orden y conciliación antes de habilitar ventas.
+
+
+## Vincular un taller independiente como sucursal
+
+La creación de una sucursal nueva dentro de una organización ya está contemplada en el flujo de precio y aceptación. **Todavía no está implementada la invitación para incorporar un taller independiente existente** (por ejemplo, que R&M invite a Decarpro y conserve sus datos históricos como una sucursal de la organización). Ese flujo debe exigir aceptación del propietario invitado, validar que no se esté incorporando otra organización con una cadena de invitaciones y conservar la separación de datos/auditoría. No se deben mover talleres ni consolidar suscripciones existentes automáticamente.
