@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(token);
     const { data: revision, error } = await db
       .from("revisiones_mecanico")
-      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos")
+      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso,datos_cedula")
       .eq("token_hash", tokenHash)
       .maybeSingle();
     if (error) throw error;
@@ -69,12 +69,26 @@ Deno.serve(async (req) => {
     }
 
     if (action === "obtener") {
-      const [{ data: vehiculo, error: eVehiculo }, { data: taller, error: eTaller }] = await Promise.all([
-        db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single(),
+      const [vehiculoResult, tallerResult] = await Promise.all([
+        revision.vehiculo_id
+          ? db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single()
+          : Promise.resolve({ data: null, error: null }),
         db.from("talleres").select("nombre").eq("id", revision.taller_id).single(),
       ]);
-      if (eVehiculo || eTaller) throw eVehiculo ?? eTaller;
-      return json({ estado: "pendiente", vehiculo, taller: taller.nombre });
+      if (vehiculoResult.error || tallerResult.error) throw vehiculoResult.error ?? tallerResult.error;
+      return json({
+        estado: "pendiente",
+        vehiculo: vehiculoResult.data,
+        datos_vehiculo: {
+          patente: revision.patente_ingresada ?? vehiculoResult.data?.patente ?? "",
+          marca: revision.marca_ingresada ?? vehiculoResult.data?.marca ?? "",
+          modelo: revision.modelo_ingresado ?? vehiculoResult.data?.modelo ?? "",
+          anio: revision.anio_ingresado ?? vehiculoResult.data?.anio ?? "",
+          km: revision.km_ingreso ?? vehiculoResult.data?.km ?? "",
+          datos_cedula: revision.datos_cedula ?? {},
+        },
+        taller: tallerResult.data.nombre,
+      });
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
@@ -83,16 +97,41 @@ Deno.serve(async (req) => {
     const observaciones = validarObservaciones(body.observaciones);
     const comentario = typeof body.comentario_general === "string" ? body.comentario_general.trim() : "";
     if (!observaciones || comentario.length > 5000) return json({ error: "Revisá las observaciones ingresadas" }, 400);
-    if (observaciones.length === 0 && comentario.length < 3) return json({ error: "Agregá al menos una observación o un comentario general" }, 400);
+
+    const datosVehiculo = body?.datos_vehiculo && typeof body.datos_vehiculo === "object"
+      ? body.datos_vehiculo as Record<string, unknown>
+      : {};
+    const textoSeguro = (key: string, max: number) =>
+      typeof datosVehiculo[key] === "string" ? (datosVehiculo[key] as string).trim().slice(0, max) : "";
+    const patente = textoSeguro("patente", 12).toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    const marca = textoSeguro("marca", 80);
+    const modelo = textoSeguro("modelo", 100);
+    const anioRaw = datosVehiculo.anio === "" || datosVehiculo.anio == null ? null : Number(datosVehiculo.anio);
+    const kmRaw = datosVehiculo.km === "" || datosVehiculo.km == null ? null : Number(datosVehiculo.km);
+    if (patente && !/^[A-Z0-9-]{5,12}$/.test(patente)) return json({ error: "Revisá la patente ingresada." }, 400);
+    if (anioRaw !== null && (!Number.isInteger(anioRaw) || anioRaw < 1900 || anioRaw > 2100)) return json({ error: "El año del vehículo no es válido." }, 400);
+    if (kmRaw !== null && (!Number.isFinite(kmRaw) || kmRaw < 0 || kmRaw > 9999999)) return json({ error: "El kilometraje no es válido." }, 400);
+    const cedula = datosVehiculo.datos_cedula && typeof datosVehiculo.datos_cedula === "object"
+      ? Object.fromEntries(Object.entries(datosVehiculo.datos_cedula as Record<string, unknown>)
+          .filter(([, value]) => typeof value === "string")
+          .slice(0, 12)
+          .map(([key, value]) => [key.slice(0, 40), String(value).trim().slice(0, 160)]))
+      : {};
 
     const fotosInput = Array.isArray(body.fotos) ? body.fotos : [];
-    if (fotosInput.length > 3) return json({ error: "Podés adjuntar hasta 3 fotos" }, 400);
-    const fotos: Array<{ nombre: string; path: string; tipo: string }> = [];
+    if (fotosInput.length > 3) return json({ error: "Podés adjuntar hasta 3 fotos: tablero, patente y cédula." }, 400);
+    if (observaciones.length === 0 && comentario.length < 3 && !patente && kmRaw === null && fotosInput.length === 0) {
+      return json({ error: "Completá al menos un dato, una observación o adjuntá una foto." }, 400);
+    }
+    const fotos: Array<{ nombre: string; path: string; tipo: string; categoria: string }> = [];
     for (const foto of fotosInput) {
       if (!foto || typeof foto.nombre !== "string" || typeof foto.tipo !== "string" || typeof foto.base64 !== "string") {
         return json({ error: "Una de las fotos no es válida" }, 400);
       }
       if (!["image/jpeg", "image/png", "image/webp"].includes(foto.tipo)) return json({ error: "Formato de foto no permitido" }, 400);
+      const categoria = typeof foto.categoria === "string" && ["tablero", "patente", "cedula", "general"].includes(foto.categoria)
+        ? foto.categoria
+        : "general";
       const base64 = foto.base64.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
       const binary = atob(base64);
       if (binary.length > 800 * 1024) return json({ error: "La foto comprimida supera el límite permitido" }, 400);
@@ -103,7 +142,7 @@ Deno.serve(async (req) => {
         contentType: foto.tipo, upsert: false,
       });
       if (uploadError) throw uploadError;
-      fotos.push({ nombre: foto.nombre.slice(0, 120), path, tipo: foto.tipo });
+      fotos.push({ nombre: foto.nombre.slice(0, 120), path, tipo: foto.tipo, categoria });
     }
 
     // El filtro estado=pendiente hace que el envío sea de un solo uso incluso con dos peticiones simultáneas.
@@ -115,6 +154,12 @@ Deno.serve(async (req) => {
         observaciones,
         comentario_general: comentario || null,
         fotos,
+        patente_ingresada: patente || null,
+        marca_ingresada: marca || null,
+        modelo_ingresado: modelo || null,
+        anio_ingresado: anioRaw,
+        km_ingreso: kmRaw,
+        datos_cedula: cedula,
         enviada_en: new Date().toISOString(),
       })
       .eq("id", revision.id)
