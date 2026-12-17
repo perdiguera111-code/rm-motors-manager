@@ -301,7 +301,7 @@ function OrdenesPage() {
       }
       return 0;
     },
-    onSuccess: async (certificadosEmitidos) => {
+    onSuccess: async (certificadosEmitidos, variables) => {
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
         qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
@@ -311,7 +311,15 @@ function OrdenesPage() {
         qc.invalidateQueries({ queryKey: ["garantias-reparaciones", taller?.id] }),
       ]);
       if (certificadosEmitidos > 0) toast.success(`Entrega registrada y ${certificadosEmitidos} garantía(s) generada(s).`);
-      else toast.success("Estado de la orden actualizado.");
+      else if (variables.estado === "listo_para_retirar") {
+        const saldoPendiente = Math.max(0, Number(variables.orden.total || 0) - (pagosPorOrden.get(variables.orden.id) ?? 0));
+        if (saldoPendiente > 0) {
+          toast.success("Orden lista para entregar. Abrimos Caja para registrar el pago total o parcial.");
+          window.location.href = `/panel/caja?orden=${encodeURIComponent(variables.orden.id)}`;
+          return;
+        }
+        toast.success("Orden lista para entregar. Ya no registra saldo pendiente.");
+      } else toast.success("Estado de la orden actualizado.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo cambiar el estado"),
   });
