@@ -28,6 +28,7 @@ type Integrante = {
   invitacion_pendiente?: boolean;
 };
 type EquipoData = { members: Integrante[]; sucursales: Sucursal[]; puede_crear_propietarios: boolean };
+type EmpleadoInterno = { id: string; nombre: string; apellido: string | null; especialidad: string | null; activo: boolean; creado_en: string };
 
 async function ejecutarAccion(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("gestion-empleados", { body });
@@ -39,6 +40,12 @@ async function ejecutarAccion(body: Record<string, unknown>) {
 function EmpleadosPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
+  // La tabla se incorpora en la migración empleados_internos_sin_acceso.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
+  const [empleadoNombre, setEmpleadoNombre] = useState("");
+  const [empleadoApellido, setEmpleadoApellido] = useState("");
+  const [empleadoEspecialidad, setEmpleadoEspecialidad] = useState("");
   const [email, setEmail] = useState("");
   const [nombre, setNombre] = useState("");
   const [rol, setRol] = useState<"empleado" | "propietario">("empleado");
@@ -56,6 +63,58 @@ function EmpleadosPage() {
     queryKey: ["gestion-empleados", taller?.id],
     enabled: Boolean(taller?.id) && taller?.rol === "dueno",
     queryFn: async () => (await ejecutarAccion({ action: "listar" })) as EquipoData,
+  });
+
+  const empleadosInternos = useQuery({
+    queryKey: ["empleados-internos", taller?.id],
+    enabled: Boolean(taller?.id) && taller?.rol === "dueno",
+    queryFn: async (): Promise<EmpleadoInterno[]> => {
+      const { data, error } = await db.from("empleados_taller")
+        .select("id,nombre,apellido,especialidad,activo,creado_en")
+        .eq("taller_id", taller!.id)
+        .order("activo", { ascending: false })
+        .order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const registrarEmpleado = useMutation({
+    mutationFn: async () => {
+      const nombreLimpio = empleadoNombre.trim();
+      if (nombreLimpio.length < 2) throw new Error("Ingresá el nombre del empleado.");
+      const { data: usuario } = await supabase.auth.getUser();
+      if (!usuario.user) throw new Error("La sesión expiró. Volvé a ingresar.");
+      const { error } = await db.from("empleados_taller").insert({
+        taller_id: taller!.id,
+        nombre: nombreLimpio,
+        apellido: empleadoApellido.trim() || null,
+        especialidad: empleadoEspecialidad.trim() || null,
+        creado_por: usuario.user.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setEmpleadoNombre("");
+      setEmpleadoApellido("");
+      setEmpleadoEspecialidad("");
+      await qc.invalidateQueries({ queryKey: ["empleados-internos", taller?.id] });
+      toast.success("Empleado registrado sin crear una cuenta ni enviar invitación.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo registrar el empleado."),
+  });
+
+  const cambiarEstadoEmpleado = useMutation({
+    mutationFn: async ({ empleado, activo }: { empleado: EmpleadoInterno; activo: boolean }) => {
+      const { error } = await db.from("empleados_taller").update({ activo })
+        .eq("id", empleado.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async (_data, variables) => {
+      await qc.invalidateQueries({ queryKey: ["empleados-internos", taller?.id] });
+      toast.success(variables.activo ? "Empleado reactivado." : "Empleado desactivado. Se conserva su historial.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo actualizar el empleado."),
   });
 
   const sucursales = equipo.data?.sucursales ?? [];
@@ -157,6 +216,31 @@ function EmpleadosPage() {
         </div>
         <Button variant="outline" onClick={() => void equipo.refetch()} disabled={equipo.isFetching}><RefreshCw className={equipo.isFetching ? "size-4 animate-spin" : "size-4"} /> Actualizar</Button>
       </header>
+
+      <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+        <div>
+          <h2 className="flex items-center gap-2 font-semibold"><Users className="size-5" /> Personal interno sin acceso</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Registrá a los mecánicos y ayudantes que trabajan en el taller aunque no tengan correo ni cuenta. No reciben invitación y no consumen un acceso de usuario.</p>
+        </div>
+        <form className="grid gap-3 sm:grid-cols-3" onSubmit={(event) => { event.preventDefault(); registrarEmpleado.mutate(); }}>
+          <div className="space-y-1"><Label htmlFor="interno-nombre">Nombre *</Label><Input id="interno-nombre" required minLength={2} maxLength={80} value={empleadoNombre} onChange={(event) => setEmpleadoNombre(event.target.value)} placeholder="Nombre" /></div>
+          <div className="space-y-1"><Label htmlFor="interno-apellido">Apellido</Label><Input id="interno-apellido" maxLength={80} value={empleadoApellido} onChange={(event) => setEmpleadoApellido(event.target.value)} placeholder="Apellido" /></div>
+          <div className="space-y-1"><Label htmlFor="interno-especialidad">Cargo / especialidad</Label><Input id="interno-especialidad" maxLength={160} value={empleadoEspecialidad} onChange={(event) => setEmpleadoEspecialidad(event.target.value)} placeholder="Ej.: Mecánico, electricista" /></div>
+          <div className="sm:col-span-3 flex justify-end"><Button type="submit" disabled={registrarEmpleado.isPending || empleadoNombre.trim().length < 2}>{registrarEmpleado.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <UserPlus className="size-4" />} Registrar empleado sin acceso</Button></div>
+        </form>
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Empleados registrados</h3>
+          {empleadosInternos.isLoading ? <p className="text-sm text-muted-foreground">Cargando personal interno…</p>
+            : empleadosInternos.error ? <p className="text-sm text-destructive">{empleadosInternos.error instanceof Error ? empleadosInternos.error.message : "No se pudo cargar el personal interno."}</p>
+            : (empleadosInternos.data ?? []).length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no registraste personal interno.</p>
+            : <div className="grid gap-2 sm:grid-cols-2">
+              {(empleadosInternos.data ?? []).map((empleado) => <article key={empleado.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0"><p className="truncate font-medium">{empleado.nombre} {empleado.apellido ?? ""}</p><p className="text-xs text-muted-foreground">{empleado.especialidad || "Sin cargo o especialidad"}</p><span className={"text-xs font-semibold " + (empleado.activo ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground")}>{empleado.activo ? "Activo · seleccionable en órdenes" : "Inactivo · conserva historial"}</span></div>
+                <Button size="sm" variant="outline" disabled={cambiarEstadoEmpleado.isPending} onClick={() => cambiarEstadoEmpleado.mutate({ empleado, activo: !empleado.activo })}>{empleado.activo ? "Desactivar" : "Reactivar"}</Button>
+              </article>)}
+            </div>}
+        </div>
+      </section>
 
       <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
         <div><h2 className="flex items-center gap-2 font-semibold"><UserPlus className="size-5" /> Agregar integrante</h2><p className="mt-1 text-sm text-muted-foreground">Si el correo ya tiene una cuenta, se vincula. Si todavía no tiene cuenta, recibirá una invitación por correo.</p></div>
