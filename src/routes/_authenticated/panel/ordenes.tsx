@@ -451,7 +451,7 @@ function OrdenesPage() {
     : [];
 
   return <div className="space-y-5">
-    <style>{`@page { size: A4; margin: 10mm; } @media print { body * { visibility: hidden !important; } .orden-print[data-printing="true"], .orden-print[data-printing="true"] * { visibility: visible !important; } .orden-print[data-printing="true"] { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; color: #111 !important; background: #fff !important; font-family: Arial, sans-serif; font-size: 10px; } .orden-print table { width: 100%; border-collapse: collapse; } .orden-print th, .orden-print td { border: 1px solid #bbb; padding: 6px; text-align: left; vertical-align: top; } .orden-print .num { text-align: right; white-space: nowrap; } .orden-print .red-panel { background: #bd1018 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .black-panel { background: #111 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .gray-panel { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-no-print { display: none !important; } }`}</style>
+    <style>{`@page { size: A4; margin: 9mm; } @media print { body * { visibility: hidden !important; } .orden-print[data-printing="true"], .orden-print[data-printing="true"] * { visibility: visible !important; } .orden-print[data-printing="true"] { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; color: #111 !important; background: #fff !important; font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; line-height: 1.3; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .orden-print table { width: 100%; border-collapse: collapse; table-layout: fixed; } .orden-print th, .orden-print td { border: 1px solid #bbb; padding: 7px 8px; text-align: left; vertical-align: top; } .orden-print .num { text-align: right; white-space: nowrap; } .orden-print .red-panel { background: #bd1018 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .orden-print .black-panel { background: #111 !important; color: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .orden-print .gray-panel { background: #e5e5e5 !important; color: #111 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .orden-print .brand-title { font-size: 23px; line-height: 1.1; font-weight: 900; letter-spacing: -.4px; } .orden-print .tagline { color: #bd1018 !important; font-weight: 800; text-transform: uppercase; font-size: 10px; } .orden-print .section-title { margin-top: 11px; padding: 7px 10px; background: #111 !important; color: #fff !important; font-size: 13px; font-weight: 900; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } .orden-print .footer { margin-top: 18px; border-top: 2px solid #bd1018; padding-top: 8px; text-align: center; color: #bd1018 !important; font-weight: 800; } .orden-print .signature { margin-top: 38px; display: grid; grid-template-columns: 1fr 1fr; gap: 55px; text-align: center; } .orden-no-print { display: none !important; } }`}</style>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="font-display text-2xl font-bold">Órdenes de trabajo</h1><p className="text-sm text-muted-foreground">Ingresos, seguimiento individual, fechas estimadas y entrega.</p></div>
       <Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button>
@@ -494,27 +494,56 @@ function OrdenesPage() {
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span>{o.estado === "listo_para_retirar" && <a href={`/panel/caja?orden=${encodeURIComponent(o.id)}`} className="orden-no-print inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90">Cobrar</a>}<Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button>{taller?.rol === "dueno" && papeleraDisponibleQuery.data && <Button className="orden-no-print" size="sm" variant="destructive" disabled={eliminarOrden.isPending} onClick={() => { if (window.confirm("¿Enviar la orden #" + o.numero + " a la papelera? Podrás recuperarla después.")) eliminarOrden.mutate(o); }}><Trash2 className="size-3.5" /> Eliminar OT</Button>}</div></div>
         <p className="text-xs text-muted-foreground">Recibido: {money(recibido)} · Saldo pendiente: {money(Math.max(0, Number(o.total || 0) - recibido))}</p>
         <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
-          <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
-            <div className="flex items-start gap-3">{taller?.logoUrl && <img src={taller.logoUrl} alt="Logo del taller" className="h-16 w-16 object-contain" />}<div><h1 className="text-2xl font-black">{taller?.nombre ?? "R&M MOTORS"} <span className="text-red-700">TUCUMÁN</span></h1><p className="text-xs font-bold uppercase text-red-700">Donde la pasión y la confianza se encuentran</p><p className="mt-2 text-sm font-semibold">{taller?.telefono ?? ""}</p><p className="text-sm">{taller?.direccion ?? ""}</p></div></div>
-            <div className="red-panel p-3"><h2 className="text-lg font-black">ORDEN DE TRABAJO</h2><p className="mt-2 text-sm font-semibold">Orden N.º: {o.numero}</p><p className="text-sm">Fecha de ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</p><p className="text-sm">Estado: {LABEL[o.estado] ?? o.estado}</p><p className="text-sm">Entrega estimada: {o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega).toLocaleString("es-AR") : "A confirmar"}</p></div>
+          <div className="grid grid-cols-[1.25fr_0.9fr] gap-3 border-b-2 border-neutral-300 pb-3">
+            <div className="flex items-start gap-3">
+              {taller?.logoUrl && <img src={taller.logoUrl} alt="Logo del taller" className="h-14 w-14 object-contain" />}
+              <div>
+                <h1 className="brand-title">R&M MOTORS <span className="text-red-700">TUCUMÁN</span></h1>
+                <p className="tagline mt-1">Donde la pasión y la confianza se encuentran</p>
+                <p className="mt-2 text-xs font-semibold">{taller?.telefono ?? ""}{taller?.direccion ? "  |  " + taller.direccion : ""}</p>
+                <p className="text-[9px] text-neutral-600">Servicio y mantenimiento automotor</p>
+              </div>
+            </div>
+            <div className="red-panel p-3">
+              <h2 className="text-base font-black uppercase">ORDEN DE TRABAJO</h2>
+              <p className="mt-2 text-xs font-bold">Orden N.º: {o.numero}</p>
+              <p className="text-xs">Fecha: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</p>
+              <p className="text-xs">Estado: {LABEL[o.estado] ?? o.estado}</p>
+              <p className="text-xs">Entrega estimada: {o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega).toLocaleDateString("es-AR") : "A confirmar"}</p>
+            </div>
           </div>
-          <table className="mt-3 text-sm"><tbody>
-            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
-            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr><tr><td><b>Chasis / VIN:</b> {v?.vin ?? "—"}</td><td><b>Número de motor:</b> {v?.motor ?? "—"}</td></tr><tr><td colSpan={2}><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : o.empleado_taller_id ? nombresEmpleados.get(o.empleado_taller_id) ?? "Empleado interno" : "Sin asignar"}</td></tr>
+
+          <table className="mt-3 text-xs"><tbody>
+            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "No registrado"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo,v?.anio].filter(Boolean).join(" ") || "—"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "—"}</td><td><b>Motor:</b> {v?.motor ?? "—"}</td></tr>
+            <tr><td><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
+            <tr><td colSpan={2}><b>Chasis / VIN:</b> {v?.vin ?? "—"} <span className="ml-4"><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : o.empleado_taller_id ? nombresEmpleados.get(o.empleado_taller_id) ?? "Empleado interno" : "Sin asignar"}</span></td></tr>
           </tbody></table>
-          <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
-          <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
-          <div className="black-panel mt-3 px-3 py-2 text-base font-black">TRABAJOS Y SEGUIMIENTO</div>
-          <table className="text-sm"><thead><tr className="gray-panel"><th>Trabajo / reparación</th><th>Estado</th></tr></thead><tbody>
-            {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td>{index+1}. {linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td></tr>) : <tr><td colSpan={2}>Sin trabajos individuales cargados.</td></tr>}
-          </tbody></table>
-          <div className="black-panel mt-3 px-3 py-2 text-base font-black">REPUESTOS Y MATERIALES</div>
-          <table className="text-sm"><thead><tr className="gray-panel"><th>Descripción</th><th className="num">Cantidad</th><th>Tipo</th></tr></thead><tbody>
-            {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td className="num">{item.cantidad}</td><td>{item.tipo === "reparacion" ? "Mano de obra" : item.tipo === "repuesto" ? "Repuesto" : "Material"}</td></tr>) : <tr><td colSpan={3}>Sin repuestos ni materiales cargados.</td></tr>}
-          </tbody></table>
-          <div className="mt-3"><div className="black-panel px-3 py-2 text-base font-black">OBSERVACIONES / PENDIENTES</div><div className="min-h-16 border border-neutral-300 p-3 text-sm">________________________________________________________________________________<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div></div>
-          <div className="mt-12 grid grid-cols-2 gap-16 text-center text-sm"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del responsable técnico</div></div>
-          <div className="mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold text-red-700">R&M MOTORS &nbsp; | &nbsp; Documento interno de trabajo</div>
+
+          <div className="section-title">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
+          <div className="min-h-12 border border-neutral-300 p-3 text-xs whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
+
+          <div className="section-title">TRABAJOS A REALIZAR</div>
+          <table className="text-xs">
+            <thead><tr className="gray-panel"><th className="w-[72%]">Descripción del trabajo</th><th>Estado</th></tr></thead>
+            <tbody>
+              {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td><b className="mr-2 text-red-700">{index+1}.</b>{linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td></tr>) : <tr><td colSpan={2}>Sin trabajos individuales cargados.</td></tr>}
+            </tbody>
+          </table>
+
+          <div className="section-title">REPUESTOS Y MATERIALES</div>
+          <table className="text-xs">
+            <thead><tr className="gray-panel"><th>Descripción</th><th className="w-24">Cantidad</th><th className="w-28">Tipo</th></tr></thead>
+            <tbody>
+              {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td>{item.cantidad}</td><td>{item.tipo === "reparacion" ? "Mano de obra" : item.tipo === "repuesto" ? "Repuesto" : "Material"}</td></tr>) : <tr><td colSpan={3}>Sin repuestos ni materiales cargados.</td></tr>}
+            </tbody>
+          </table>
+
+          <div className="section-title">OBSERVACIONES / DIAGNÓSTICO</div>
+          <div className="min-h-20 border border-neutral-300 p-3 text-xs whitespace-pre-wrap">{o.descripcion || ""}<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div>
+
+          <div className="signature text-xs"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del mecánico responsable</div></div>
+          <div className="footer">R&M MOTORS &nbsp; | &nbsp; Donde la pasión y la confianza se encuentran</div>
         </section>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
         {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
