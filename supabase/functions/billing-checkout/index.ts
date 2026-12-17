@@ -161,6 +161,41 @@ Deno.serve(async (request) => {
     return json({ ok: true, sucursales_facturadas: nuevasSucursales, importe_total_centavos: nuevoTotal });
   }
 
+  if (action === "sync-branch-price") {
+    const { data: subscription } = await admin.from("suscripciones_empresa")
+      .select("modalidad,estado,id_suscripcion_proveedor")
+      .eq("empresa_id", empresaId).maybeSingle();
+    if (!subscription || subscription.modalidad !== "mensual" || subscription.estado !== "activa" || !subscription.id_suscripcion_proveedor) {
+      return json({ ok: true, skipped: true });
+    }
+    if (!mpToken) return json({ error: "Mercado Pago no está configurado para actualizar la cuota." }, 503);
+    const { data: config } = await admin.from("configuracion_comercial")
+      .select("precio_mensual_centavos,sucursales_incluidas,precio_sucursal_adicional_centavos")
+      .eq("id", true).single();
+    const base = Number(config?.precio_mensual_centavos ?? 0);
+    const incluidas = Number(config?.sucursales_incluidas ?? 3);
+    const adicional = Number(config?.precio_sucursal_adicional_centavos ?? 10000000);
+    const total = base + Math.max(0, sucursalesActivas - incluidas) * adicional;
+    const { data: current } = await admin.from("suscripciones_empresa")
+      .select("importe_total_centavos").eq("empresa_id", empresaId).maybeSingle();
+    if (total !== Number(current?.importe_total_centavos ?? 0)) {
+      const mpUpdate = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+        method: "PUT",
+        headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_recurring: { transaction_amount: total / 100 } }),
+      });
+      if (!mpUpdate.ok) return json({ error: "No se pudo sincronizar la cuota con Mercado Pago." }, 502);
+    }
+    const { error: updateError } = await admin.from("suscripciones_empresa").update({
+      sucursales_facturadas: sucursalesActivas,
+      precio_base_centavos: base,
+      adicional_centavos: Math.max(0, sucursalesActivas - incluidas) * adicional,
+      importe_total_centavos: total,
+    }).eq("empresa_id", empresaId);
+    if (updateError) return json({ error: "No se pudo guardar la nueva cantidad de sucursales en la suscripción." }, 500);
+    return json({ ok: true, sucursales_facturadas: sucursalesActivas, importe_total_centavos: total });
+  }
+
   if (action === "rollback-branch-price") {
     const { data: subscription } = await admin.from("suscripciones_empresa")
       .select("modalidad,estado,id_suscripcion_proveedor")
