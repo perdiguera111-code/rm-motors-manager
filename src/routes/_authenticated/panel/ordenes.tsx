@@ -32,12 +32,12 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   ),
 });
 
-type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null; cliente_id: string | null };
+type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null; vin: string | null; motor: string | null; cliente_id: string | null };
 type Orden = {
   id: string; numero: number; estado: string; descripcion: string | null;
   fecha_ingreso: string; fecha_entrega: string | null; fecha_estimada_entrega: string | null;
   estado_actualizado_en: string; km_ingreso: number | null; total: number;
-  vehiculo_id: string | null; cliente_id: string | null;
+  vehiculo_id: string | null; cliente_id: string | null; mecanico_id: string | null;
 };
 type Reparacion = {
   id: string; orden_id: string; descripcion: string; descripcion_publica: string;
@@ -119,7 +119,7 @@ function OrdenesPage() {
     queryKey: ["vehiculos-ordenes", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async (): Promise<Vehiculo[]> => {
-      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,km,cliente_id").eq("taller_id", taller!.id).order("patente");
+      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,km,vin,motor,cliente_id").eq("taller_id", taller!.id).order("patente");
       if (error) throw error;
       return (data ?? []) as Vehiculo[];
     },
@@ -312,6 +312,19 @@ function OrdenesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar la fecha"),
   });
 
+  const asignarMecanico = useMutation({
+    mutationFn: async ({ orden, mecanicoId }: { orden: Orden; mecanicoId: string }) => {
+      const { error } = await supabase.from("ordenes_trabajo").update({ mecanico_id: mecanicoId || null })
+        .eq("id", orden.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      toast.success("Mecánico responsable actualizado.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo asignar el mecánico."),
+  });
+
   const eliminarOrden = useMutation({
     mutationFn: async (orden: Orden) => {
       if (taller?.rol !== "dueno") throw new Error("Sólo el dueño puede enviar órdenes a la papelera.");
@@ -458,7 +471,7 @@ function OrdenesPage() {
           </div>
           <table className="mt-3 text-sm"><tbody>
             <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
-            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr><tr><td><b>Chasis / VIN:</b> {v?.vin ?? "—"}</td><td><b>Número de motor:</b> {v?.motor ?? "—"}</td></tr><tr><td colSpan={2}><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : "Sin asignar"}</td></tr>
           </tbody></table>
           <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
           <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
@@ -486,6 +499,15 @@ function OrdenesPage() {
             {(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.cantidad} × {item.descripcion}</span><span className="shrink-0">{money(item.cantidad * item.precio_unitario)}</span></div>)}
           </div>}
           <p className="text-xs text-muted-foreground">Separá reparaciones, repuestos y materiales; el total se actualiza al guardar.</p>
+        </section>
+
+        <section className="space-y-2 rounded-lg border p-3">
+          <div className="flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4" /> Mecánico responsable</div>
+          <select aria-label={`Mecánico responsable de la orden ${o.numero}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={o.mecanico_id ?? ""} disabled={asignarMecanico.isPending} onChange={(event) => asignarMecanico.mutate({ orden: o, mecanicoId: event.target.value })}>
+            <option value="">Sin asignar</option>
+            {(perfilesQuery.data ?? []).map((perfil) => <option key={perfil.user_id} value={perfil.user_id}>{perfil.nombre || "Integrante del taller"}</option>)}
+          </select>
+          <p className="text-xs text-muted-foreground">La asignación queda guardada en la orden y aparece en la hoja impresa.</p>
         </section>
 
         <section className="space-y-2 rounded-lg bg-muted/50 p-3">
