@@ -246,3 +246,73 @@ COMMENT ON COLUMN public.pagos_plataforma.sucursales_facturadas IS
   'Cantidad de sucursales activas incluidas en el importe de este pago.';
 COMMENT ON TABLE public.aceptaciones_precio_sucursal IS
   'Registro de aceptación expresa del nuevo precio mensual antes de agregar una sucursal que aumenta el total.';
+
+CREATE OR REPLACE FUNCTION public.reactivar_sucursal(_taller_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_empresa_id uuid;
+  v_activa boolean;
+  v_actuales integer;
+  v_nuevas integer;
+  v_base bigint;
+  v_adicional bigint;
+  v_incluidas integer;
+  v_precio bigint;
+  v_suscripcion public.suscripciones_empresa%ROWTYPE;
+  v_aceptacion_id uuid;
+BEGIN
+  SELECT t.empresa_id, coalesce(t.activa, true)
+  INTO v_empresa_id, v_activa
+  FROM public.talleres t
+  JOIN public.empresa_miembros em ON em.empresa_id = t.empresa_id
+  WHERE t.id = _taller_id AND em.user_id = auth.uid() AND em.rol = 'propietario'
+  LIMIT 1;
+  IF v_empresa_id IS NULL THEN
+    RAISE EXCEPTION 'No tenés permiso para administrar esta sucursal' USING ERRCODE = '42501';
+  END IF;
+  IF v_activa THEN RETURN true; END IF;
+
+  SELECT count(*)::integer INTO v_actuales
+  FROM public.talleres
+  WHERE empresa_id = v_empresa_id AND coalesce(activa, true) AND archivado_en IS NULL;
+  v_nuevas := v_actuales + 1;
+  SELECT precio_mensual_centavos, sucursales_incluidas, precio_sucursal_adicional_centavos
+  INTO v_base, v_incluidas, v_adicional
+  FROM public.configuracion_comercial WHERE id = true;
+  v_precio := v_base + greatest(0, v_nuevas - v_incluidas) * v_adicional;
+
+  SELECT * INTO v_suscripcion
+  FROM public.suscripciones_empresa
+  WHERE empresa_id = v_empresa_id AND modalidad = 'mensual' AND estado = 'activa'
+  LIMIT 1;
+  IF FOUND AND v_nuevas > v_incluidas THEN
+    SELECT id INTO v_aceptacion_id
+    FROM public.aceptaciones_precio_sucursal
+    WHERE empresa_id = v_empresa_id
+      AND usuario_id = auth.uid()
+      AND sucursales_activas_aceptadas = v_nuevas
+      AND precio_mensual_centavos = v_precio
+      AND consumido_en IS NULL
+    ORDER BY creado_en DESC
+    LIMIT 1;
+    IF v_aceptacion_id IS NULL THEN
+      RAISE EXCEPTION 'La reactivación aumenta o confirma el precio por sucursales. Revisá y aceptá el importe antes de continuar.'
+        USING ERRCODE = 'P0001';
+    END IF;
+  END IF;
+
+  UPDATE public.talleres SET activa = true, archivado_en = NULL WHERE id = _taller_id;
+  IF v_aceptacion_id IS NOT NULL THEN
+    UPDATE public.aceptaciones_precio_sucursal SET consumido_en = now() WHERE id = v_aceptacion_id;
+  END IF;
+  RETURN FOUND;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.reactivar_sucursal(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reactivar_sucursal(uuid) TO authenticated;
+
