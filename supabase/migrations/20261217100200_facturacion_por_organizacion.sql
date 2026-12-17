@@ -194,7 +194,7 @@ BEGIN
     WHERE empresa_id = v_empresa_id AND modalidad = 'mensual' AND estado = 'activa'
     LIMIT 1;
 
-    IF FOUND AND v_precio_nuevo > coalesce(v_suscripcion.importe_total_centavos, v_base) THEN
+    IF FOUND AND v_sucursales_nuevas > v_incluidas THEN
       SELECT id INTO v_aceptacion_id
       FROM public.aceptaciones_precio_sucursal
       WHERE empresa_id = v_empresa_id
@@ -205,7 +205,7 @@ BEGIN
       ORDER BY creado_en DESC
       LIMIT 1;
       IF v_aceptacion_id IS NULL THEN
-        RAISE EXCEPTION 'La nueva sucursal aumenta el plan mensual. Revisá y aceptá el nuevo importe antes de continuar.'
+        RAISE EXCEPTION 'La nueva sucursal requiere que revises y aceptes el importe mensual de la organización.'
           USING ERRCODE = 'P0001';
       END IF;
     END IF;
