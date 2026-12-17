@@ -110,13 +110,31 @@ function ConfiguracionPage(){
  return <div className="space-y-6">
   <header><h1 className="font-display text-2xl font-bold">{traducir("Configuración")}</h1><p className="text-sm text-muted-foreground">{traducir("Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.")}</p></header>
   <GestionSucursales />
-      {taller?.rol === "dueno" && (
-        <section className="mt-5 rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Empleados y permisos</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Agregá empleados u otros propietarios, elegí las sucursales a las que pueden ingresar y definí si tendrán acceso limitado o completo.</p>
-          <Link to="/panel/empleados" className="mt-3 inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">Administrar equipo y accesos</Link>
-        </section>
-      )}
+  {taller?.rol === "dueno" && (
+    <section className="space-y-4 rounded-xl border bg-card p-5">
+      <div>
+        <h2 className="font-semibold">Administración del taller</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Plan, equipo y auditoría centralizados en Configuración.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Mi plan y pagos</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Consultá la suscripción, sucursales facturables y pagos de la organización.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/facturacion">Abrir mi plan</Link></Button>
+        </article>
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Empleados y permisos</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Registrá empleados, enviá invitaciones y administrá los accesos por sucursal.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/empleados">Administrar equipo</Link></Button>
+        </article>
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Auditoría de sucursales</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Consultá los movimientos y la actividad operativa de la organización.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/auditoria">Ver auditoría</Link></Button>
+        </article>
+      </div>
+    </section>
+  )}
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> {traducir("Datos del taller")}</h2>
    {taller?.rol!=="dueno"&&<p className="mb-3 rounded-lg bg-muted p-3 text-sm">{traducir("Tu usuario puede consultar esta información, pero sólo el dueño puede editarla.")}</p>}
