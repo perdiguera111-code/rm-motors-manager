@@ -17,11 +17,11 @@ Nunca usar prefijo `VITE_` para secretos.
 
 ## Funciones
 
-- `billing-checkout`: requiere JWT válido. Obtiene el taller y el rol dueño desde la base, ignora IDs de taller enviados por el cliente, consulta estado/historial, crea checkouts y permite cancelar la renovación mensual.
-- `billing-admin`: requiere JWT válido y `app_metadata.platform_admin === true`; muestra la cartera y permite cambiar precios/días de gracia.
+- `billing-checkout`: requiere JWT válido. Resuelve la organización y verifica que el usuario sea propietario, ignora IDs de organización enviados por el cliente, consulta estado/historial, crea checkouts por organización, gestiona aceptación de cambios de cuota al sumar/reactivar sucursales y cancela la renovación mensual.
+- `billing-admin`: requiere JWT válido y `app_metadata.platform_admin === true`; muestra organizaciones, suscripciones y pagos, y permite configurar precio base, sucursales incluidas, adicional por sucursal, licencia de por vida y días de gracia.
 - `billing-webhook`: endpoint público, verifica HMAC-SHA256 con `x-signature` y consulta el recurso directamente en Mercado Pago antes de cambiar estados.
 
-## Crear el administrador central
+## Modelo de facturación por organización\n\nLa fuente canónica de suscripción es `suscripciones_empresa`: una sola suscripción y una sola factura para todas las sucursales activas de una organización. La tarifa mensual inicial es ARS 200.000 por hasta 3 sucursales activas y ARS 100.000 adicionales por cada sucursal activa desde la cuarta. `pagos_plataforma` conserva el desglose de sucursales, base y adicional. Antes de crear o reactivar una sucursal que requiere cambiar la cuota de una suscripción mensual activa, el propietario ve el importe nuevo, lo acepta y se actualiza la preaprobación en Mercado Pago. Al desactivar o archivar una sucursal se sincroniza el importe de futuras renovaciones.\n\nLa migración `20261217100200_facturacion_por_organizacion.sql` también incorpora la aceptación explícita y las reglas de servidor. Las suscripciones históricas de `suscripciones_taller` deben conciliarse manualmente antes de migrar organizaciones con pagos reales; no se deben modificar importes recurrentes existentes sin revisar cada cuenta.\n\n## Crear el administrador central
 
 Un administrador con acceso privilegiado al SQL Editor puede conceder el atributo protegido en Auth:
 
@@ -51,7 +51,7 @@ La configuración `verify_jwt=false` del webhook es necesaria porque Mercado Pag
 
 - Probar ciclo mensual y pago único en sandbox con cuentas de prueba.
 - Verificar el comportamiento real de los eventos de suscripción y pagos recurrentes de la cuenta Mercado Pago elegida.
-- Implementar y probar el tratamiento de `subscription_authorized_payment` (renovaciones) y reembolsos/contracargos de extremo a extremo.
+- Probar de extremo a extremo el tratamiento de `subscription_authorized_payment` (renovaciones), reembolsos y contracargos.
 - Validar períodos pagados usando los comprobantes de pago recurrentes, no sólo el estado general de la suscripción.
 - Revisar el dominio definitivo y configurar notificaciones en la aplicación Mercado Pago.
 - Revisar RLS, auditoría, rate limiting y manejo de errores antes de habilitar pagos reales.
