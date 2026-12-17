@@ -104,7 +104,7 @@ Deno.serve(async (request) => {
     const requiereAceptacion = subscription?.modalidad === "mensual"
       && subscription.estado === "activa"
       && Boolean(subscription.id_suscripcion_proveedor)
-      && nuevoTotal > Number(subscription.importe_total_centavos ?? 0);
+      && nuevasSucursales > incluidas;
     return json({
       sucursales_actuales: sucursalesActivas,
       sucursales_nuevas: nuevasSucursales,
@@ -132,15 +132,18 @@ Deno.serve(async (request) => {
     const adicionales = Math.max(0, nuevasSucursales - incluidas);
     const nuevoAdicional = adicionales * adicional;
     const nuevoTotal = base + nuevoAdicional;
-    if (!Number.isSafeInteger(nuevoTotal) || nuevoTotal <= Number(subscription.importe_total_centavos ?? 0)) {
-      return json({ error: "No hay un aumento de precio pendiente para aceptar." }, 409);
+    const importeActual = Number(subscription.importe_total_centavos ?? 0);
+    if (!Number.isSafeInteger(nuevoTotal) || nuevoTotal <= 0 || nuevasSucursales <= incluidas) {
+      return json({ error: "No hay una nueva tarifa de sucursales para aceptar." }, 409);
     }
-    const mpUpdate = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
-      method: "PUT",
-      headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
-      body: JSON.stringify({ auto_recurring: { transaction_amount: nuevoTotal / 100 } }),
-    });
-    if (!mpUpdate.ok) return json({ error: "Mercado Pago no pudo actualizar la cuota. No se agregó la sucursal." }, 502);
+    if (nuevoTotal !== importeActual) {
+      const mpUpdate = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+        method: "PUT",
+        headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_recurring: { transaction_amount: nuevoTotal / 100 } }),
+      });
+      if (!mpUpdate.ok) return json({ error: "Mercado Pago no pudo actualizar la cuota. No se agregó la sucursal." }, 502);
+    }
     const { error: updateError } = await admin.from("suscripciones_empresa").update({
       sucursales_facturadas: nuevasSucursales,
       precio_base_centavos: base,
