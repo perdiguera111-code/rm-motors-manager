@@ -208,9 +208,34 @@ function GestionSucursales() {
   e.preventDefault();
   if(nombre.trim().length<2){toast.error("Ingresá un nombre para la sucursal.");return;}
   setCreando(true);
+  let precioAceptado = false;
   try{
-   const {error}=await supabase.rpc("crear_sucursal",{_nombre:nombre.trim(),_direccion:direccion.trim()||null,_telefono:telefono.trim()||null});
-   if(error)throw error;
+   const {data:preview,error:previewError}=await supabase.functions.invoke("billing-checkout",{body:{action:"preview-branch-price"}});
+   if(previewError)throw previewError;
+   if(preview?.error)throw new Error(preview.error);
+   const totalActual=Number(preview?.total_actual_centavos??0);
+   const totalNuevo=Number(preview?.total_nuevo_centavos??0);
+   const sucursalesNuevas=Number(preview?.sucursales_nuevas??0);
+   const requiereAceptacion=preview?.requiere_aceptacion===true;
+   if(totalNuevo>totalActual||requiereAceptacion){
+    const dinero=(centavos:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(centavos/100);
+    const mensaje=`La organización tendrá ${sucursalesNuevas} sucursales activas. La cuota mensual pasará de ${dinero(totalActual)} a ${dinero(totalNuevo)}. El importe se factura una sola vez a la organización principal. ¿Aceptás continuar?`;
+    if(!window.confirm(mensaje))return;
+   }
+   if(requiereAceptacion){
+    const {data:aceptacion,error:aceptacionError}=await supabase.functions.invoke("billing-checkout",{body:{action:"accept-branch-price"}});
+    if(aceptacionError)throw aceptacionError;
+    if(aceptacion?.error)throw new Error(aceptacion.error);
+    precioAceptado=true;
+   }
+   const {error:crearError}=await supabase.rpc("crear_sucursal",{_nombre:nombre.trim(),_direccion:direccion.trim()||null,_telefono:telefono.trim()||null});
+   if(crearError){
+    if(precioAceptado){
+     const {data:rollback,error:rollbackError}=await supabase.functions.invoke("billing-checkout",{body:{action:"rollback-branch-price"}});
+     if(rollbackError||rollback?.error)throw new Error(`${crearError.message}. Además, no se pudo revertir el cambio de cuota automáticamente; contactá soporte antes de volver a intentarlo.`);
+    }
+    throw crearError;
+   }
    setNombre("");setDireccion("");setTelefono("");
    await Promise.all([
     qc.invalidateQueries({queryKey:["mis-sucursales"]}),
