@@ -342,7 +342,7 @@ function OrdenesPage() {
   const asignarMecanico = useMutation({
     mutationFn: async ({ orden, asignacion }: { orden: Orden; asignacion: string }) => {
       const [tipo, id] = asignacion ? asignacion.split(":") : ["", ""];
-      const { error } = await supabase.from("ordenes_trabajo").update({
+      const { error } = await db.from("ordenes_trabajo").update({
         mecanico_id: tipo === "usuario" ? id : null,
         empleado_taller_id: tipo === "interno" ? id : null,
       }).eq("id", orden.id).eq("taller_id", taller!.id);
