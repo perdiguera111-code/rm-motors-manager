@@ -15,25 +15,22 @@ export const Route = createFileRoute("/_authenticated/panel/")({
 });
 
 const TARJETAS_INICIO = [
+  { to: "/panel/presupuestos", titulo: "Presupuestos", descripcion: "Cotizaciones, IVA, descuentos y aprobación" },
   { to: "/panel/ordenes", titulo: "Órdenes de Trabajo", descripcion: "Creá órdenes, registrá reparaciones y seguí su progreso" },
-  { to: "/panel/diagnostico", titulo: "Diagnóstico automotor", descripcion: "Registrá DTC, mediciones, pruebas y conclusiones por vehículo" },
-  { to: "/panel/herramientas-mecanico", titulo: "Herramientas del mecánico", descripcion: "Checklist de entrega, mediciones, horas y calculadoras técnicas" },
-
-  { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
-  { to: "/panel/ia", titulo: "R&M Asistente", descripcion: "Resumen, alertas y recordatorios automáticos del taller" },
-  { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
-  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes y vehículos" },
-  { to: "/panel/historial", titulo: "Historial del taller", descripcion: "Órdenes anteriores, vehículos y trabajos realizados" },
-  { to: "/panel/turnos", titulo: "Turnos", descripcion: "Organizá las visitas y horarios" },
+  { to: "/panel/revisiones", titulo: "Hoja de trabajo", descripcion: "Recibí vehículos, registrá observaciones y compartí la revisión" },
   { to: "/panel/caja", titulo: "Caja", descripcion: "Ingresos, egresos y movimientos" },
   { to: "/panel/stock", titulo: "Stock", descripcion: "Repuestos y control de existencias" },
-  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Datos, equipo, seguridad y apariencia" },
-  { to: "/panel/empleados", titulo: "Empleados y permisos", descripcion: "Invitá integrantes y administrá sus accesos" },
-  { to: "/panel/facturacion", titulo: "Mi plan y pagos", descripcion: "Consultá tu suscripción y pagos" },
-  { to: "/panel/presupuestos", titulo: "Presupuestos", descripcion: "Cotizaciones, IVA, descuentos y aprobación" },
-  { to: "/panel/codigos-qr", titulo: "Gestión de códigos QR", descripcion: "Generar, importar y asignar códigos QR" },
+  { to: "/panel/clientes", titulo: "Clientes y vehículos", descripcion: "Fichas de clientes y vehículos" },
+  { to: "/panel/turnos", titulo: "Turnos", descripcion: "Organizá las visitas y horarios" },
+  { to: "/panel/ia", titulo: "R&M Asistente", descripcion: "Resumen, alertas y recordatorios automáticos del taller" },
+  { to: "/panel/garantias", titulo: "Garantías y Evidencias", descripcion: "Certificados, fotos y evaluación humana" },
+  { to: "/panel/diagnostico", titulo: "Diagnóstico automotor", descripcion: "Registrá DTC, mediciones, pruebas y conclusiones por vehículo" },
+  { to: "/panel/herramientas-mecanico", titulo: "Herramientas del mecánico", descripcion: "Checklist de entrega, mediciones, horas y calculadoras técnicas" },
+  { to: "/panel/historial", titulo: "Historial del taller", descripcion: "Órdenes anteriores, vehículos y trabajos realizados" },
   { to: "/panel/pegatinas", titulo: "Pegatinas", descripcion: "Diseñá e imprimí recordatorios de mantenimiento y porta QR" },
-  { to: "/panel/revisiones", titulo: "Hojas de revisión", descripcion: "Inspecciones de los mecánicos" },
+  { to: "/panel/codigos-qr", titulo: "Gestión de códigos QR", descripcion: "Generar, importar y asignar códigos QR" },
+  { to: "/panel/herramientas-externas", titulo: "Herramientas externas", descripcion: "Accesos directos a manuales, Toyota, WhatsApp, DATACAR y ChatGPT" },
+  { to: "/panel/configuracion", titulo: "Configuración del Taller", descripcion: "Datos, equipo, seguridad y apariencia" },
 ] as const;
 
 function Inicio() {

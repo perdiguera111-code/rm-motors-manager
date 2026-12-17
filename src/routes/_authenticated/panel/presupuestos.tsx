@@ -59,7 +59,9 @@ function PresupuestosPage(){
     const nombres:Record<string,string>={motor:"Motor",transmision:"Transmisión",tren_delantero:"Tren delantero",frenos:"Frenos",electricidad:"Electricidad",refrigeracion:"Refrigeración",carroceria:"Carrocería",otros:"Otros"};
     const detalles=observacionesRevision.map(o=>`• ${nombres[o.sector]??o.sector} (${o.estado==="requiere_reparacion"?"Requiere reparación":o.estado==="recomendacion"?"Recomendación":"Informativo"}): ${o.descripcion}`);
     setObservaciones([`Revisión del mecánico · ${revision.enviada_en?new Date(revision.enviada_en).toLocaleString("es-AR"):""}`,...detalles,revision.comentario_general??""].filter(Boolean).join("\n"));
-    setLineas(observacionesRevision.length?observacionesRevision.map(o=>({...line("reparacion"),descripcion:`[${nombres[o.sector]??o.sector}] ${o.descripcion}` })): [line()]);
+    const itemsParaPresupuesto=observacionesRevision.filter(o=>o.estado==="requiere_reparacion"||o.estado==="recomendacion");
+    // Los puntos correctos y los no aplicables quedan en la hoja de revisión, no pasan al presupuesto.
+    setLineas(itemsParaPresupuesto.map(o=>({...line("reparacion"),descripcion:`[${nombres[o.sector]??o.sector}] ${o.descripcion}` })));
     if(v.cliente_id){
       const {data:c}=await supabase.from("clientes").select("id,nombre,telefono").eq("id",v.cliente_id).eq("taller_id",taller.id).maybeSingle();
       if(!cancelado&&c){setClienteId(c.id);setCliente(c.nombre);setTelefono(c.telefono??"");}

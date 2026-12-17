@@ -17,10 +17,14 @@ export type EstadoOrden =
   | "cancelado";
 
 export type EstadoTrabajo =
-  | "pendiente"
-  | "en_proceso"
-  | "esperando_repuesto"
-  | "completado"
+  | "recibido"
+  | "diagnostico"
+  | "esperando_autorizacion"
+  | "esperando_repuestos"
+  | "reparacion"
+  | "pruebas"
+  | "listo_para_retirar"
+  | "entregado"
   | "no_realizado";
 
 export interface TrabajoOrden {
@@ -30,14 +34,14 @@ export interface TrabajoOrden {
 }
 
 const TRANSICIONES: Record<EstadoOrden, readonly EstadoOrden[]> = {
-  recibido: ["diagnostico", "cancelado"],
-  diagnostico: ["esperando_autorizacion", "reparacion", "esperando_repuestos", "cancelado"],
-  esperando_autorizacion: ["diagnostico", "reparacion", "esperando_repuestos", "cancelado"],
-  reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "cancelado"],
-  esperando_repuestos: ["diagnostico", "reparacion", "cancelado"],
+  recibido: ["diagnostico", "listo_para_retirar", "cancelado"],
+  diagnostico: ["esperando_autorizacion", "reparacion", "esperando_repuestos", "listo_para_retirar", "cancelado"],
+  esperando_autorizacion: ["diagnostico", "reparacion", "esperando_repuestos", "listo_para_retirar", "cancelado"],
+  reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "listo_para_retirar", "cancelado"],
+  esperando_repuestos: ["diagnostico", "reparacion", "listo_para_retirar", "cancelado"],
   pruebas: ["reparacion", "listo_para_retirar"],
   listo_para_retirar: ["reparacion", "entregado"],
-  completado: ["reparacion", "entregado"],
+  completado: ["reparacion", "listo_para_retirar", "entregado"],
   entregado: [],
   cancelado: [],
 };
@@ -62,7 +66,7 @@ export function calcularAvanceTrabajos(trabajos: TrabajoOrden[]): {
     throw new Error("Cada trabajo debe tener identificador y descripción");
   }
   const total = trabajos.length;
-  const completados = trabajos.filter((trabajo) => trabajo.estado === "completado").length;
+  const completados = trabajos.filter((trabajo) => ["listo_para_retirar", "entregado", "no_realizado"].includes(trabajo.estado)).length;
   const pendientes = total - completados;
   return {
     total,

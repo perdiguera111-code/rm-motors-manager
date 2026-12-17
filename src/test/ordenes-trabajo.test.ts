@@ -8,13 +8,15 @@ import {
 } from "../lib/ordenes-trabajo";
 
 const trabajos: TrabajoOrden[] = [
-  { id: "1", descripcion: "Distribución", estado: "completado" },
-  { id: "2", descripcion: "Bomba de agua", estado: "en_proceso" },
+  { id: "1", descripcion: "Distribución", estado: "listo_para_retirar" },
+  { id: "2", descripcion: "Bomba de agua", estado: "reparacion" },
 ];
 
 describe("reglas de órdenes de trabajo", () => {
-  it("permite avanzar desde recibido a diagnóstico y reparación", () => {
-    expect(puedeCambiarEstadoOrden("recibido", "diagnostico")).toBe(true);
+  it("permite marcar lista para entregar una orden desde los estados operativos", () => {
+    for (const estado of ["recibido", "diagnostico", "esperando_autorizacion", "reparacion", "esperando_repuestos", "pruebas", "completado"] as const) {
+      expect(puedeCambiarEstadoOrden(estado, "listo_para_retirar")).toBe(true);
+    }
     expect(puedeCambiarEstadoOrden("diagnostico", "reparacion")).toBe(true);
   });
 
@@ -38,7 +40,7 @@ describe("reglas de órdenes de trabajo", () => {
 
   it("permite entregar cuando todos los trabajos están completados", () => {
     expect(() =>
-      validarEntregaOrden("completado", trabajos.map((t) => ({ ...t, estado: "completado" as const }))),
+      validarEntregaOrden("listo_para_retirar", trabajos.map((t) => ({ ...t, estado: "listo_para_retirar" as const }))),
     ).not.toThrow();
   });
 

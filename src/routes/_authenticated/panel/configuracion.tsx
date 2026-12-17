@@ -110,13 +110,31 @@ function ConfiguracionPage(){
  return <div className="space-y-6">
   <header><h1 className="font-display text-2xl font-bold">{traducir("Configuración")}</h1><p className="text-sm text-muted-foreground">{traducir("Administrá los datos del taller, tu cuenta y la apariencia de R&M Motors.")}</p></header>
   <GestionSucursales />
-      {taller?.rol === "dueno" && (
-        <section className="mt-5 rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Empleados y permisos</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Agregá empleados u otros propietarios, elegí las sucursales a las que pueden ingresar y definí si tendrán acceso limitado o completo.</p>
-          <Link to="/panel/empleados" className="mt-3 inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">Administrar equipo y accesos</Link>
-        </section>
-      )}
+  {taller?.rol === "dueno" && (
+    <section className="space-y-4 rounded-xl border bg-card p-5">
+      <div>
+        <h2 className="font-semibold">Administración del taller</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Plan, equipo y auditoría centralizados en Configuración.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Mi plan y pagos</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Consultá la suscripción, sucursales facturables y pagos de la organización.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/facturacion">Abrir mi plan</Link></Button>
+        </article>
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Empleados y permisos</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Registrá empleados, enviá invitaciones y administrá los accesos por sucursal.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/empleados">Administrar equipo</Link></Button>
+        </article>
+        <article className="rounded-lg border p-4">
+          <h3 className="font-medium">Auditoría de sucursales</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Consultá los movimientos y la actividad operativa de la organización.</p>
+          <Button asChild variant="outline" className="mt-3 w-full"><Link to="/panel/auditoria">Ver auditoría</Link></Button>
+        </article>
+      </div>
+    </section>
+  )}
   <section className="rounded-xl border bg-card p-5">
    <h2 className="mb-4 flex items-center gap-2 font-semibold"><Building2 className="size-5"/> {traducir("Datos del taller")}</h2>
    {taller?.rol!=="dueno"&&<p className="mb-3 rounded-lg bg-muted p-3 text-sm">{traducir("Tu usuario puede consultar esta información, pero sólo el dueño puede editarla.")}</p>}
@@ -182,17 +200,79 @@ function GestionSucursales() {
  if(taller?.rol!=="dueno")return null;
  async function gestionarSucursal(accion:"desactivar_sucursal"|"archivar_sucursal"|"reactivar_sucursal"|"eliminar_sucursal_definitivamente",id:string){
   const mensajes={desactivar_sucursal:"¿Desactivar esta sucursal? Dejará de aparecer en el selector diario.",archivar_sucursal:"¿Archivar esta sucursal? Se conservarán todos sus datos e historial.",reactivar_sucursal:"¿Reactivar esta sucursal?",eliminar_sucursal_definitivamente:"¿Eliminar definitivamente esta sucursal? Sólo se permitirá si no tiene registros históricos vinculados."};
-  if(!window.confirm(mensajes[accion]))return;
-  try{const {error}=await supabase.rpc(accion,{_taller_id:id});if(error)throw error;await Promise.all([qc.invalidateQueries({queryKey:["mis-sucursales"]}),qc.invalidateQueries({queryKey:miTallerQuery.queryKey})]);toast.success(accion==="eliminar_sucursal_definitivamente"?"Sucursal eliminada definitivamente.": "Estado de sucursal actualizado.");}
-  catch(error){toast.error(error instanceof Error?error.message:"No se pudo completar la acción.");}
+  let precioAceptado=false;
+  try{
+   if(accion==="reactivar_sucursal"){
+    const {data:preview,error:previewError}=await supabase.functions.invoke("billing-checkout",{body:{action:"preview-branch-price"}});
+    if(previewError)throw previewError;
+    if(preview?.error)throw new Error(preview.error);
+    const actual=Number(preview?.total_actual_centavos??0);
+    const nuevo=Number(preview?.total_nuevo_centavos??0);
+    const cantidad=Number(preview?.sucursales_nuevas??0);
+    const requiere=preview?.requiere_aceptacion===true;
+    if(nuevo>actual||requiere){
+     const dinero=(centavos:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(centavos/100);
+     if(!window.confirm(`${mensajes[accion]} La organización quedará con ${cantidad} sucursales activas y una cuota mensual de ${dinero(nuevo)} (actual: ${dinero(actual)}). ¿Aceptás continuar?`))return;
+    }else if(!window.confirm(mensajes[accion]))return;
+    if(requiere){
+     const {data:aceptacion,error:aceptacionError}=await supabase.functions.invoke("billing-checkout",{body:{action:"accept-branch-price"}});
+     if(aceptacionError)throw aceptacionError;
+     if(aceptacion?.error)throw new Error(aceptacion.error);
+     precioAceptado=true;
+    }
+   }else if(!window.confirm(mensajes[accion]))return;
+
+   const {error}=await supabase.rpc(accion,{_taller_id:id});
+   if(error){
+    if(precioAceptado){
+     const {data:rollback,error:rollbackError}=await supabase.functions.invoke("billing-checkout",{body:{action:"rollback-branch-price"}});
+     if(rollbackError||rollback?.error)throw new Error(`${error.message}. No se pudo revertir automáticamente la cuota; contactá soporte.`);
+    }
+    throw error;
+   }
+
+   let avisoCuota="";
+   if(accion==="desactivar_sucursal"||accion==="archivar_sucursal"||(accion==="reactivar_sucursal"&&!precioAceptado)){
+    const {data:sync,error:syncError}=await supabase.functions.invoke("billing-checkout",{body:{action:"sync-branch-price"}});
+    if(syncError||sync?.error)avisoCuota=" La sucursal cambió de estado, pero no se pudo sincronizar la cuota mensual; contactá soporte para evitar diferencias de facturación.";
+   }
+   await Promise.all([qc.invalidateQueries({queryKey:["mis-sucursales"]}),qc.invalidateQueries({queryKey:miTallerQuery.queryKey})]);
+   toast.success(accion==="eliminar_sucursal_definitivamente"?"Sucursal eliminada definitivamente.":"Estado de sucursal actualizado.");
+   if(avisoCuota)toast.warning(avisoCuota);
+  }catch(error){toast.error(error instanceof Error?error.message:"No se pudo completar la acción.");}
  }
  async function crear(e:React.FormEvent){
   e.preventDefault();
   if(nombre.trim().length<2){toast.error("Ingresá un nombre para la sucursal.");return;}
   setCreando(true);
+  let precioAceptado = false;
   try{
-   const {error}=await supabase.rpc("crear_sucursal",{_nombre:nombre.trim(),_direccion:direccion.trim()||null,_telefono:telefono.trim()||null});
-   if(error)throw error;
+   const {data:preview,error:previewError}=await supabase.functions.invoke("billing-checkout",{body:{action:"preview-branch-price"}});
+   if(previewError)throw previewError;
+   if(preview?.error)throw new Error(preview.error);
+   const totalActual=Number(preview?.total_actual_centavos??0);
+   const totalNuevo=Number(preview?.total_nuevo_centavos??0);
+   const sucursalesNuevas=Number(preview?.sucursales_nuevas??0);
+   const requiereAceptacion=preview?.requiere_aceptacion===true;
+   if(totalNuevo>totalActual||requiereAceptacion){
+    const dinero=(centavos:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(centavos/100);
+    const mensaje=`La organización tendrá ${sucursalesNuevas} sucursales activas. La cuota mensual pasará de ${dinero(totalActual)} a ${dinero(totalNuevo)}. El importe se factura una sola vez a la organización principal. ¿Aceptás continuar?`;
+    if(!window.confirm(mensaje))return;
+   }
+   if(requiereAceptacion){
+    const {data:aceptacion,error:aceptacionError}=await supabase.functions.invoke("billing-checkout",{body:{action:"accept-branch-price"}});
+    if(aceptacionError)throw aceptacionError;
+    if(aceptacion?.error)throw new Error(aceptacion.error);
+    precioAceptado=true;
+   }
+   const {error:crearError}=await supabase.rpc("crear_sucursal",{_nombre:nombre.trim(),_direccion:direccion.trim()||null,_telefono:telefono.trim()||null});
+   if(crearError){
+    if(precioAceptado){
+     const {data:rollback,error:rollbackError}=await supabase.functions.invoke("billing-checkout",{body:{action:"rollback-branch-price"}});
+     if(rollbackError||rollback?.error)throw new Error(`${crearError.message}. Además, no se pudo revertir el cambio de cuota automáticamente; contactá soporte antes de volver a intentarlo.`);
+    }
+    throw crearError;
+   }
    setNombre("");setDireccion("");setTelefono("");
    await Promise.all([
     qc.invalidateQueries({queryKey:["mis-sucursales"]}),

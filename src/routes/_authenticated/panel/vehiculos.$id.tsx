@@ -86,7 +86,7 @@ function FichaVehiculo() {
     },
   });
   const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
-  const asignarQr=useMutation({mutationFn:async(codigoId:string)=>{if(!codigoId)throw new Error("Seleccioná o escaneá un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
+  const asignarQr=useMutation({mutationFn:async(codigoId:string)=>{if(!codigoId)throw new Error("Seleccioná o escaneá un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo y oblea actualizada.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
 
   useEffect(()=>{
     if(!scanOpen)return;

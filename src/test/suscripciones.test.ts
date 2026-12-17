@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularFinDeGracia,
+  calcularPrecioMensualOrganizacion,
   evaluarAccesoTaller,
   obtenerPrecioCentavos,
   PRODUCTO_RM,
@@ -10,8 +11,10 @@ import {
 
 const config: ConfiguracionComercial = {
   moneda: "ARS",
-  precioMensualCentavos: 2_500_000,
+  precioMensualCentavos: 20_000_000,
   precioDePorVidaCentavos: 100_000_000,
+  sucursalesIncluidas: 3,
+  precioSucursalAdicionalCentavos: 10_000_000,
   diasGracia: 5,
 };
 
@@ -22,8 +25,25 @@ describe("producto único y suscripciones", () => {
   });
 
   it("usa el precio de la modalidad elegida sin crear niveles de funciones", () => {
-    expect(obtenerPrecioCentavos("mensual", config)).toBe(2_500_000);
+    expect(obtenerPrecioCentavos("mensual", config)).toBe(20_000_000);
     expect(obtenerPrecioCentavos("de_por_vida", config)).toBe(100_000_000);
+  });
+
+  it("calcula el precio mensual por organización y sucursales activas", () => {
+    expect(calcularPrecioMensualOrganizacion(1, config).totalCentavos).toBe(20_000_000);
+    expect(calcularPrecioMensualOrganizacion(3, config).totalCentavos).toBe(20_000_000);
+    expect(calcularPrecioMensualOrganizacion(4, config)).toMatchObject({
+      sucursalesFacturadas: 4,
+      sucursalesAdicionales: 1,
+      precioBaseCentavos: 20_000_000,
+      adicionalCentavos: 10_000_000,
+      totalCentavos: 30_000_000,
+    });
+    expect(calcularPrecioMensualOrganizacion(5, config).totalCentavos).toBe(40_000_000);
+  });
+
+  it("rechaza una cantidad de sucursales fuera del rango permitido", () => {
+    expect(() => calcularPrecioMensualOrganizacion(0, config)).toThrow("entre 1 y 100");
   });
 
   it("no permite activar cobros mientras falte configurar el precio", () => {

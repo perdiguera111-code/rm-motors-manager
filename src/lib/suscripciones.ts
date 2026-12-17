@@ -27,6 +27,8 @@ export interface ConfiguracionComercial {
   moneda: "ARS";
   precioMensualCentavos: number | null;
   precioDePorVidaCentavos: number | null;
+  sucursalesIncluidas: number;
+  precioSucursalAdicionalCentavos: number;
   diasGracia: number;
 }
 
@@ -56,6 +58,12 @@ export function validarConfiguracionComercial(config: ConfiguracionComercial): v
   if (config.precioMensualCentavos !== null && !importeValido(config.precioMensualCentavos)) {
     throw new RangeError("El precio mensual debe ser un importe positivo en centavos");
   }
+  if (!Number.isInteger(config.sucursalesIncluidas) || config.sucursalesIncluidas < 1 || config.sucursalesIncluidas > 100) {
+    throw new RangeError("La cantidad de sucursales incluidas debe estar entre 1 y 100");
+  }
+  if (!importeValido(config.precioSucursalAdicionalCentavos)) {
+    throw new RangeError("El adicional por sucursal debe ser un importe positivo en centavos");
+  }
   if (config.precioDePorVidaCentavos !== null && !importeValido(config.precioDePorVidaCentavos)) {
     throw new RangeError("El precio de por vida debe ser un importe positivo en centavos");
   }
@@ -66,6 +74,41 @@ export function validarConfiguracionComercial(config: ConfiguracionComercial): v
   ) {
     throw new RangeError("La licencia de por vida debe costar más que un mes de suscripción");
   }
+}
+
+export interface DesglosePrecioOrganizacion {
+  sucursalesFacturadas: number;
+  sucursalesAdicionales: number;
+  precioBaseCentavos: number;
+  adicionalCentavos: number;
+  totalCentavos: number;
+}
+
+/** Calcula una única cuota mensual por organización según sus sucursales activas. */
+export function calcularPrecioMensualOrganizacion(
+  sucursalesActivas: number,
+  config: ConfiguracionComercial,
+): DesglosePrecioOrganizacion {
+  validarConfiguracionComercial(config);
+  if (!Number.isInteger(sucursalesActivas) || sucursalesActivas < 1 || sucursalesActivas > 100) {
+    throw new RangeError("La organización debe tener entre 1 y 100 sucursales activas");
+  }
+  if (config.precioMensualCentavos === null) {
+    throw new Error("El precio de esta modalidad todavía no fue configurado");
+  }
+  const sucursalesAdicionales = Math.max(0, sucursalesActivas - config.sucursalesIncluidas);
+  const adicionalCentavos = sucursalesAdicionales * config.precioSucursalAdicionalCentavos;
+  const totalCentavos = config.precioMensualCentavos + adicionalCentavos;
+  if (!Number.isSafeInteger(totalCentavos)) {
+    throw new RangeError("El total mensual supera el importe permitido");
+  }
+  return {
+    sucursalesFacturadas: sucursalesActivas,
+    sucursalesAdicionales,
+    precioBaseCentavos: config.precioMensualCentavos,
+    adicionalCentavos,
+    totalCentavos,
+  };
 }
 
 /** Devuelve el importe que corresponde a la única modalidad elegida. */
