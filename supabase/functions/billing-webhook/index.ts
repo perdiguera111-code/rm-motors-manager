@@ -57,7 +57,7 @@ Deno.serve(async (request) => {
 
       if (externalReference) {
         const { data: localPayment } = await admin.from("pagos_plataforma")
-          .select("id,taller_id,modalidad").eq("id", externalReference).maybeSingle();
+          .select("id,taller_id,empresa_id,modalidad,importe_centavos,sucursales_facturadas,precio_base_centavos,adicional_centavos").eq("id", externalReference).maybeSingle();
         if (localPayment) {
           await admin.from("pagos_plataforma").update({
             id_pago_proveedor: paymentId,
@@ -68,8 +68,9 @@ Deno.serve(async (request) => {
 
           if (localPayment.modalidad === "de_por_vida") {
             if (status === "aprobado") {
-              await admin.from("suscripciones_taller").upsert({
-                taller_id: localPayment.taller_id,
+              await admin.from("suscripciones_empresa").upsert({
+                empresa_id: localPayment.empresa_id,
+                taller_principal_id: localPayment.taller_id,
                 modalidad: "de_por_vida",
                 estado: "activa",
                 proveedor: "mercado_pago",
@@ -77,10 +78,14 @@ Deno.serve(async (request) => {
                 periodo_desde: null,
                 periodo_hasta: null,
                 gracia_hasta: null,
-              }, { onConflict: "taller_id" });
+                sucursales_facturadas: localPayment.sucursales_facturadas ?? 1,
+                precio_base_centavos: localPayment.importe_centavos,
+                adicional_centavos: 0,
+                importe_total_centavos: localPayment.importe_centavos,
+              }, { onConflict: "empresa_id" });
             } else if (status === "reembolsado" || status === "contracargo") {
-              await admin.from("suscripciones_taller").update({ estado: "revocada" })
-                .eq("taller_id", localPayment.taller_id).eq("modalidad", "de_por_vida");
+              await admin.from("suscripciones_empresa").update({ estado: "revocada" })
+                .eq("empresa_id", localPayment.empresa_id).eq("modalidad", "de_por_vida");
             }
           }
         }
@@ -95,8 +100,9 @@ Deno.serve(async (request) => {
       if (!invoiceResponse.ok) return response(502);
       const invoice = await invoiceResponse.json();
       const preapprovalId = String(invoice.preapproval_id ?? "");
-      const { data: subscription } = await admin.from("suscripciones_taller")
-        .select("taller_id").eq("id_suscripcion_proveedor", preapprovalId).maybeSingle();
+      const { data: subscription } = await admin.from("suscripciones_empresa")
+        .select("empresa_id,taller_principal_id,sucursales_facturadas,precio_base_centavos,adicional_centavos,importe_total_centavos")
+        .eq("id_suscripcion_proveedor", preapprovalId).maybeSingle();
       if (!subscription) return response(200);
       const paymentId = invoice.payment?.id ? String(invoice.payment.id) : String(invoice.id);
       const paymentStatus = invoice.payment?.status === "approved" ? "aprobado"
@@ -104,7 +110,12 @@ Deno.serve(async (request) => {
       const cents = Math.round(Number(invoice.transaction_amount ?? 0) * 100);
       if (cents > 0) {
         await admin.from("pagos_plataforma").upsert({
-          taller_id: subscription.taller_id, proveedor: "mercado_pago", id_pago_proveedor: paymentId,
+          taller_id: subscription.taller_principal_id,
+          empresa_id: subscription.empresa_id,
+          sucursales_facturadas: subscription.sucursales_facturadas,
+          precio_base_centavos: subscription.precio_base_centavos,
+          adicional_centavos: subscription.adicional_centavos,
+          proveedor: "mercado_pago", id_pago_proveedor: paymentId,
           modalidad: "mensual", importe_centavos: cents, moneda: invoice.currency_id ?? "ARS",
           estado: paymentStatus, pagado_en: paymentStatus === "aprobado" ? (invoice.last_modified ?? new Date().toISOString()) : null,
           referencia_externa: preapprovalId, metadata_segura: { invoice_id: String(invoice.id), invoice_status: invoice.status ?? null },
@@ -119,16 +130,16 @@ Deno.serve(async (request) => {
         const fallbackEnd = new Date(periodStart);
         fallbackEnd.setUTCMonth(fallbackEnd.getUTCMonth() + 1);
         const nextPayment = mpSub?.next_payment_date ?? fallbackEnd.toISOString();
-        await admin.from("suscripciones_taller").update({
+        await admin.from("suscripciones_empresa").update({
           estado: "activa", periodo_desde: invoice.date_created ?? new Date().toISOString(),
           periodo_hasta: nextPayment, gracia_hasta: null,
-        }).eq("taller_id", subscription.taller_id);
+        }).eq("empresa_id", subscription.empresa_id);
       } else if (paymentStatus === "rechazado") {
         const { data: config } = await admin.from("configuracion_comercial").select("dias_gracia").eq("id", true).single();
         const grace = new Date(invoice.debit_date ?? invoice.date_created ?? new Date().toISOString());
         grace.setUTCDate(grace.getUTCDate() + Number(config?.dias_gracia ?? 0));
-        await admin.from("suscripciones_taller").update({ estado: "pago_pendiente", gracia_hasta: grace.toISOString() })
-          .eq("taller_id", subscription.taller_id);
+        await admin.from("suscripciones_empresa").update({ estado: "pago_pendiente", gracia_hasta: grace.toISOString() })
+          .eq("empresa_id", subscription.empresa_id);
       }
       // Una factura programada/en proceso no es un impago y no debe alterar el acceso.
       return response(200);
@@ -142,16 +153,16 @@ Deno.serve(async (request) => {
       const subscription = await mpResponse.json();
       const externalReference = String(subscription.external_reference ?? "");
       const { data: initialPayment } = await admin.from("pagos_plataforma")
-        .select("taller_id").eq("id", externalReference).eq("modalidad", "mensual").maybeSingle();
+        .select("taller_id,empresa_id").eq("id", externalReference).eq("modalidad", "mensual").maybeSingle();
       if (!initialPayment) return response(200);
       const status = (subscription.status === "cancelled" || subscription.status === "canceled") ? "cancelada"
         : subscription.status === "paused" ? "pago_pendiente" : "pendiente";
       // La autorización de la suscripción no equivale a una cuota cobrada.
       // El acceso mensual se habilita únicamente con el webhook de factura aprobada.
-      await admin.from("suscripciones_taller").update({
+      await admin.from("suscripciones_empresa").update({
         estado: status,
         id_suscripcion_proveedor: String(subscription.id),
-      }).eq("taller_id", initialPayment.taller_id);
+      }).eq("empresa_id", initialPayment.empresa_id);
       return response(200);
     }
 
