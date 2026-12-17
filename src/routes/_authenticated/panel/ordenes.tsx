@@ -438,13 +438,13 @@ function OrdenesPage() {
         <details className="group">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #${o.numero}</p>
-              <p className="mt-1 flex items-center gap-2 font-mono text-base font-bold tracking-wider"><Car className="size-4 text-primary" />${v?.patente ?? "Vehículo sin asignar"}</p>
-              <p className="text-sm text-muted-foreground">${[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p>
+              <p className="mt-1 flex items-center gap-2 font-mono text-base font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p>
+              <p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">${LABEL[o.estado] ?? o.estado}</span>
-              <span className="text-right text-xs text-muted-foreground">Saldo: <b className="text-foreground">${money(Math.max(0, Number(o.total || 0) - recibido))}</b></span>
+              <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span>
+              <span className="text-right text-xs text-muted-foreground">Saldo: <b className="text-foreground">{money(Math.max(0, Number(o.total || 0) - recibido))}</b></span>
               <span className="text-xs text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
             </div>
           </summary>
