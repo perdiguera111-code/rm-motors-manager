@@ -37,8 +37,9 @@ type Orden = {
   id: string; numero: number; estado: string; descripcion: string | null;
   fecha_ingreso: string; fecha_entrega: string | null; fecha_estimada_entrega: string | null;
   estado_actualizado_en: string; km_ingreso: number | null; total: number;
-  vehiculo_id: string | null; cliente_id: string | null; mecanico_id: string | null;
+  vehiculo_id: string | null; cliente_id: string | null; mecanico_id: string | null; empleado_taller_id: string | null;
 };
+type EmpleadoInterno = { id: string; nombre: string; apellido: string | null; especialidad: string | null };
 type Reparacion = {
   id: string; orden_id: string; descripcion: string; descripcion_publica: string;
   notas_internas: string | null; estado: EstadoReparacion; posicion: number;
@@ -80,6 +81,9 @@ function fechaHora(value: string) {
 function OrdenesPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
+  // empleados_taller se agrega en una migración posterior a los tipos generados.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
   const [crearAbierto, setCrearAbierto] = useState(false);
   const [busquedaOrden, setBusquedaOrden] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("todas");
@@ -151,6 +155,17 @@ function OrdenesPage() {
       return data ?? [];
     },
   });
+  const empleadosInternosQuery = useQuery({
+    queryKey: ["empleados-internos", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<EmpleadoInterno[]> => {
+      const { data, error } = await db.from("empleados_taller")
+        .select("id,nombre,apellido,especialidad")
+        .eq("taller_id", taller!.id).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const historialReparacionesQuery = useQuery({
     queryKey: ["historial-estados-reparacion", taller?.id],
     enabled: Boolean(taller?.id),
@@ -196,6 +211,10 @@ function OrdenesPage() {
   const nombresUsuarios = useMemo(
     () => new Map((perfilesQuery.data ?? []).map((perfil) => [perfil.user_id, perfil.nombre || "Usuario del taller"])),
     [perfilesQuery.data],
+  );
+  const nombresEmpleados = useMemo(
+    () => new Map((empleadosInternosQuery.data ?? []).map((empleado) => [empleado.id, [empleado.nombre, empleado.apellido].filter(Boolean).join(" ")])),
+    [empleadosInternosQuery.data],
   );
   const reparacionesPorOrden = useMemo(() => {
     const agrupadas = new Map<string, Reparacion[]>();
@@ -313,16 +332,19 @@ function OrdenesPage() {
   });
 
   const asignarMecanico = useMutation({
-    mutationFn: async ({ orden, mecanicoId }: { orden: Orden; mecanicoId: string }) => {
-      const { error } = await supabase.from("ordenes_trabajo").update({ mecanico_id: mecanicoId || null })
-        .eq("id", orden.id).eq("taller_id", taller!.id);
+    mutationFn: async ({ orden, asignacion }: { orden: Orden; asignacion: string }) => {
+      const [tipo, id] = asignacion ? asignacion.split(":") : ["", ""];
+      const { error } = await supabase.from("ordenes_trabajo").update({
+        mecanico_id: tipo === "usuario" ? id : null,
+        empleado_taller_id: tipo === "interno" ? id : null,
+      }).eq("id", orden.id).eq("taller_id", taller!.id);
       if (error) throw error;
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
-      toast.success("Mecánico responsable actualizado.");
+      toast.success("Responsable de la orden actualizado.");
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo asignar el mecánico."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo asignar el responsable."),
   });
 
   const eliminarOrden = useMutation({
@@ -403,8 +425,8 @@ function OrdenesPage() {
       ].some((valor) => valor.toLocaleLowerCase("es").includes(q));
     });
   }, [ordenes, vehiculos, busquedaOrden, estadoFiltro]);
-  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading || pagosOrdenQuery.isLoading;
-  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error ?? pagosOrdenQuery.error;
+  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading || pagosOrdenQuery.isLoading || empleadosInternosQuery.isLoading;
+  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error ?? pagosOrdenQuery.error ?? empleadosInternosQuery.error;
   const historialVehiculo = vehiculoId
     ? ordenes.filter((orden) => orden.vehiculo_id === vehiculoId).slice(0, 4)
     : [];
@@ -471,7 +493,7 @@ function OrdenesPage() {
           </div>
           <table className="mt-3 text-sm"><tbody>
             <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "—"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
-            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr><tr><td><b>Chasis / VIN:</b> {v?.vin ?? "—"}</td><td><b>Número de motor:</b> {v?.motor ?? "—"}</td></tr><tr><td colSpan={2}><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : "Sin asignar"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "—"}<br/><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr><tr><td><b>Chasis / VIN:</b> {v?.vin ?? "—"}</td><td><b>Número de motor:</b> {v?.motor ?? "—"}</td></tr><tr><td colSpan={2}><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : o.empleado_taller_id ? nombresEmpleados.get(o.empleado_taller_id) ?? "Empleado interno" : "Sin asignar"}</td></tr>
           </tbody></table>
           <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
           <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
@@ -503,11 +525,12 @@ function OrdenesPage() {
 
         <section className="space-y-2 rounded-lg border p-3">
           <div className="flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4" /> Mecánico responsable</div>
-          <select aria-label={`Mecánico responsable de la orden ${o.numero}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={o.mecanico_id ?? ""} disabled={asignarMecanico.isPending} onChange={(event) => asignarMecanico.mutate({ orden: o, mecanicoId: event.target.value })}>
+          <select aria-label={`Mecánico responsable de la orden ${o.numero}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={o.empleado_taller_id ? `interno:${o.empleado_taller_id}` : o.mecanico_id ? `usuario:${o.mecanico_id}` : ""} disabled={asignarMecanico.isPending || empleadosInternosQuery.isLoading} onChange={(event) => asignarMecanico.mutate({ orden: o, asignacion: event.target.value })}>
             <option value="">Sin asignar</option>
-            {(perfilesQuery.data ?? []).map((perfil) => <option key={perfil.user_id} value={perfil.user_id}>{perfil.nombre || "Integrante del taller"}</option>)}
+            <optgroup label="Usuarios con acceso">{(perfilesQuery.data ?? []).map((perfil) => <option key={perfil.user_id} value={`usuario:${perfil.user_id}`}>{perfil.nombre || "Integrante del taller"}</option>)}</optgroup>
+            <optgroup label="Personal interno sin cuenta">{(empleadosInternosQuery.data ?? []).map((empleado) => <option key={empleado.id} value={`interno:${empleado.id}`}>{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}{empleado.especialidad ? ` · ${empleado.especialidad}` : ""}</option>)}</optgroup>
           </select>
-          <p className="text-xs text-muted-foreground">La asignación queda guardada en la orden y aparece en la hoja impresa.</p>
+          <p className="text-xs text-muted-foreground">Podés asignar un usuario con acceso o un empleado registrado sin cuenta. Ambos aparecen en la hoja impresa.</p>
         </section>
 
         <section className="space-y-2 rounded-lg bg-muted/50 p-3">
