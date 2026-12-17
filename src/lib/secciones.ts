@@ -1,4 +1,4 @@
-import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, BrainCircuit, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck, Wrench, History, Trash2, Tags } from "lucide-react";
+import { Home, ClipboardList, Users, CalendarClock, Wallet, Package, Settings, ShieldCheck, ExternalLink, FileText, QrCode, Activity, BellRing, ClipboardCheck, Wrench, History, Trash2, Tags } from "lucide-react";
 
 // Navegación ordenada por frecuencia de uso: primero el trabajo diario,
 // luego las herramientas operativas y al final las opciones administrativas.
