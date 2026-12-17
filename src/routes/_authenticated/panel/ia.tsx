@@ -29,13 +29,13 @@ function AsistentePage() {
     enabled: Boolean(taller?.id),
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("reclamos_garantia")
-        .select("id,descripcion_cliente,estado,created_at")
+      const { data, error, count } = await supabase.from("reclamos_garantia")
+        .select("id,descripcion_cliente,estado,created_at", { count: "exact" })
         .eq("taller_id", taller!.id)
         .neq("estado", "aceptado").neq("estado", "rechazado")
         .order("created_at", { ascending: false }).limit(5);
       if (error) throw error;
-      return data ?? [];
+      return { items: data ?? [], total: count ?? 0 };
     },
   });
 
@@ -53,12 +53,12 @@ function AsistentePage() {
       <section className="space-y-3 rounded-2xl border border-amber-500/30 bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-amber-600" /> Solicitudes de garantía</h2><p className="text-sm text-muted-foreground">Avisos de clientes que pidieron revisar una reparación en garantía.</p></div>
-          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-semibold">{reclamosGarantia.data?.length ?? 0} pendientes</span>
+          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-semibold">{reclamosGarantia.data?.total ?? 0} pendientes</span>
         </div>
         {reclamosGarantia.isLoading ? <p className="text-sm text-muted-foreground">Consultando solicitudes…</p>
           : reclamosGarantia.error ? <p className="text-sm text-destructive">No se pudieron consultar las solicitudes de garantía.</p>
-          : reclamosGarantia.data?.length ? <div className="space-y-2">
-            {reclamosGarantia.data.map((reclamo) => <article key={reclamo.id} className="rounded-lg border p-3">
+          : reclamosGarantia.data?.total ? <div className="space-y-2">
+            {reclamosGarantia.data.items.map((reclamo) => <article key={reclamo.id} className="rounded-lg border p-3">
               <p className="text-xs text-muted-foreground">{new Date(reclamo.created_at).toLocaleString("es-AR")} · {reclamo.estado === "evaluando" ? "En evaluación" : "Nueva solicitud"}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm">{reclamo.descripcion_cliente}</p>
             </article>)}
