@@ -449,14 +449,13 @@ function OrdenesPage() {
           <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
           <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
           <div className="black-panel mt-3 px-3 py-2 text-base font-black">TRABAJOS Y SEGUIMIENTO</div>
-          <table className="text-sm"><thead><tr className="gray-panel"><th>Trabajo / reparación</th><th>Estado</th><th>Observaciones internas</th></tr></thead><tbody>
-            {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td>{index+1}. {linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td><td>{linea.notas_internas || "—"}</td></tr>) : <tr><td colSpan={3}>Sin trabajos individuales cargados.</td></tr>}
+          <table className="text-sm"><thead><tr className="gray-panel"><th>Trabajo / reparación</th><th>Estado</th></tr></thead><tbody>
+            {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td>{index+1}. {linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td></tr>) : <tr><td colSpan={2}>Sin trabajos individuales cargados.</td></tr>}
           </tbody></table>
-          <div className="black-panel mt-3 px-3 py-2 text-base font-black">REPUESTOS, MATERIALES Y COSTOS</div>
-          <table className="text-sm"><thead><tr className="gray-panel"><th>Descripción</th><th className="num">Cant.</th><th className="num">Costo unitario</th><th className="num">Precio unitario</th><th className="num">Total</th></tr></thead><tbody>
-            {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td className="num">{item.cantidad}</td><td className="num">{money(item.costo_unitario)}</td><td className="num">{money(item.precio_unitario)}</td><td className="num">{money(item.cantidad*item.precio_unitario)}</td></tr>) : <tr><td colSpan={5}>Sin conceptos económicos cargados.</td></tr>}
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">REPUESTOS Y MATERIALES</div>
+          <table className="text-sm"><thead><tr className="gray-panel"><th>Descripción</th><th className="num">Cantidad</th><th>Tipo</th></tr></thead><tbody>
+            {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td className="num">{item.cantidad}</td><td>{item.tipo === "reparacion" ? "Mano de obra" : item.tipo === "repuesto" ? "Repuesto" : "Material"}</td></tr>) : <tr><td colSpan={3}>Sin repuestos ni materiales cargados.</td></tr>}
           </tbody></table>
-          <div className="red-panel mt-3 flex items-center justify-between px-4 py-3 text-lg font-black"><span>TOTAL DE LA ORDEN</span><span>{money(o.total)}</span></div>
           <div className="mt-3"><div className="black-panel px-3 py-2 text-base font-black">OBSERVACIONES / PENDIENTES</div><div className="min-h-16 border border-neutral-300 p-3 text-sm">________________________________________________________________________________<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div></div>
           <div className="mt-12 grid grid-cols-2 gap-16 text-center text-sm"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del responsable técnico</div></div>
           <div className="mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold text-red-700">R&M MOTORS &nbsp; | &nbsp; Documento interno de trabajo</div>
