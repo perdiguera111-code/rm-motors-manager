@@ -37,7 +37,7 @@ type Orden = {
   id: string; numero: number; estado: string; descripcion: string | null;
   fecha_ingreso: string; fecha_entrega: string | null; fecha_estimada_entrega: string | null;
   estado_actualizado_en: string; km_ingreso: number | null; total: number;
-  vehiculo_id: string | null; cliente_id: string | null; mecanico_id: string | null; empleado_taller_id: string | null;
+  vehiculo_id: string | null; cliente_id: string | null; mecanico_id: string | null; empleado_taller_id?: string | null;
 };
 type EmpleadoInterno = { id: string; nombre: string; apellido: string | null; especialidad: string | null };
 type Reparacion = {
