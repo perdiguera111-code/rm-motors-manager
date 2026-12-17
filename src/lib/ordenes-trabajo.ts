@@ -17,10 +17,14 @@ export type EstadoOrden =
   | "cancelado";
 
 export type EstadoTrabajo =
-  | "pendiente"
-  | "en_proceso"
-  | "esperando_repuesto"
-  | "completado"
+  | "recibido"
+  | "diagnostico"
+  | "esperando_autorizacion"
+  | "esperando_repuestos"
+  | "reparacion"
+  | "pruebas"
+  | "listo_para_retirar"
+  | "entregado"
   | "no_realizado";
 
 export interface TrabajoOrden {
@@ -62,7 +66,7 @@ export function calcularAvanceTrabajos(trabajos: TrabajoOrden[]): {
     throw new Error("Cada trabajo debe tener identificador y descripción");
   }
   const total = trabajos.length;
-  const completados = trabajos.filter((trabajo) => trabajo.estado === "completado").length;
+  const completados = trabajos.filter((trabajo) => ["listo_para_retirar", "entregado", "no_realizado"].includes(trabajo.estado)).length;
   const pendientes = total - completados;
   return {
     total,
