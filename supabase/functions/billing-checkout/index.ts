@@ -194,7 +194,9 @@ Deno.serve(async (request) => {
     const total = base + Math.max(0, sucursalesActivas - incluidas) * adicional;
     const { data: current } = await admin.from("suscripciones_empresa")
       .select("importe_total_centavos").eq("empresa_id", empresaId).maybeSingle();
-    if (total !== Number(current?.importe_total_centavos ?? 0)) {
+    const importeAnterior = Number(current?.importe_total_centavos ?? 0);
+    const cambioProveedor = total !== importeAnterior;
+    if (cambioProveedor) {
       const mpUpdate = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
         method: "PUT",
         headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
@@ -208,7 +210,16 @@ Deno.serve(async (request) => {
       adicional_centavos: Math.max(0, sucursalesActivas - incluidas) * adicional,
       importe_total_centavos: total,
     }).eq("empresa_id", empresaId);
-    if (updateError) return json({ error: "No se pudo guardar la nueva cantidad de sucursales en la suscripción." }, 500);
+    if (updateError) {
+      if (cambioProveedor) {
+        await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+          method: "PUT",
+          headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ auto_recurring: { transaction_amount: importeAnterior / 100 } }),
+        });
+      }
+      return json({ error: "No se pudo guardar la nueva cantidad de sucursales. Se intentó revertir el importe del proveedor." }, 500);
+    }
     return json({ ok: true, sucursales_facturadas: sucursalesActivas, importe_total_centavos: total });
   }
 
@@ -226,6 +237,9 @@ Deno.serve(async (request) => {
     const incluidas = Number(config?.sucursales_incluidas ?? 3);
     const adicional = Number(config?.precio_sucursal_adicional_centavos ?? 10000000);
     const totalActual = base + Math.max(0, sucursalesActivas - incluidas) * adicional;
+    const { data: current } = await admin.from("suscripciones_empresa")
+      .select("importe_total_centavos").eq("empresa_id", empresaId).maybeSingle();
+    const importeAnterior = Number(current?.importe_total_centavos ?? 0);
     const mpRollback = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
       method: "PUT",
       headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
@@ -238,7 +252,14 @@ Deno.serve(async (request) => {
       adicional_centavos: Math.max(0, sucursalesActivas - incluidas) * adicional,
       importe_total_centavos: totalActual,
     }).eq("empresa_id", empresaId);
-    if (rollbackError) return json({ error: "Mercado Pago fue revertido, pero no se pudo sincronizar el plan interno." }, 500);
+    if (rollbackError) {
+      await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+        method: "PUT",
+        headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ auto_recurring: { transaction_amount: importeAnterior / 100 } }),
+      });
+      return json({ error: "No se pudo sincronizar el plan interno. Se intentó restaurar el importe anterior en Mercado Pago." }, 500);
+    }
     await admin.from("aceptaciones_precio_sucursal").update({ consumido_en: new Date().toISOString() })
       .eq("empresa_id", empresaId).eq("usuario_id", user.id).is("consumido_en", null);
     return json({ ok: true, importe_total_centavos: totalActual });
