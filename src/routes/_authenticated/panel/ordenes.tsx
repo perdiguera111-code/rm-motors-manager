@@ -286,9 +286,8 @@ function OrdenesPage() {
       if (estado === "entregado") {
         const { data, error } = await supabase.rpc("finalizar_entrega_orden", { _orden_id: orden.id });
         if (error) throw error;
-        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado: "entregado" })
-          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
-        if (trabajosError) throw trabajosError;
+        // La RPC emite garantías y marca las reparaciones como entregadas
+        // dentro de la misma transacción que cierra la orden.
         return Number(data ?? 0);
       }
       const { error } = await supabase.from("ordenes_trabajo").update({ estado })
