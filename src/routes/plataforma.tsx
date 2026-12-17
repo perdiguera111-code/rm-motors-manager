@@ -11,22 +11,27 @@ type Overview = {
   config: {
     precio_mensual_centavos: number | null;
     precio_de_por_vida_centavos: number | null;
+    sucursales_incluidas: number;
+    precio_sucursal_adicional_centavos: number;
     dias_gracia: number;
   };
   talleres: Array<{
-    taller_id: string; modalidad: string; estado: string; periodo_hasta: string | null;
+    empresa_id: string; taller_principal_id: string; modalidad: string; estado: string; periodo_hasta: string | null;
     gracia_hasta: string | null; licencia_de_por_vida_otorgada_en: string | null;
-    talleres?: { nombre?: string } | null;
+    sucursales_facturadas: number; precio_base_centavos: number | null; adicional_centavos: number; importe_total_centavos: number | null;
+    pago_dividido_habilitado?: boolean; pago_dividido_bloqueado?: boolean; oportunidades_regularizacion_usadas?: number; saldo_pendiente_centavos?: number;
+    empresas?: { nombre?: string } | null;
   }>;
   pagos: Array<{
-    id: string; taller_id: string; modalidad: string; importe_centavos: number;
+    id: string; taller_id: string; empresa_id: string; modalidad: string; importe_centavos: number;
     moneda: string; estado: string; creado_en: string; pagado_en: string | null;
-    talleres?: { nombre?: string } | null;
+    sucursales_facturadas: number | null; precio_base_centavos: number | null; adicional_centavos: number;
+    empresas?: { nombre?: string } | null;
   }>;
   solicitudes?: Array<{
-    id: string; taller_id: string; motivo: string; importe_disponible_centavos: number | null;
+    id: string; taller_id: string; empresa_id: string; motivo: string; importe_disponible_centavos: number | null;
     fecha_compromiso: string | null; estado: string; respuesta_admin: string | null; creado_en: string;
-    talleres?: { nombre?: string } | null;
+    empresas?: { nombre?: string } | null;
   }>;
 };
 
@@ -45,6 +50,8 @@ function Plataforma() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [mensual, setMensual] = useState("");
   const [vida, setVida] = useState("");
+  const [sucursalesIncluidas, setSucursalesIncluidas] = useState("3");
+  const [precioAdicional, setPrecioAdicional] = useState("100000");
   const [gracia, setGracia] = useState("5");
   const [guardando, setGuardando] = useState(false);
 
@@ -72,6 +79,8 @@ function Plataforma() {
       setOverview(data);
       setMensual(data.config.precio_mensual_centavos == null ? "" : String(data.config.precio_mensual_centavos / 100));
       setVida(data.config.precio_de_por_vida_centavos == null ? "" : String(data.config.precio_de_por_vida_centavos / 100));
+      setSucursalesIncluidas(String(data.config.sucursales_incluidas ?? 3));
+      setPrecioAdicional(String((data.config.precio_sucursal_adicional_centavos ?? 10000000) / 100));
       setGracia(String(data.config.dias_gracia));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo cargar la administración.");
@@ -92,9 +101,9 @@ function Plataforma() {
     } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo resolver la solicitud."); }
   }
 
-  async function cambiarBeneficio(tallerId: string, habilitado: boolean) {
+  async function cambiarBeneficio(empresaId: string, habilitado: boolean) {
     try {
-      await llamar("set-split-benefit", { taller_id: tallerId, habilitado });
+      await llamar("set-split-benefit", { empresa_id: empresaId, habilitado });
       toast.success(habilitado ? "Beneficio restituido." : "Beneficio suspendido.");
       await cargar();
     } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo actualizar el beneficio."); }
@@ -107,12 +116,18 @@ function Plataforma() {
     const lifetime = toCentavos(vida);
     if (monthly !== null && (!Number.isSafeInteger(monthly) || monthly <= 0)) { toast.error("Precio mensual inválido."); return; }
     if (lifetime !== null && (!Number.isSafeInteger(lifetime) || lifetime <= 0)) { toast.error("Precio de por vida inválido."); return; }
+    const additional = toCentavos(precioAdicional);
+    const included = Number(sucursalesIncluidas);
     if (monthly !== null && lifetime !== null && lifetime <= monthly) { toast.error("La licencia de por vida debe ser más cara que un mes."); return; }
+    if (!Number.isInteger(included) || included < 1 || included > 100) { toast.error("La cantidad de sucursales incluidas debe estar entre 1 y 100."); return; }
+    if (additional === null || !Number.isSafeInteger(additional) || additional <= 0) { toast.error("El adicional por sucursal debe ser mayor a cero."); return; }
     setGuardando(true);
     try {
       await llamar("set-prices", {
         precio_mensual_centavos: monthly,
         precio_de_por_vida_centavos: lifetime,
+        sucursales_incluidas: included,
+        precio_sucursal_adicional_centavos: additional,
         dias_gracia: Number(gracia),
       });
       toast.success("Configuración comercial guardada.");
@@ -150,34 +165,36 @@ function Plataforma() {
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Producto único · todas las funciones</h2>
           <p className="mt-1 text-sm text-muted-foreground">Una suscripción mensual o una licencia de por vida. Ninguna modalidad cambia las herramientas disponibles.</p>
-          <form onSubmit={guardar} className="mt-5 grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2"><Label htmlFor="mensual">Precio mensual (ARS)</Label><Input id="mensual" inputMode="decimal" placeholder="Ej. 25000" value={mensual} onChange={(e) => setMensual(e.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="vida">Licencia de por vida (ARS)</Label><Input id="vida" inputMode="decimal" placeholder="Ej. 1000000" value={vida} onChange={(e) => setVida(e.target.value)} /></div>
+          <form onSubmit={guardar} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="space-y-2"><Label htmlFor="mensual">Base mensual por organización (ARS)</Label><Input id="mensual" inputMode="decimal" placeholder="200000" value={mensual} onChange={(e) => setMensual(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="incluidas">Sucursales incluidas</Label><Input id="incluidas" type="number" min="1" max="100" value={sucursalesIncluidas} onChange={(e) => setSucursalesIncluidas(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="adicional">Cada sucursal adicional (ARS)</Label><Input id="adicional" inputMode="decimal" placeholder="100000" value={precioAdicional} onChange={(e) => setPrecioAdicional(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="vida">Licencia de por vida (ARS)</Label><Input id="vida" inputMode="decimal" placeholder="Sin configurar" value={vida} onChange={(e) => setVida(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="gracia">Días de gracia (0 a 30)</Label><Input id="gracia" type="number" min="0" max="30" value={gracia} onChange={(e) => setGracia(e.target.value)} /></div>
             <div className="sm:col-span-3"><Button type="submit" disabled={guardando}>{guardando && <Loader2 className="mr-2 size-4 animate-spin" />}Guardar configuración</Button></div>
           </form>
-          <p className="mt-3 text-xs text-muted-foreground">Precios actuales: mensual {money(overview?.config.precio_mensual_centavos)} · de por vida {money(overview?.config.precio_de_por_vida_centavos)}. Los campos vacíos deshabilitan esa modalidad de compra.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Tarifa mensual: {money(overview?.config.precio_mensual_centavos)} hasta {overview?.config.sucursales_incluidas ?? 3} sucursales activas; luego {money(overview?.config.precio_sucursal_adicional_centavos)} por cada sucursal adicional. Licencia de por vida: {money(overview?.config.precio_de_por_vida_centavos)}.</p>
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
-          <h2 className="text-lg font-semibold">Talleres y licencias</h2>
-          {overview?.talleres.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Taller</th><th className="p-2">Modalidad</th><th className="p-2">Estado</th><th className="p-2">Vigencia</th></tr></thead><tbody>{overview.talleres.map((t) => <tr key={t.taller_id} className="border-b"><td className="p-2 font-medium">{t.talleres?.nombre ?? t.taller_id}</td><td className="p-2">{t.modalidad === "mensual" ? "Mensual" : "De por vida"}</td><td className="p-2">{t.estado}</td><td className="p-2">{t.licencia_de_por_vida_otorgada_en ? "Permanente" : t.periodo_hasta ? new Date(t.periodo_hasta).toLocaleDateString("es-AR") : "—"}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay licencias registradas.</p>}
+          <h2 className="text-lg font-semibold">Organizaciones y licencias</h2>
+          {overview?.talleres.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Organización</th><th className="p-2">Sucursales</th><th className="p-2">Cuota</th><th className="p-2">Modalidad</th><th className="p-2">Estado</th><th className="p-2">Vigencia</th></tr></thead><tbody>{overview.talleres.map((t) => <tr key={t.empresa_id} className="border-b"><td className="p-2 font-medium">{t.empresas?.nombre ?? t.empresa_id}</td><td className="p-2">{t.sucursales_facturadas}</td><td className="p-2 tabular-nums">{money(t.importe_total_centavos)}</td><td className="p-2">{t.modalidad === "mensual" ? "Mensual" : "De por vida"}</td><td className="p-2">{t.estado}</td><td className="p-2">{t.licencia_de_por_vida_otorgada_en ? "Permanente" : t.periodo_hasta ? new Date(t.periodo_hasta).toLocaleDateString("es-AR") : "—"}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay licencias registradas.</p>}
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Solicitudes de ayuda de pago</h2>
           <p className="mt-1 text-sm text-muted-foreground">Revisá la situación del taller y decidí si habilitás el pago dividido. Aprobar la solicitud no condona deuda.</p>
-          {overview?.solicitudes?.length ? <div className="mt-4 space-y-3">{overview.solicitudes.map((s) => <article key={s.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{s.talleres?.nombre ?? s.taller_id}</strong><span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{s.estado}</span></div><p className="mt-2 whitespace-pre-wrap text-sm">{s.motivo}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Disponible: {money(s.importe_disponible_centavos)}</span><span>Fecha estimada: {s.fecha_compromiso ? new Date(s.fecha_compromiso).toLocaleDateString("es-AR") : "No indicada"}</span><span>Solicitud: {new Date(s.creado_en).toLocaleString("es-AR")}</span></div>{s.respuesta_admin && <p className="mt-2 text-sm">Respuesta: {s.respuesta_admin}</p>}{s.estado === "pendiente" && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => void resolverSolicitud(s.id, "aprobada")}>Aprobar y habilitar pago dividido</Button><Button size="sm" variant="outline" onClick={() => void resolverSolicitud(s.id, "rechazada")}>Rechazar</Button></div>}</article>)}</div> : <p className="mt-3 text-sm text-muted-foreground">No hay solicitudes de ayuda.</p>}
+          {overview?.solicitudes?.length ? <div className="mt-4 space-y-3">{overview.solicitudes.map((s) => <article key={s.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{s.empresas?.nombre ?? s.empresa_id}</strong><span className="rounded-full bg-muted px-2 py-1 text-xs capitalize">{s.estado}</span></div><p className="mt-2 whitespace-pre-wrap text-sm">{s.motivo}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>Disponible: {money(s.importe_disponible_centavos)}</span><span>Fecha estimada: {s.fecha_compromiso ? new Date(s.fecha_compromiso).toLocaleDateString("es-AR") : "No indicada"}</span><span>Solicitud: {new Date(s.creado_en).toLocaleString("es-AR")}</span></div>{s.respuesta_admin && <p className="mt-2 text-sm">Respuesta: {s.respuesta_admin}</p>}{s.estado === "pendiente" && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => void resolverSolicitud(s.id, "aprobada")}>Aprobar y habilitar pago dividido</Button><Button size="sm" variant="outline" onClick={() => void resolverSolicitud(s.id, "rechazada")}>Rechazar</Button></div>}</article>)}</div> : <p className="mt-3 text-sm text-muted-foreground">No hay solicitudes de ayuda.</p>}
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Beneficios de pago dividido</h2>
-          <div className="mt-3 space-y-2">{overview?.talleres.filter((t) => t.modalidad === "mensual").map((t) => <div key={t.taller_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"><div><strong>{t.talleres?.nombre ?? t.taller_id}</strong><p className="text-muted-foreground">Saldo: {money((t as typeof t & { saldo_pendiente_centavos?: number }).saldo_pendiente_centavos)} · Oportunidades usadas: {(t as typeof t & { oportunidades_regularizacion_usadas?: number }).oportunidades_regularizacion_usadas ?? 0}/3 · {(t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado ? "Beneficio suspendido" : (t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado ? "Habilitado" : "No habilitado"}</p></div><Button size="sm" variant="outline" onClick={() => void cambiarBeneficio(t.taller_id, !(t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado || Boolean((t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado))}>{(t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado && !(t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado ? "Suspender" : "Restituir beneficio"}</Button></div>)}</div>
+          <div className="mt-3 space-y-2">{overview?.talleres.filter((t) => t.modalidad === "mensual").map((t) => <div key={t.empresa_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"><div><strong>{t.empresas?.nombre ?? t.empresa_id}</strong><p className="text-muted-foreground">Saldo: {money(t.saldo_pendiente_centavos)} · Oportunidades usadas: {t.oportunidades_regularizacion_usadas ?? 0}/3 · {t.pago_dividido_bloqueado ? "Beneficio suspendido" : t.pago_dividido_habilitado ? "Habilitado" : "No habilitado"}</p></div><Button size="sm" variant="outline" onClick={() => void cambiarBeneficio(t.empresa_id, !t.pago_dividido_habilitado || Boolean(t.pago_dividido_bloqueado))}>{(t as typeof t & { pago_dividido_habilitado?: boolean }).pago_dividido_habilitado && !(t as typeof t & { pago_dividido_bloqueado?: boolean }).pago_dividido_bloqueado ? "Suspender" : "Restituir beneficio"}</Button></div>)}</div>
         </section>
 
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="text-lg font-semibold">Últimos pagos</h2>
-          {overview?.pagos.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Taller</th><th className="p-2">Modalidad</th><th className="p-2">Importe</th><th className="p-2">Estado</th><th className="p-2">Fecha</th></tr></thead><tbody>{overview.pagos.map((p) => <tr key={p.id} className="border-b"><td className="p-2">{p.talleres?.nombre ?? p.taller_id}</td><td className="p-2">{p.modalidad === "mensual" ? "Mensual" : "De por vida"}</td><td className="p-2 tabular-nums">{money(p.importe_centavos)}</td><td className="p-2">{p.estado}</td><td className="p-2">{new Date(p.creado_en).toLocaleString("es-AR")}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>}
+          {overview?.pagos.length ? <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">Organización</th><th className="p-2">Sucursales</th><th className="p-2">Modalidad</th><th className="p-2">Importe</th><th className="p-2">Estado</th><th className="p-2">Fecha</th></tr></thead><tbody>{overview.pagos.map((p) => <tr key={p.id} className="border-b"><td className="p-2">{p.empresas?.nombre ?? p.empresa_id}</td><td className="p-2">{p.sucursales_facturadas ?? "—"}</td><td className="p-2">{p.modalidad === "mensual" ? "Mensual" : "De por vida"}</td><td className="p-2 tabular-nums">{money(p.importe_centavos)}</td><td className="p-2">{p.estado}</td><td className="p-2">{new Date(p.creado_en).toLocaleString("es-AR")}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay pagos registrados.</p>}
         </section>
       </div>
     </main>
