@@ -115,9 +115,13 @@ function RevisionesPage() {
       if (error) throw error;
       if (!data) throw new Error("La revisión ya fue enviada, venció o fue revocada.");
     },
-    onSuccess: () => {
-      toast.success("Enlace revocado.");
-      qc.invalidateQueries({ queryKey: ["revisiones-mecanico", taller?.id] });
+    onSuccess: async (_data, id) => {
+      qc.setQueryData<RevisionRow[]>(["revisiones-mecanico", taller?.id], (actuales) =>
+        (actuales ?? []).map((revision) => revision.id === id ? { ...revision, estado: "revocada" } : revision),
+      );
+      await qc.invalidateQueries({ queryKey: ["revisiones-mecanico", taller?.id], refetchType: "all" });
+      await qc.refetchQueries({ queryKey: ["revisiones-mecanico", taller?.id], type: "active" });
+      toast.success("Enlace revocado y lista actualizada.");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo revocar el enlace."),
   });
