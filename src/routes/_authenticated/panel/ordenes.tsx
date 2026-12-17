@@ -434,7 +434,21 @@ function OrdenesPage() {
       const siguientes = actual ? ESTADOS.filter((s) => puedeCambiarEstadoOrden(actual, s) && (s !== "entregado" || puedeEntregar)) : [];
       const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
       const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
-      return <article id={`orden-${o.id}`} key={o.id} className="scroll-mt-24 space-y-3 rounded-xl border bg-card p-4 shadow-xs">
+      return <article id={`orden-${o.id}`} key={o.id} className="scroll-mt-24 rounded-xl border bg-card shadow-xs">
+        <details className="group">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #${o.numero}</p>
+              <p className="mt-1 flex items-center gap-2 font-mono text-base font-bold tracking-wider"><Car className="size-4 text-primary" />${v?.patente ?? "Vehículo sin asignar"}</p>
+              <p className="text-sm text-muted-foreground">${[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">${LABEL[o.estado] ?? o.estado}</span>
+              <span className="text-right text-xs text-muted-foreground">Saldo: <b className="text-foreground">${money(Math.max(0, Number(o.total || 0) - recibido))}</b></span>
+              <span className="text-xs text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+            </div>
+          </summary>
+          <div className="space-y-3 border-t p-4">
         <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "Vehículo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span>{o.estado === "listo_para_retirar" && <a href={`/panel/caja?orden=${encodeURIComponent(o.id)}`} className="orden-no-print inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90">Cobrar</a>}<Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button>{taller?.rol === "dueno" && papeleraDisponibleQuery.data && <Button className="orden-no-print" size="sm" variant="destructive" disabled={eliminarOrden.isPending} onClick={() => { if (window.confirm("¿Enviar la orden #" + o.numero + " a la papelera? Podrás recuperarla después.")) eliminarOrden.mutate(o); }}><Trash2 className="size-3.5" /> Eliminar OT</Button>}</div></div>
         <p className="text-xs text-muted-foreground">Recibido: {money(recibido)} · Saldo pendiente: {money(Math.max(0, Number(o.total || 0) - recibido))}</p>
         <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
@@ -511,6 +525,8 @@ function OrdenesPage() {
             {historialOrden.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} · {evento.actor_id ? nombresUsuarios.get(evento.actor_id) ?? "Usuario del taller" : "Sistema"} · {evento.estado_anterior ? LABEL[evento.estado_anterior] ?? evento.estado_anterior : "Orden creada"} → {LABEL[evento.estado_nuevo] ?? evento.estado_nuevo}</li>)}
             {historialOrden.length === 0 && <li>Sin movimientos registrados.</li>}
           </ol>
+        </details>
+          </div>
         </details>
       </article>;
     })}</div>}
