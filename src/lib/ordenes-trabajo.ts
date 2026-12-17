@@ -34,14 +34,14 @@ export interface TrabajoOrden {
 }
 
 const TRANSICIONES: Record<EstadoOrden, readonly EstadoOrden[]> = {
-  recibido: ["diagnostico", "cancelado"],
-  diagnostico: ["esperando_autorizacion", "reparacion", "esperando_repuestos", "cancelado"],
-  esperando_autorizacion: ["diagnostico", "reparacion", "esperando_repuestos", "cancelado"],
+  recibido: ["diagnostico", "listo_para_retirar", "cancelado"],
+  diagnostico: ["esperando_autorizacion", "reparacion", "esperando_repuestos", "listo_para_retirar", "cancelado"],
+  esperando_autorizacion: ["diagnostico", "reparacion", "esperando_repuestos", "listo_para_retirar", "cancelado"],
   reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "listo_para_retirar", "cancelado"],
-  esperando_repuestos: ["diagnostico", "reparacion", "cancelado"],
+  esperando_repuestos: ["diagnostico", "reparacion", "listo_para_retirar", "cancelado"],
   pruebas: ["reparacion", "listo_para_retirar"],
   listo_para_retirar: ["reparacion", "entregado"],
-  completado: ["reparacion", "entregado"],
+  completado: ["reparacion", "listo_para_retirar", "entregado"],
   entregado: [],
   cancelado: [],
 };
