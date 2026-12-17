@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LogOut, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Wrench, Phone, MapPin, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
-import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
+import { SECCIONES, SECCIONES_CONFIGURACION, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { GuiaInicial } from "@/components/GuiaInicial";
@@ -64,7 +64,7 @@ function PanelLayout() {
   }, [tallerId]);
 
   if (!taller) return null;
-  const seccionesVisibles = SECCIONES.filter((s) => taller.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(s.to));
+  const seccionesVisibles = SECCIONES.filter((s) => !SECCIONES_CONFIGURACION.has(s.to) && (taller.rol === "dueno" || !SECCIONES_SOLO_DUENO.has(s.to)));
 
   async function cambiarSucursal(tallerId: string) {
     if (!taller || !tallerId || tallerId === taller.id || cambiandoSucursal) return;
