@@ -136,13 +136,26 @@ Deno.serve(async (request) => {
     if (!Number.isSafeInteger(nuevoTotal) || nuevoTotal <= 0 || nuevasSucursales <= incluidas) {
       return json({ error: "No hay una nueva tarifa de sucursales para aceptar." }, 409);
     }
+    const { data: acceptance, error: acceptanceError } = await admin.from("aceptaciones_precio_sucursal").insert({
+      empresa_id: empresaId,
+      usuario_id: user.id,
+      sucursales_activas_aceptadas: nuevasSucursales,
+      precio_mensual_centavos: nuevoTotal,
+    }).select("id").single();
+    if (acceptanceError || !acceptance) return json({ error: "No se pudo registrar la aceptación del nuevo precio. No se modificó la cuota." }, 500);
+
+    let mercadoPagoActualizado = false;
     if (nuevoTotal !== importeActual) {
       const mpUpdate = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
         method: "PUT",
         headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
         body: JSON.stringify({ auto_recurring: { transaction_amount: nuevoTotal / 100 } }),
       });
-      if (!mpUpdate.ok) return json({ error: "Mercado Pago no pudo actualizar la cuota. No se agregó la sucursal." }, 502);
+      if (!mpUpdate.ok) {
+        await admin.from("aceptaciones_precio_sucursal").delete().eq("id", acceptance.id);
+        return json({ error: "Mercado Pago no pudo actualizar la cuota. No se agregó la sucursal." }, 502);
+      }
+      mercadoPagoActualizado = true;
     }
     const { error: updateError } = await admin.from("suscripciones_empresa").update({
       sucursales_facturadas: nuevasSucursales,
@@ -150,14 +163,17 @@ Deno.serve(async (request) => {
       adicional_centavos: nuevoAdicional,
       importe_total_centavos: nuevoTotal,
     }).eq("empresa_id", empresaId);
-    if (updateError) return json({ error: "Mercado Pago actualizó la cuota, pero no se pudo guardar el nuevo importe en la organización. Contactá soporte antes de crear la sucursal." }, 500);
-    const { error: acceptanceError } = await admin.from("aceptaciones_precio_sucursal").insert({
-      empresa_id: empresaId,
-      usuario_id: user.id,
-      sucursales_activas_aceptadas: nuevasSucursales,
-      precio_mensual_centavos: nuevoTotal,
-    });
-    if (acceptanceError) return json({ error: "El importe fue actualizado, pero no se pudo registrar la aceptación. Contactá soporte antes de crear la sucursal." }, 500);
+    if (updateError) {
+      if (mercadoPagoActualizado) {
+        await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+          method: "PUT",
+          headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+          body: JSON.stringify({ auto_recurring: { transaction_amount: importeActual / 100 } }),
+        });
+      }
+      await admin.from("aceptaciones_precio_sucursal").delete().eq("id", acceptance.id);
+      return json({ error: "No se pudo guardar el nuevo importe. Se intentó revertir la cuota; verificá el estado antes de volver a intentarlo." }, 500);
+    }
     return json({ ok: true, sucursales_facturadas: nuevasSucursales, importe_total_centavos: nuevoTotal });
   }
 
