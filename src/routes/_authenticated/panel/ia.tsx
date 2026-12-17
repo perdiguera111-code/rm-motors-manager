@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BellRing, CircleAlert, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Wrench } from "lucide-react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { miTallerQuery } from "@/lib/taller";
+import { supabase } from "@/integrations/supabase/client";
 import { asistenteResumenQuery, obtenerNombreAsistente, type AlertaAsistente } from "@/lib/asistente";
 import { Button } from "@/components/ui/button";
 import { AsistenteBienvenida } from "@/components/AsistenteBienvenida";
@@ -24,6 +25,20 @@ function AsistentePage() {
     ...asistenteResumenQuery(taller?.id ?? ""),
     enabled: Boolean(taller?.id),
   });
+  const reclamosGarantia = useQuery({
+    queryKey: ["asistente-reclamos-garantia", taller?.id],
+    enabled: Boolean(taller?.id),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error, count } = await supabase.from("reclamos_garantia")
+        .select("id,descripcion_cliente,estado,created_at", { count: "exact" })
+        .eq("taller_id", taller!.id)
+        .neq("estado", "aceptado").neq("estado", "rechazado")
+        .order("created_at", { ascending: false }).limit(5);
+      if (error) throw error;
+      return { items: data ?? [], total: count ?? 0 };
+    },
+  });
 
   return (
     <div className="space-y-6">
@@ -35,6 +50,23 @@ function AsistentePage() {
         </div>
         <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isFetching}><RefreshCw className={`mr-2 size-4 ${isFetching ? "animate-spin" : ""}`} /> Actualizar</Button>
       </header>
+
+      <section className="space-y-3 rounded-2xl border border-amber-500/30 bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-amber-600" /> Solicitudes de garantía</h2><p className="text-sm text-muted-foreground">Avisos de clientes que pidieron revisar una reparación en garantía.</p></div>
+          <span className="rounded-full bg-amber-500/10 px-3 py-1 text-sm font-semibold">{reclamosGarantia.data?.total ?? 0} pendientes</span>
+        </div>
+        {reclamosGarantia.isLoading ? <p className="text-sm text-muted-foreground">Consultando solicitudes…</p>
+          : reclamosGarantia.error ? <p className="text-sm text-destructive">No se pudieron consultar las solicitudes de garantía.</p>
+          : reclamosGarantia.data?.total ? <div className="space-y-2">
+            {reclamosGarantia.data.items.map((reclamo: { id: string; descripcion_cliente: string; estado: string; created_at: string }) => <article key={reclamo.id} className="rounded-lg border p-3">
+              <p className="text-xs text-muted-foreground">{new Date(reclamo.created_at).toLocaleString("es-AR")} · {reclamo.estado === "evaluando" ? "En evaluación" : "Nueva solicitud"}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm">{reclamo.descripcion_cliente}</p>
+            </article>)}
+            <Link to="/panel/garantias" className="inline-flex items-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Revisar solicitudes en Garantías</Link>
+          </div>
+          : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No hay solicitudes de garantía pendientes.</p>}
+      </section>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5">
         <div className="flex items-center gap-2"><BellRing className="size-5 text-primary" /><h2 className="font-semibold">Resumen de hoy</h2></div>

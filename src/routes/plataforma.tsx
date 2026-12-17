@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Loader2, ShieldCheck, RefreshCw, Wrench } from "lucide-react";
+import { Loader2, ShieldCheck, RefreshCw, Wrench, ArrowLeft } from "lucide-react";
 
 type Overview = {
   config: {
@@ -144,7 +144,7 @@ function Plataforma() {
             <div className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench /></div>
             <div><p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">R&M Motors Manager</p><h1 className="text-2xl font-bold">Administración central</h1></div>
           </div>
-          <Button variant="outline" onClick={() => void cargar()}><RefreshCw className="mr-2 size-4" />Actualizar</Button>
+          <div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link to="/panel"><ArrowLeft className="mr-2 size-4" />Volver al panel</Link></Button><Button variant="outline" onClick={() => void cargar()}><RefreshCw className="mr-2 size-4" />Actualizar</Button></div>
         </header>
 
         <section className="rounded-2xl border bg-card p-5">
