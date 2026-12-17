@@ -540,7 +540,7 @@ function OrdenesPage() {
           </table>
 
           <div className="section-title">OBSERVACIONES / DIAGNÓSTICO</div>
-          <div className="min-h-20 border border-neutral-300 p-3 text-xs whitespace-pre-wrap">{o.descripcion || ""}<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div>
+          <div className="min-h-20 border border-neutral-300 p-3 text-xs">________________________________________________________________________________<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div>
 
           <div className="signature text-xs"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del mecánico responsable</div></div>
           <div className="footer">R&M MOTORS &nbsp; | &nbsp; Donde la pasión y la confianza se encuentran</div>
