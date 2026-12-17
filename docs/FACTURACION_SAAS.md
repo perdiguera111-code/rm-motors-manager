@@ -100,10 +100,12 @@ La administración de facturación pertenece a la plataforma, no a cada taller. 
 - [x] Panel de administración de plataforma (ruta privada `/plataforma`, protegida por `app_metadata.platform_admin`).
 - [x] Pantalla de compra y estado de cuenta del taller (`/panel/facturacion`).
 - [x] Primer backend de checkout Mercado Pago y webhooks verificados, listo para configurar y probar en sandbox.
-- [ ] Adaptar y probar la facturación por organización y el tarifario escalonado por sucursales activas.
-- [ ] Registrar aceptación expresa del aumento antes de incorporar sucursales facturables adicionales.
+- [x] Implementar una suscripción canónica por organización y una factura consolidada, con base mensual y adicional por sucursal activa.
+- [x] Calcular ARS 200.000 por hasta 3 sucursales y ARS 100.000 por cada sucursal activa adicional.
+- [x] Solicitar aceptación expresa antes de crear o reactivar sucursales que requieren un nuevo precio mensual; actualizar Mercado Pago y registrar la aceptación.
+- [x] Sincronizar el importe futuro al archivar o desactivar sucursales, respetando los pagos ya generados.
 - [ ] Pruebas integrales de webhooks, idempotencia, conciliación y eventos fuera de orden.
 - [ ] Pruebas end-to-end y revisión de seguridad.
 - [ ] Configuración de precios y activación en producción.
 
-La migración y las Edge Functions sólo deben probarse primero en Supabase local/desarrollo. No se aplicó a producción y no hay cobros reales activos. Para configurar secretos y asignar el administrador central, seguir `supabase/functions/README.md`. La integración de renovación requiere pruebas de extremo a extremo con las credenciales sandbox antes de habilitar ventas.
+La implementación por organización está agregada al repositorio, pero todavía requiere pruebas en Supabase local/desarrollo. La migración nueva crea `suscripciones_empresa` como fuente canónica; las suscripciones históricas que permanezcan en `suscripciones_taller` requieren conciliación manual antes de migrar organizaciones con cobros existentes, porque no se deben modificar montos recurrentes del proveedor sin verificar cada cuenta. No se aplicó a producción y no hay cobros reales activos. Para configurar secretos y asignar el administrador central, seguir `supabase/functions/README.md`. La integración de renovación requiere pruebas de extremo a extremo con credenciales sandbox, eventos duplicados/fuera de orden y conciliación antes de habilitar ventas.
