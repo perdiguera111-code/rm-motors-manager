@@ -514,7 +514,7 @@ function OrdenesPage() {
           </div>
 
           <table className="mt-3 text-xs"><tbody>
-            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "No registrado"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo,v?.anio].filter(Boolean).join(" ") || "—"}</td></tr>
+            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "No registrado"}</td><td><b>Vehículo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "—"}</td></tr>
             <tr><td><b>Patente:</b> {v?.patente ?? "—"}</td><td><b>Motor:</b> {v?.motor ?? "—"}</td></tr>
             <tr><td><b>Teléfono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "—" : "—"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "—"}</td></tr>
             <tr><td colSpan={2}><b>Chasis / VIN:</b> {v?.vin ?? "—"} <span className="ml-4"><b>Mecánico responsable:</b> {o.mecanico_id ? nombresUsuarios.get(o.mecanico_id) ?? "Integrante asignado" : o.empleado_taller_id ? nombresEmpleados.get(o.empleado_taller_id) ?? "Empleado interno" : "Sin asignar"}</span></td></tr>
