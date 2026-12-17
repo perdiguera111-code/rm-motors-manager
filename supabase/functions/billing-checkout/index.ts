@@ -161,6 +161,38 @@ Deno.serve(async (request) => {
     return json({ ok: true, sucursales_facturadas: nuevasSucursales, importe_total_centavos: nuevoTotal });
   }
 
+  if (action === "rollback-branch-price") {
+    const { data: subscription } = await admin.from("suscripciones_empresa")
+      .select("modalidad,estado,id_suscripcion_proveedor")
+      .eq("empresa_id", empresaId).maybeSingle();
+    if (!subscription || subscription.modalidad !== "mensual" || subscription.estado !== "activa" || !subscription.id_suscripcion_proveedor) {
+      return json({ ok: true, skipped: true });
+    }
+    const { data: config } = await admin.from("configuracion_comercial")
+      .select("precio_mensual_centavos,sucursales_incluidas,precio_sucursal_adicional_centavos")
+      .eq("id", true).single();
+    const base = Number(config?.precio_mensual_centavos ?? 0);
+    const incluidas = Number(config?.sucursales_incluidas ?? 3);
+    const adicional = Number(config?.precio_sucursal_adicional_centavos ?? 10000000);
+    const totalActual = base + Math.max(0, sucursalesActivas - incluidas) * adicional;
+    const mpRollback = await fetch("https://api.mercadopago.com/preapproval/" + encodeURIComponent(subscription.id_suscripcion_proveedor), {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + mpToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ auto_recurring: { transaction_amount: totalActual / 100 } }),
+    });
+    if (!mpRollback.ok) return json({ error: "No se pudo revertir el importe en Mercado Pago. Contactá soporte antes de continuar." }, 502);
+    const { error: rollbackError } = await admin.from("suscripciones_empresa").update({
+      sucursales_facturadas: sucursalesActivas,
+      precio_base_centavos: base,
+      adicional_centavos: Math.max(0, sucursalesActivas - incluidas) * adicional,
+      importe_total_centavos: totalActual,
+    }).eq("empresa_id", empresaId);
+    if (rollbackError) return json({ error: "Mercado Pago fue revertido, pero no se pudo sincronizar el plan interno." }, 500);
+    await admin.from("aceptaciones_precio_sucursal").update({ consumido_en: new Date().toISOString() })
+      .eq("empresa_id", empresaId).eq("usuario_id", user.id).is("consumido_en", null);
+    return json({ ok: true, importe_total_centavos: totalActual });
+  }
+
   if (action === "request-payment-help") {
     const motivo = typeof body.motivo === "string" ? body.motivo.trim() : "";
     const available = body.importe_disponible_centavos == null ? null : Number(body.importe_disponible_centavos);
