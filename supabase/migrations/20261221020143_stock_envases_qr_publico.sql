@@ -180,8 +180,6 @@ BEGIN
     nullif(trim(p_marca),''), nullif(trim(p_color),''), nullif(trim(p_identificador),'')) RETURNING id INTO v_envase;
 
   IF p_litros_iniciales > 0 THEN
-    UPDATE public.stock_productos SET cantidad = cantidad + p_litros_iniciales
-    WHERE id = p_producto_id AND taller_id = v_taller;
     INSERT INTO public.stock_movimientos(taller_id, producto_id, tipo, cantidad, cantidad_anterior, cantidad_resultante, motivo, usuario_id, envase_id)
     VALUES (v_taller, p_producto_id, 'entrada', p_litros_iniciales, v_anterior, v_anterior + p_litros_iniciales, 'Carga inicial de envase', auth.uid(), v_envase);
   END IF;
@@ -306,7 +304,6 @@ BEGIN
   v_despues := v_antes - p_litros;
   UPDATE public.stock_envases SET litros_restantes = litros_restantes - p_litros, updated_at = now()
   WHERE id = v_envase.id AND taller_id = v_taller;
-  UPDATE public.stock_productos SET cantidad = v_despues WHERE id = v_producto.id AND taller_id = v_taller;
 
   INSERT INTO public.stock_movimientos(
     taller_id, producto_id, tipo, cantidad, cantidad_anterior, cantidad_resultante, motivo,
