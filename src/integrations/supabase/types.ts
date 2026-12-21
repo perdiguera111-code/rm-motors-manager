@@ -1178,6 +1178,7 @@ export type Database = {
           created_at: string
           empleado_nombre: string | null
           empleado_user_id: string | null
+          empleado_taller_id: string | null
           envase_id: string | null
           id: string
           motivo: string
@@ -1196,6 +1197,7 @@ export type Database = {
           created_at?: string
           empleado_nombre?: string | null
           empleado_user_id?: string | null
+          empleado_taller_id?: string | null
           envase_id?: string | null
           id?: string
           motivo: string
