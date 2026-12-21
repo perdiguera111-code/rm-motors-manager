@@ -12,14 +12,707 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as PlataformaRouteImport } from './routes/plataforma'
 import { Route as AuthenticatedConfigurarRouteImport } from './routes/_authenticated/configurar'
 import { Route as AuthenticatedPanelRouteImport } from './routes/_authenticated/panel'
-import { Route as AuthRestablecerRouteImport } from './routes/auth.restablecer'
 import { Route as HistorialTokenRouteImport } from './routes/historial.$token'
 import { Route as RevisionTokenRouteImport } from './routes/revision.$token'
-import { Route as StockPublicoTokenRouteImport } from './routes/stock-publico.$token'
+import { Route as PlataformaRouteImport } from './routes/plataforma'
+import { Route as AuthenticatedPanelFacturacionRouteImport } from './routes/_authenticated/panel/facturacion'
+import { Route as AuthenticatedPanelIaRouteImport } from './routes/_authenticated/panel/ia'
+import { Route as AuthenticatedPanelHerramientasExternasRouteImport } from './routes/_authenticated/panel/herramientas-externas'
+import { Route as AuthenticatedPanelRevisionesRouteImport } from './routes/_authenticated/panel/revisiones'
+import { Route as AuthenticatedPanelHerramientasMecanicoRouteImport } from './routes/_authenticated/panel/herramientas-mecanico'
 import { Route as AuthenticatedPanelIndexRouteImport } from './routes/_authenticated/panel/index'
-import { Route as AuthenticatedPanelAuditoriaRouteImport } from './routes/_authenticated/panel/auditoria'
 import { Route as AuthenticatedPanelCajaRouteImport } from './routes/_authenticated/panel/caja'
-import { Route as ¶»§q«^uÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½Á•…Ñ¥¹…ÌœèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±A•…Ñ¥¹…ÍI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½ÁÉ•ÍÕÁÕ•ÍÑ½ÌœèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±AÉ•ÍÕÁÕ•ÍÑ½ÍI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½É•½É‘…Ñ½É¥½ÌœèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±I•½É‘…Ñ½É¥½ÍI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½É•Ù¥Í¥½¹•ÌœèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±I•Ù¥Í¥½¹•ÍI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½ÍÑ½¬œèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±MÑ½­I½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½ÑÕÉ¹½ÌœèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±QÕÉ¹½ÍI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°¼œèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±%¹‘•áI½ÕÑ”(€€œ½}…ÕÑ¡•¹Ñ¥…Ñ•½Á…¹•°½Ù•¡¥Õ±½Ì¼‘¥œèÑåÁ•½˜ÕÑ¡•¹Ñ¥…Ñ•‘A…¹•±Y•¡¥Õ±½Í%‘I½ÕÑ”)ô)•áÁ½ÉÐ¥¹Ñ•É™…”¥±•I½ÕÑ•QåÁ•Ìì(€™¥±•I½ÕÑ•Í	åÕ±±A…Ñ è¥±•I½ÕÑ•Í	åÕ±±A…Ñ (€™Õ±±A…Ñ¡Ìè(€€€ð€œ¼œ(€€€ð€œ½…ÕÑ œ(€€€ð€œ½Á±…Ñ…™½Éµ„œ(€€€ð€œ½½¹™¥ÕÉ…Èœ(€€€ð€œ½Á…¹•°œ(€€€ð€œ½…ÕÑ ½É•ÍÑ…‰±••Èœ(€€€ð€œ½¡¥ÍÑ½É¥…°¼‘Ñ½­•¸œ(€€€ð€œ½É•Ù¥Í¥½¸¼‘Ñ½­•¸œ(€€€ð€œ½ÍÑ½¬µÁÕ‰±¥¼¼‘Ñ½­•¸œ(€€€ð€œ½Á…¹•°½…Õ‘¥Ñ½É¥„œ(€€€ð€œ½Á…¹•°½…©„œ(€€€ð€œ½Á…¹•°½±¥•¹Ñ•Ìœ(€€€ð€œ½Á…¹•°½½‘¥½ÌµÅÈœ(€€€ð€œ½Á…¹•°½½¹™¥ÕÉ…¥½¸œ(€€€ð€œ½Á…¹•°½‘¥…¹½ÍÑ¥¼œ(€€€ð€œ½Á…¹•°½•µÁ±•…‘½Ìœ(€€€ð€œ½Á…¹•°½™…ÑÕÉ…¥½¸œ(€€€ð€œ½Á…¹•°½…É…¹Ñ¥…Ìœ(€€€ð€œ½Á…¹•°½¡•ÉÉ…µ¥•¹Ñ…Ìµ•áÑ•É¹…Ìœ(€€€ð€œ½Á…¹•°½¡•ÉÉ…µ¥•¹Ñ…Ìµµ•…¹¥¼œ(€€€ð€œ½Á…¹•°½¡¥ÍÑ½É¥…°œ(€€€ð€œ½Á…¹•°½¥„œ(€€€ð€œ½Á…¹•°½½É‘•¹•Ìœ(€€€ð€œ½Á…¹•°½Á…Á•±•É„œ(€€€ð€œ½Á…¹•°½Á•…Ñ¥¹…Ìœ(€€€ð€œ½Á…¹•°½ÁÉ•ÍÕÁÕ•ÍÑ½Ìœ(€€€ð€œ½Á…¹•°½É•½É‘…Ñ½É¥½Ìœ(€€€ð€œ½Á…¹•°½É•Ù¥Í¥½¹•Ìœ(€€€ð€œ½Á…¹•°½ÍÑ½¬œ(€€€ð€œ½Á…¹•°½ÑÕÉ¹½Ìœ(€€€ð€œ½Á…¹•°¼œ(€€€ð€œ½Á…¹•°½Ù•¡¥Õ±½Ì¼‘¥œ(€™¥±•I½ÕÑ•Í	åQ¼êÚîÆ­y
+import { Route as AuthenticatedPanelClientesRouteImport } from './routes/_authenticated/panel/clientes'
+import { Route as AuthenticatedPanelConfiguracionRouteImport } from './routes/_authenticated/panel/configuracion'
+import { Route as AuthenticatedPanelAuditoriaRouteImport } from './routes/_authenticated/panel/auditoria'
+import { Route as AuthenticatedPanelPapeleraRouteImport } from './routes/_authenticated/panel/papelera'
+import { Route as AuthenticatedPanelOrdenesRouteImport } from './routes/_authenticated/panel/ordenes'
+import { Route as AuthenticatedPanelStockRouteImport } from './routes/_authenticated/panel/stock'
+import { Route as AuthenticatedPanelTurnosRouteImport } from './routes/_authenticated/panel/turnos'
+import { Route as AuthenticatedPanelVehiculosIdRouteImport } from './routes/_authenticated/panel/vehiculos.$id'
+import { Route as AuthenticatedPanelDiagnosticoRouteImport } from './routes/_authenticated/panel/diagnostico'
+import { Route as AuthenticatedPanelRecordatoriosRouteImport } from './routes/_authenticated/panel/recordatorios'
+import { Route as AuthenticatedPanelPegatinasRouteImport } from './routes/_authenticated/panel/pegatinas'
+import { Route as AuthenticatedPanelGarantiasRouteImport } from './routes/_authenticated/panel/garantias'
+import { Route as AuthenticatedPanelPresupuestosRouteImport } from './routes/_authenticated/panel/presupuestos'
+import { Route as AuthenticatedPanelCodigosQrRouteImport } from './routes/_authenticated/panel/codigos-qr'
+import { Route as AuthenticatedPanelHistorialRouteImport } from './routes/_authenticated/panel/historial'
+import { Route as AuthenticatedPanelEmpleadosRouteImport } from './routes/_authenticated/panel/empleados'
+
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedConfigurarRoute = AuthenticatedConfigurarRouteImport.update({
+  id: '/configurar',
+  path: '/configurar',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPanelRoute = AuthenticatedPanelRouteImport.update({
+  id: '/panel',
+  path: '/panel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const PlataformaRoute = PlataformaRouteImport.update({
+  id: '/plataforma',
+  path: '/plataforma',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistorialTokenRoute = HistorialTokenRouteImport.update({
+  id: '/historial/$token',
+  path: '/historial/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevisionTokenRoute = RevisionTokenRouteImport.update({
+  id: '/revision/$token',
+  path: '/revision/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedPanelIndexRoute = AuthenticatedPanelIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelCajaRoute = AuthenticatedPanelCajaRouteImport.update({
+  id: '/caja',
+  path: '/caja',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelClientesRoute =
+  AuthenticatedPanelClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelConfiguracionRoute =
+  AuthenticatedPanelConfiguracionRouteImport.update({
+    id: '/configuracion',
+    path: '/configuracion',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelAuditoriaRoute = AuthenticatedPanelAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelPapeleraRoute = AuthenticatedPanelPapeleraRouteImport.update({
+  id: '/papelera',
+  path: '/papelera',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelOrdenesRoute =
+  AuthenticatedPanelOrdenesRouteImport.update({
+    id: '/ordenes',
+    path: '/ordenes',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelRevisionesRoute = AuthenticatedPanelRevisionesRouteImport.update({
+  id: '/revisiones',
+  path: '/revisiones',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelHerramientasMecanicoRoute = AuthenticatedPanelHerramientasMecanicoRouteImport.update({
+  id: '/herramientas-mecanico',
+  path: '/herramientas-mecanico',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelStockRoute = AuthenticatedPanelStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelTurnosRoute =
+  AuthenticatedPanelTurnosRouteImport.update({
+    id: '/turnos',
+    path: '/turnos',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelFacturacionRoute = AuthenticatedPanelFacturacionRouteImport.update({
+  id: '/facturacion',
+  path: '/facturacion',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelIaRoute = AuthenticatedPanelIaRouteImport.update({
+  id: '/ia',
+  path: '/ia',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelHerramientasExternasRoute = AuthenticatedPanelHerramientasExternasRouteImport.update({
+  id: '/herramientas-externas',
+  path: '/herramientas-externas',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelVehiculosIdRoute =
+  AuthenticatedPanelVehiculosIdRouteImport.update({
+    id: '/vehiculos/$id',
+    path: '/vehiculos/$id',
+    getParentRoute: () => AuthenticatedPanelRoute,
+  } as any)
+const AuthenticatedPanelDiagnosticoRoute = AuthenticatedPanelDiagnosticoRouteImport.update({
+  id: '/diagnostico',
+  path: '/diagnostico',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelRecordatoriosRoute = AuthenticatedPanelRecordatoriosRouteImport.update({
+  id: '/recordatorios',
+  path: '/recordatorios',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelPegatinasRoute = AuthenticatedPanelPegatinasRouteImport.update({
+  id: '/pegatinas',
+  path: '/pegatinas',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelGarantiasRoute = AuthenticatedPanelGarantiasRouteImport.update({
+  id: '/garantias',
+  path: '/garantias',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelPresupuestosRoute = AuthenticatedPanelPresupuestosRouteImport.update({
+  id: '/presupuestos',
+  path: '/presupuestos',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelCodigosQrRoute = AuthenticatedPanelCodigosQrRouteImport.update({
+  id: '/codigos-qr',
+  path: '/codigos-qr',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelHistorialRoute = AuthenticatedPanelHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+const AuthenticatedPanelEmpleadosRoute = AuthenticatedPanelEmpleadosRouteImport.update({
+  id: '/empleados',
+  path: '/empleados',
+  getParentRoute: () => AuthenticatedPanelRoute,
+} as any)
+
+export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/configurar': typeof AuthenticatedConfigurarRoute
+  '/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
+  '/plataforma': typeof PlataformaRoute
+  '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/panel/ia': typeof AuthenticatedPanelIaRoute
+  '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
+  '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
+  '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
+  '/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/panel/': typeof AuthenticatedPanelIndexRoute
+  '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
+  '/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+  '/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+}
+export interface FileRoutesByTo {
+  '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/configurar': typeof AuthenticatedConfigurarRoute
+  '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
+  '/plataforma': typeof PlataformaRoute
+  '/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
+  '/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
+  '/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
+  '/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/panel': typeof AuthenticatedPanelIndexRoute
+  '/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
+}
+export interface FileRoutesById {
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/configurar': typeof AuthenticatedConfigurarRoute
+  '/_authenticated/panel': typeof AuthenticatedPanelRouteWithChildren
+  '/historial/$token': typeof HistorialTokenRoute
+  '/revision/$token': typeof RevisionTokenRoute
+  '/plataforma': typeof PlataformaRoute
+  '/_authenticated/panel/caja': typeof AuthenticatedPanelCajaRoute
+  '/_authenticated/panel/clientes': typeof AuthenticatedPanelClientesRoute
+  '/_authenticated/panel/configuracion': typeof AuthenticatedPanelConfiguracionRoute
+  '/_authenticated/panel/auditoria': typeof AuthenticatedPanelAuditoriaRoute
+  '/_authenticated/panel/papelera': typeof AuthenticatedPanelPapeleraRoute
+  '/_authenticated/panel/ordenes': typeof AuthenticatedPanelOrdenesRoute
+  '/_authenticated/panel/revisiones': typeof AuthenticatedPanelRevisionesRoute
+  '/_authenticated/panel/herramientas-mecanico': typeof AuthenticatedPanelHerramientasMecanicoRoute
+  '/_authenticated/panel/stock': typeof AuthenticatedPanelStockRoute
+  '/_authenticated/panel/turnos': typeof AuthenticatedPanelTurnosRoute
+  '/_authenticated/panel/': typeof AuthenticatedPanelIndexRoute
+  '/_authenticated/panel/facturacion': typeof AuthenticatedPanelFacturacionRoute
+  '/_authenticated/panel/ia': typeof AuthenticatedPanelIaRoute
+  '/_authenticated/panel/herramientas-externas': typeof AuthenticatedPanelHerramientasExternasRoute
+  '/_authenticated/panel/vehiculos/$id': typeof AuthenticatedPanelVehiculosIdRoute
+  '/_authenticated/panel/diagnostico': typeof AuthenticatedPanelDiagnosticoRoute
+  '/_authenticated/panel/recordatorios': typeof AuthenticatedPanelRecordatoriosRoute
+  '/_authenticated/panel/garantias': typeof AuthenticatedPanelGarantiasRoute
+  '/_authenticated/panel/presupuestos': typeof AuthenticatedPanelPresupuestosRoute
+  '/_authenticated/panel/codigos-qr': typeof AuthenticatedPanelCodigosQrRoute
+  '/_authenticated/panel/historial': typeof AuthenticatedPanelHistorialRoute
+  '/_authenticated/panel/empleados': typeof AuthenticatedPanelEmpleadosRoute
+  '/_authenticated/panel/pegatinas': typeof AuthenticatedPanelPegatinasRoute
+}
+export interface FileRouteTypes {
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/configurar'
+    | '/panel'
+    | '/historial/$token'
+    | '/revision/$token'
+    | '/plataforma'
+    | '/panel/facturacion'
+    | '/panel/ia'
+    | '/panel/herramientas-externas'
+    | '/panel/caja'
+    | '/panel/clientes'
+    | '/panel/configuracion'
+    | '/panel/auditoria'
+    | '/panel/papelera'
+    | '/panel/ordenes'
+    | '/panel/revisiones'
+    | '/panel/herramientas-mecanico'
+    | '/panel/stock'
+    | '/panel/turnos'
+    | '/panel/'
+    | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
+    | '/panel/diagnostico'
+    | '/panel/recordatorios'
+    | '/panel/garantias'
+    | '/panel/presupuestos'
+    | '/panel/codigos-qr'
+    | '/panel/pegatinas'
+    | '/panel/historial'
+    | '/panel/empleados'
+    | '/panel/diagnostico'
+    | '/panel/recordatorios'
+    | '/panel/garantias'
+    | '/panel/presupuestos'
+    | '/panel/codigos-qr'
+    | '/panel/historial'
+    | '/panel/empleados'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    | '/'
+    | '/auth'
+    | '/configurar'
+    | '/historial/$token'
+    | '/revision/$token'
+    | '/plataforma'
+    | '/panel/facturacion'
+    | '/panel/herramientas-externas'
+    | '/panel/caja'
+    | '/panel/clientes'
+    | '/panel/configuracion'
+    | '/panel/auditoria'
+    | '/panel/papelera'
+    | '/panel/ordenes'
+    | '/panel/revisiones'
+    | '/panel/herramientas-mecanico'
+    | '/panel/stock'
+    | '/panel/turnos'
+    | '/panel'
+    | '/panel/vehiculos/$id'
+    | '/panel/pegatinas'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/configurar'
+    | '/_authenticated/panel'
+    | '/historial/$token'
+    | '/revision/$token'
+    | '/plataforma'
+    | '/_authenticated/panel/caja'
+    | '/_authenticated/panel/clientes'
+    | '/_authenticated/panel/configuracion'
+    | '/_authenticated/panel/auditoria'
+    | '/_authenticated/panel/papelera'
+    | '/_authenticated/panel/ordenes'
+    | '/_authenticated/panel/revisiones'
+    | '/_authenticated/panel/herramientas-mecanico'
+    | '/_authenticated/panel/stock'
+    | '/_authenticated/panel/turnos'
+    | '/_authenticated/panel/'
+    | '/_authenticated/panel/facturacion'
+    | '/_authenticated/panel/ia'
+    | '/_authenticated/panel/herramientas-externas'
+    | '/_authenticated/panel/vehiculos/$id'
+    | '/_authenticated/panel/diagnostico'
+    | '/_authenticated/panel/recordatorios'
+    | '/_authenticated/panel/garantias'
+    | '/_authenticated/panel/presupuestos'
+    | '/_authenticated/panel/codigos-qr'
+    | '/_authenticated/panel/historial'
+    | '/_authenticated/panel/empleados'
+    | '/_authenticated/panel/pegatinas'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  HistorialTokenRoute: typeof HistorialTokenRoute
+  RevisionTokenRoute: typeof RevisionTokenRoute
+  PlataformaRoute: typeof PlataformaRoute
+}
+
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/configurar': {
+      id: '/_authenticated/configurar'
+      path: '/configurar'
+      fullPath: '/configurar'
+      preLoaderRoute: typeof AuthenticatedConfigurarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/panel': {
+      id: '/_authenticated/panel'
+      path: '/panel'
+      fullPath: '/panel'
+      preLoaderRoute: typeof AuthenticatedPanelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/plataforma': {
+      id: '/plataforma'
+      path: '/plataforma'
+      fullPath: '/plataforma'
+      preLoaderRoute: typeof PlataformaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/historial/$token': {
+      id: '/historial/$token'
+      path: '/historial/$token'
+      fullPath: '/historial/$token'
+      preLoaderRoute: typeof HistorialTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revision/$token': {
+      id: '/revision/$token'
+      path: '/revision/$token'
+      fullPath: '/revision/$token'
+      preLoaderRoute: typeof RevisionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/panel/': {
+      id: '/_authenticated/panel/'
+      path: '/'
+      fullPath: '/panel/'
+      preLoaderRoute: typeof AuthenticatedPanelIndexRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/caja': {
+      id: '/_authenticated/panel/caja'
+      path: '/caja'
+      fullPath: '/panel/caja'
+      preLoaderRoute: typeof AuthenticatedPanelCajaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/clientes': {
+      id: '/_authenticated/panel/clientes'
+      path: '/clientes'
+      fullPath: '/panel/clientes'
+      preLoaderRoute: typeof AuthenticatedPanelClientesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/configuracion': {
+      id: '/_authenticated/panel/configuracion'
+      path: '/configuracion'
+      fullPath: '/panel/configuracion'
+      preLoaderRoute: typeof AuthenticatedPanelConfiguracionRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/papelera': {
+      id: '/_authenticated/panel/papelera'
+      path: '/papelera'
+      fullPath: '/panel/papelera'
+      preLoaderRoute: typeof AuthenticatedPanelPapeleraRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/auditoria': {
+      id: '/_authenticated/panel/auditoria'
+      path: '/auditoria'
+      fullPath: '/panel/auditoria'
+      preLoaderRoute: typeof AuthenticatedPanelAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/ordenes': {
+      id: '/_authenticated/panel/ordenes'
+      path: '/ordenes'
+      fullPath: '/panel/ordenes'
+      preLoaderRoute: typeof AuthenticatedPanelOrdenesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/revisiones': {
+      id: '/_authenticated/panel/revisiones'
+      path: '/revisiones'
+      fullPath: '/panel/revisiones'
+      preLoaderRoute: typeof AuthenticatedPanelRevisionesRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/herramientas-mecanico': {
+      id: '/_authenticated/panel/herramientas-mecanico'
+      path: '/herramientas-mecanico'
+      fullPath: '/panel/herramientas-mecanico'
+      preLoaderRoute: typeof AuthenticatedPanelHerramientasMecanicoRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/stock': {
+      id: '/_authenticated/panel/stock'
+      path: '/stock'
+      fullPath: '/panel/stock'
+      preLoaderRoute: typeof AuthenticatedPanelStockRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/turnos': {
+      id: '/_authenticated/panel/turnos'
+      path: '/turnos'
+      fullPath: '/panel/turnos'
+      preLoaderRoute: typeof AuthenticatedPanelTurnosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/ia': {
+      id: '/_authenticated/panel/ia'
+      path: '/ia'
+      fullPath: '/panel/ia'
+      preLoaderRoute: typeof AuthenticatedPanelIaRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/facturacion': {
+      id: '/_authenticated/panel/facturacion'
+      path: '/facturacion'
+      fullPath: '/panel/facturacion'
+      preLoaderRoute: typeof AuthenticatedPanelFacturacionRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/herramientas-externas': {
+      id: '/_authenticated/panel/herramientas-externas'
+      path: '/herramientas-externas'
+      fullPath: '/panel/herramientas-externas'
+      preLoaderRoute: typeof AuthenticatedPanelHerramientasExternasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/vehiculos/$id': {
+      id: '/_authenticated/panel/vehiculos/$id'
+      path: '/vehiculos/$id'
+      fullPath: '/panel/vehiculos/$id'
+      preLoaderRoute: typeof AuthenticatedPanelVehiculosIdRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/diagnostico': {
+      id: '/_authenticated/panel/diagnostico'
+      path: '/diagnostico'
+      fullPath: '/panel/diagnostico'
+      preLoaderRoute: typeof AuthenticatedPanelDiagnosticoRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/recordatorios': {
+      id: '/_authenticated/panel/recordatorios'
+      path: '/recordatorios'
+      fullPath: '/panel/recordatorios'
+      preLoaderRoute: typeof AuthenticatedPanelRecordatoriosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/garantias': {
+      id: '/_authenticated/panel/garantias'
+      path: '/garantias'
+      fullPath: '/panel/garantias'
+      preLoaderRoute: typeof AuthenticatedPanelGarantiasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/presupuestos': {
+      id: '/_authenticated/panel/presupuestos'
+      path: '/presupuestos'
+      fullPath: '/panel/presupuestos'
+      preLoaderRoute: typeof AuthenticatedPanelPresupuestosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/codigos-qr': {
+      id: '/_authenticated/panel/codigos-qr'
+      path: '/codigos-qr'
+      fullPath: '/panel/codigos-qr'
+      preLoaderRoute: typeof AuthenticatedPanelCodigosQrRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/historial': {
+      id: '/_authenticated/panel/historial'
+      path: '/historial'
+      fullPath: '/panel/historial'
+      preLoaderRoute: typeof AuthenticatedPanelHistorialRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/pegatinas': {
+      id: '/_authenticated/panel/pegatinas'
+      path: '/pegatinas'
+      fullPath: '/panel/pegatinas'
+      preLoaderRoute: typeof AuthenticatedPanelPegatinasRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+    '/_authenticated/panel/empleados': {
+      id: '/_authenticated/panel/empleados'
+      path: '/empleados'
+      fullPath: '/panel/empleados'
+      preLoaderRoute: typeof AuthenticatedPanelEmpleadosRouteImport
+      parentRoute: typeof AuthenticatedPanelRoute
+    }
+  }
+}
+
+interface AuthenticatedPanelRouteChildren {
+  AuthenticatedPanelCajaRoute: typeof AuthenticatedPanelCajaRoute
+  AuthenticatedPanelClientesRoute: typeof AuthenticatedPanelClientesRoute
+  AuthenticatedPanelConfiguracionRoute: typeof AuthenticatedPanelConfiguracionRoute
+  AuthenticatedPanelAuditoriaRoute: typeof AuthenticatedPanelAuditoriaRoute
+  AuthenticatedPanelPapeleraRoute: typeof AuthenticatedPanelPapeleraRoute
+  AuthenticatedPanelOrdenesRoute: typeof AuthenticatedPanelOrdenesRoute
+  AuthenticatedPanelRevisionesRoute: typeof AuthenticatedPanelRevisionesRoute
+  AuthenticatedPanelHerramientasMecanicoRoute: typeof AuthenticatedPanelHerramientasMecanicoRoute
+  AuthenticatedPanelStockRoute: typeof AuthenticatedPanelStockRoute
+  AuthenticatedPanelTurnosRoute: typeof AuthenticatedPanelTurnosRoute
+  AuthenticatedPanelFacturacionRoute: typeof AuthenticatedPanelFacturacionRoute
+  AuthenticatedPanelIaRoute: typeof AuthenticatedPanelIaRoute
+  AuthenticatedPanelHerramientasExternasRoute: typeof AuthenticatedPanelHerramientasExternasRoute
+  AuthenticatedPanelIndexRoute: typeof AuthenticatedPanelIndexRoute
+  AuthenticatedPanelVehiculosIdRoute: typeof AuthenticatedPanelVehiculosIdRoute
+  AuthenticatedPanelDiagnosticoRoute: typeof AuthenticatedPanelDiagnosticoRoute
+  AuthenticatedPanelRecordatoriosRoute: typeof AuthenticatedPanelRecordatoriosRoute
+  AuthenticatedPanelGarantiasRoute: typeof AuthenticatedPanelGarantiasRoute
+  AuthenticatedPanelPresupuestosRoute: typeof AuthenticatedPanelPresupuestosRoute
+  AuthenticatedPanelCodigosQrRoute: typeof AuthenticatedPanelCodigosQrRoute
+  AuthenticatedPanelHistorialRoute: typeof AuthenticatedPanelHistorialRoute
+  AuthenticatedPanelEmpleadosRoute: typeof AuthenticatedPanelEmpleadosRoute
+  AuthenticatedPanelPegatinasRoute: typeof AuthenticatedPanelPegatinasRoute
+}
+
+const AuthenticatedPanelRouteChildren: AuthenticatedPanelRouteChildren = {
+  AuthenticatedPanelCajaRoute: AuthenticatedPanelCajaRoute,
+  AuthenticatedPanelClientesRoute: AuthenticatedPanelClientesRoute,
+  AuthenticatedPanelConfiguracionRoute: AuthenticatedPanelConfiguracionRoute,
+  AuthenticatedPanelAuditoriaRoute: AuthenticatedPanelAuditoriaRoute,
+  AuthenticatedPanelPapeleraRoute: AuthenticatedPanelPapeleraRoute,
+  AuthenticatedPanelOrdenesRoute: AuthenticatedPanelOrdenesRoute,
+  AuthenticatedPanelRevisionesRoute: AuthenticatedPanelRevisionesRoute,
+  AuthenticatedPanelHerramientasMecanicoRoute: AuthenticatedPanelHerramientasMecanicoRoute,
+  AuthenticatedPanelStockRoute: AuthenticatedPanelStockRoute,
+  AuthenticatedPanelTurnosRoute: AuthenticatedPanelTurnosRoute,
+  AuthenticatedPanelFacturacionRoute: AuthenticatedPanelFacturacionRoute,
+  AuthenticatedPanelIaRoute: AuthenticatedPanelIaRoute,
+  AuthenticatedPanelHerramientasExternasRoute: AuthenticatedPanelHerramientasExternasRoute,
+  AuthenticatedPanelIndexRoute: AuthenticatedPanelIndexRoute,
+  AuthenticatedPanelVehiculosIdRoute: AuthenticatedPanelVehiculosIdRoute,
+  AuthenticatedPanelDiagnosticoRoute: AuthenticatedPanelDiagnosticoRoute,
+  AuthenticatedPanelRecordatoriosRoute: AuthenticatedPanelRecordatoriosRoute,
+  AuthenticatedPanelGarantiasRoute: AuthenticatedPanelGarantiasRoute,
+  AuthenticatedPanelPresupuestosRoute: AuthenticatedPanelPresupuestosRoute,
+  AuthenticatedPanelCodigosQrRoute: AuthenticatedPanelCodigosQrRoute,
+  AuthenticatedPanelHistorialRoute: AuthenticatedPanelHistorialRoute,
+  AuthenticatedPanelEmpleadosRoute: AuthenticatedPanelEmpleadosRoute,
+  AuthenticatedPanelPegatinasRoute: AuthenticatedPanelPegatinasRoute,
+}
+
+const AuthenticatedPanelRouteWithChildren =
+  AuthenticatedPanelRoute._addFileChildren(AuthenticatedPanelRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedConfigurarRoute: typeof AuthenticatedConfigurarRoute
+  AuthenticatedPanelRoute: typeof AuthenticatedPanelRouteWithChildren
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedConfigurarRoute: AuthenticatedConfigurarRoute,
+  AuthenticatedPanelRoute: AuthenticatedPanelRouteWithChildren,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  HistorialTokenRoute: HistorialTokenRoute,
+  RevisionTokenRoute: RevisionTokenRoute,
+  PlataformaRoute: PlataformaRoute,
+}
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
