@@ -215,23 +215,10 @@ BEGIN
   JOIN public.stock_productos p ON p.id = e.producto_id AND p.taller_id = e.taller_id
   WHERE e.taller_id = v_taller AND e.activo AND e.litros_restantes > 0;
 
-  SELECT coalesce(jsonb_agg(jsonb_build_object('id', empleados.user_id, 'nombre', empleados.nombre) ORDER BY empleados.nombre), '[]'::jsonb)
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id', e.id, 'nombre', concat_ws(' ', e.nombre, e.apellido)) ORDER BY e.nombre, e.apellido), '[]'::jsonb)
   INTO v_empleados
-  FROM (
-    SELECT DISTINCT u.user_id, coalesce(nullif(u.nombre_visible,''), nullif(u.nombre_perfil,''), 'Empleado del taller') AS nombre
-    FROM (
-      SELECT a.user_id, mp.nombre_visible, pu.nombre AS nombre_perfil
-      FROM public.empresa_sucursal_accesos a
-      JOIN public.perfiles_usuarios pu ON pu.user_id = a.user_id
-      LEFT JOIN public.mecanicos_perfiles mp ON mp.user_id = a.user_id AND mp.taller_id = v_taller
-      WHERE a.taller_id = v_taller
-      UNION ALL
-      SELECT mp.user_id, mp.nombre_visible, pu.nombre
-      FROM public.mecanicos_perfiles mp
-      LEFT JOIN public.perfiles_usuarios pu ON pu.user_id = mp.user_id
-      WHERE mp.taller_id = v_taller
-    ) u
-  ) empleados;
+  FROM public.empleados_taller e
+  WHERE e.taller_id = v_taller AND e.activo;
 
   RETURN jsonb_build_object('taller', v_nombre, 'envases', v_envases, 'empleados', coalesce(v_empleados, '[]'::jsonb));
 END;
