@@ -51,6 +51,13 @@ CREATE TABLE IF NOT EXISTS public.avisos_stock_fluidos (
   UNIQUE(usuario_id, movimiento_id)
 );
 CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_usuario_idx
+CREATE INDEX IF NOT EXISTS stock_envases_producto_idx ON public.stock_envases(producto_id);
+CREATE INDEX IF NOT EXISTS stock_movimientos_envase_idx ON public.stock_movimientos(envase_id);
+CREATE INDEX IF NOT EXISTS stock_movimientos_empleado_taller_idx ON public.stock_movimientos(empleado_taller_id);
+CREATE INDEX IF NOT EXISTS stock_movimientos_empleado_user_idx ON public.stock_movimientos(empleado_user_id);
+CREATE INDEX IF NOT EXISTS stock_qr_accesos_creado_por_idx ON public.stock_qr_accesos(creado_por);
+CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_movimiento_idx ON public.avisos_stock_fluidos(movimiento_id);
+CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_taller_idx ON public.avisos_stock_fluidos(taller_id);
   ON public.avisos_stock_fluidos(usuario_id, taller_id, created_at DESC);
 
 ALTER TABLE public.stock_envases ENABLE ROW LEVEL SECURITY;
@@ -67,21 +74,21 @@ GRANT ALL ON public.stock_envases, public.stock_qr_accesos, public.avisos_stock_
 
 DROP POLICY IF EXISTS "Sucursal consulta envases de fluidos" ON public.stock_envases;
 CREATE POLICY "Sucursal consulta envases de fluidos" ON public.stock_envases
-  FOR SELECT TO authenticated USING (taller_id = public.mi_taller_id());
+  FOR SELECT TO authenticated USING (taller_id = (SELECT public.mi_taller_id()));
 DROP POLICY IF EXISTS "Sucursal elimina envases vacíos" ON public.stock_envases;
 CREATE POLICY "Sucursal elimina envases vacíos" ON public.stock_envases
   FOR DELETE TO authenticated
-  USING (taller_id = public.mi_taller_id() AND litros_restantes = 0);
+  USING (taller_id = (SELECT public.mi_taller_id()) AND litros_restantes = 0);
 
 DROP POLICY IF EXISTS "Usuario consulta sus avisos de fluidos" ON public.avisos_stock_fluidos;
 CREATE POLICY "Usuario consulta sus avisos de fluidos" ON public.avisos_stock_fluidos
   FOR SELECT TO authenticated
-  USING (usuario_id = auth.uid() AND taller_id = public.mi_taller_id());
+  USING (usuario_id = (SELECT auth.uid()) AND taller_id = (SELECT public.mi_taller_id()));
 DROP POLICY IF EXISTS "Usuario marca sus avisos de fluidos" ON public.avisos_stock_fluidos;
 CREATE POLICY "Usuario marca sus avisos de fluidos" ON public.avisos_stock_fluidos
   FOR UPDATE TO authenticated
   USING (usuario_id = auth.uid() AND taller_id = public.mi_taller_id())
-  WITH CHECK (usuario_id = auth.uid() AND taller_id = public.mi_taller_id());
+  WITH CHECK (usuario_id = (SELECT auth.uid()) AND taller_id = (SELECT public.mi_taller_id()));
 
 -- Sólo se almacena el hash del token; el secreto original se entrega al generar o renovar el QR.
 CREATE OR REPLACE FUNCTION public.crear_qr_stock_publico()
