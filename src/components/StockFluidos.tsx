@@ -9,19 +9,198 @@ import { Input } from "@/components/ui/input";
 
 type Producto = { id: string; nombre: string; cantidad: number };
 type Envase = {
-  id: string; producto_id: string; tipo_envase: "tambor" | "bidon" | "otro";
-  capacidad_litros: number; litros_restantes: number; marca: string | null;
-  color: string | null; identificador: string | null; activo: boolean;
-  stock_productos?: { nombre: string } | null;
+  id: string; producto_id: string; tipo_envase: string; capacidad_litros: number;
+  litros_restantes: number; marca: string | null; color: string | null;
+  identificador: string | null; stock_productos?: { nombre: string } | null;
 };
 type Aviso = { id: string; titulo: string; mensaje: string; created_at: string; leido_en: string | null };
-const db = supabase;
-const litros = (value: number) => Number(value).toLocaleString("es-AR", { maximumFractionDigits: 2 });
-const fecha = (value: string) => new Date(value).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+const fmt = (n: number) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 2 });
+const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
 
 export function StockFluidos({ tallerId }: { tallerId: string }) {
   const qc = useQueryClient();
   const [productoId, setProductoId] = useState("");
-  const [tipo, setTipo] = useState<"tambor" | "bidon" | "otro">("tambor");
+  const [tipo, setTipo] = useState("tambor");
   const [capacidad, setCapacidad] = useState("200");
-  const [inicial, setInicial] = useState("200���q�^
+  const [inicial, setInicial] = useState("200");
+  const [marca, setMarca] = useState("");
+  const [color, setColor] = useState("");
+  const [identificador, setIdentificador] = useState("");
+  const [qrUrl, setQrUrl] = useState("");
+
+  const productos = useQuery({
+    queryKey: ["stock-fluidos-productos", tallerId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("stock_productos").select("id,nombre,cantidad").eq("taller_id", tallerId).order("nombre");
+      if (error) throw error;
+      return (data ?? []) as Producto[];
+    },
+  });
+  const estadoQr = useQuery({
+    queryKey: ["stock-qr-activo", tallerId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("estado_qr_stock_publico");
+      if (error) throw error;
+      return data;
+    },
+  });
+  const envases = useQuery({
+    queryKey: ["stock-envases", tallerId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("stock_envases")
+        .select("id,producto_id,tipo_envase,capacidad_litros,litros_restantes,marca,color,identificador,stock_productos(nombre)")
+        .eq("taller_id", tallerId).eq("activo", true).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Envase[];
+    },
+  });
+  const avisos = useQuery({
+    queryKey: ["avisos-stock-fluidos", tallerId], refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("avisos_stock_fluidos")
+        .select("id,titulo,mensaje,created_at,leido_en").eq("taller_id", tallerId)
+        .order("created_at", { ascending: false }).limit(12);
+      if (error) throw error;
+      return (data ?? []) as Aviso[];
+    },
+  });
+  const crearEnvase = useMutation({
+    mutationFn: async () => {
+      const cap = Number(capacidad.replace(",", ".")), inicio = Number(inicial.replace(",", "."));
+      if (!productoId) throw new Error("Elegí el fluido del stock.");
+      if (!Number.isFinite(cap) || cap <= 0 || cap > 2000) throw new Error("La capacidad debe ser mayor a 0 y no superar 2.000 litros.");
+      if (!Number.isFinite(inicio) || inicio < 0 || inicio > cap) throw new Error("Los litros iniciales no pueden superar la capacidad.");
+      const { error } = await supabase.rpc("crear_envase_stock", {
+        p_producto_id: productoId, p_tipo_envase: tipo, p_capacidad_litros: cap,
+        p_litros_iniciales: inicio, p_marca: marca, p_color: color, p_identificador: identificador,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["stock-envases", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-fluidos-productos", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-productos", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-movimientos", tallerId] }),
+      ]);
+      toast.success("Envase agregado al stock");
+      setMarca(""); setColor(""); setIdentificador("");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo crear el envase"),
+  });
+  const eliminarEnvase = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("stock_envases").delete().eq("id", id).eq("taller_id", tallerId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["stock-envases", tallerId] }),
+    onError: () => toast.error("Solo podés retirar envases vacíos."),
+  });
+  const generarQr = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc("crear_qr_stock_publico");
+      if (error) throw error;
+      return window.location.origin + "/stock-publico/" + data;
+    },
+    onSuccess: async (url) => {
+      setQrUrl(url);
+      await qc.invalidateQueries({ queryKey: ["stock-qr-activo", tallerId] });
+      toast.success("QR de esta sucursal generado");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo generar el QR"),
+  });
+  const revocarQr = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("revocar_qr_stock_publico");
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setQrUrl("");
+      await qc.invalidateQueries({ queryKey: ["stock-qr-activo", tallerId] });
+      toast.success("QR revocado");
+    },
+    onError: () => toast.error("No se pudo revocar el QR"),
+  });
+  const marcarLeido = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("avisos_stock_fluidos").update({ leido_en: new Date().toISOString() }).eq("id", id).eq("taller_id", tallerId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["avisos-stock-fluidos", tallerId] }),
+  });
+  const lista = useMemo(() => envases.data ?? [], [envases.data]);
+  const sinLeer = (avisos.data ?? []).filter((a) => !a.leido_en).length;
+
+  return <section className="space-y-5 rounded-xl border bg-card p-4 sm:p-5">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-center gap-2">
+        <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><Droplets className="size-5" /></div>
+        <div><h2 className="text-lg font-bold">Fluidos y envases</h2><p className="text-sm text-muted-foreground">Control individual de tambores, bidones y recipientes.</p></div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => generarQr.mutate()} disabled={generarQr.isPending}>
+          <QrCode className="mr-2 size-4" />{generarQr.isPending ? "Generando…" : estadoQr.data ? "Renovar QR" : "Generar QR"}
+        </Button>
+        {estadoQr.data && <Button variant="ghost" onClick={() => revocarQr.mutate()} disabled={revocarQr.isPending}>Revocar QR</Button>}
+      </div>
+    </div>
+    {estadoQr.data && !qrUrl && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">Esta sucursal ya tiene un QR activo, pero el enlace anterior no se puede recuperar por seguridad. Si necesitás imprimirlo, renovalo; el código anterior dejará de funcionar.</p>}
+    {qrUrl && <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-4 sm:flex-row">
+      <div className="rounded-lg bg-white p-3"><QRCodeSVG value={qrUrl} size={148} level="H" includeMargin /></div>
+      <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
+        <p className="font-semibold">QR público de esta sucursal</p>
+        <p className="text-xs text-muted-foreground">Permite registrar extracciones, sin mostrar datos privados del taller.</p>
+        <p className="break-all text-xs text-muted-foreground">{qrUrl}</p>
+        <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+          <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(qrUrl); toast.success("Enlace copiado"); }}><Copy className="mr-1.5 size-3.5" />Copiar enlace</Button>
+          <Button size="sm" variant="outline" onClick={() => window.open(qrUrl, "_blank", "noopener,noreferrer")}><ExternalLink className="mr-1.5 size-3.5" />Abrir formulario</Button>
+        </div>
+      </div>
+    </div>}
+    <div className="space-y-3 rounded-lg bg-muted/30 p-3">
+      <h3 className="font-semibold">Agregar envase</h3>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="space-y-1 text-sm lg:col-span-2">Fluido / producto
+          <select className="h-10 w-full rounded-md border bg-background px-3" value={productoId} onChange={(e) => setProductoId(e.target.value)}>
+            <option value="">Seleccionar producto…</option>{(productos.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">Tipo de recipiente
+          <select className="h-10 w-full rounded-md border bg-background px-3" value={tipo} onChange={(e) => { const v = e.target.value; setTipo(v); if (v === "tambor") { setCapacidad("200"); setInicial("200"); } else if (v === "bidon") { setCapacidad("20"); setInicial("20"); } }}>
+            <option value="tambor">Tambor</option><option value="bidon">Bidón</option><option value="otro">Otro</option>
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">Capacidad (L)<Input type="number" min="0.01" max="2000" step="0.01" value={capacidad} onChange={(e) => setCapacidad(e.target.value)} /></label>
+        <label className="space-y-1 text-sm">Litros iniciales<Input type="number" min="0" step="0.01" value={inicial} onChange={(e) => setInicial(e.target.value)} /></label>
+        <label className="space-y-1 text-sm">Marca<Input value={marca} onChange={(e) => setMarca(e.target.value)} placeholder="Ej. YPF" /></label>
+        <label className="space-y-1 text-sm">Color / identificación<Input value={color} onChange={(e) => setColor(e.target.value)} placeholder="Ej. azul" /></label>
+        <label className="space-y-1 text-sm">Etiqueta personalizada<Input value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Ej. 10w40 YPF 1" /></label>
+      </div>
+      <Button onClick={() => crearEnvase.mutate()} disabled={crearEnvase.isPending || !productos.data?.length}><Plus className="mr-2 size-4" />{crearEnvase.isPending ? "Guardando…" : "Agregar envase"}</Button>
+    </div>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Envases registrados</h3><span className="text-xs text-muted-foreground">{lista.length} recipientes</span></div>
+      {envases.isLoading ? <div className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Cargando envases…</div>
+      : envases.error ? <p className="text-sm text-destructive">No se pudieron cargar los envases. Verificá que esté aplicada la migración.</p>
+      : lista.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Todavía no hay envases. Agregá un tambor, bidón u otro recipiente.</p>
+      : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lista.map((e) => {
+        const restante = Number(e.litros_restantes), cap = Number(e.capacidad_litros);
+        const pct = cap > 0 ? Math.max(0, Math.min(100, restante / cap * 100)) : 0;
+        return <article key={e.id} className="space-y-3 rounded-xl border p-3">
+          <div className="flex items-start gap-3">
+            <div className="grid size-16 shrink-0 place-items-center rounded-lg bg-muted"><div className={e.tipo_envase === "tambor" ? "h-12 w-8 rounded-md border-2 border-muted-foreground/50 bg-gradient-to-r from-muted-foreground/20 via-muted-foreground/5 to-muted-foreground/20" : e.tipo_envase === "bidon" ? "h-10 w-8 rounded-b-lg rounded-t-md border-2 border-muted-foreground/50 bg-muted-foreground/10" : "h-10 w-10 rounded-lg border-2 border-muted-foreground/50 bg-muted-foreground/10"} /></div>
+            <div className="min-w-0 flex-1"><p className="font-semibold">{e.stock_productos?.nombre ?? "Fluido"}</p><p className="text-xs text-muted-foreground">{e.tipo_envase === "tambor" ? "Tambor" : e.tipo_envase === "bidon" ? "Bidón" : "Otro"} · {e.marca || "Sin marca"}</p><p className="text-xs text-muted-foreground">{[e.color, e.identificador].filter(Boolean).join(" · ") || "Sin etiqueta"}</p></div>
+            <Button size="icon" variant="ghost" aria-label="Retirar envase vacío" disabled={restante > 0} onClick={() => eliminarEnvase.mutate(e.id)}><Trash2 className="size-4" /></Button>
+          </div>
+          <div className="space-y-1.5"><div className="flex items-end justify-between"><span className="text-xs text-muted-foreground">Contenido restante</span><strong className="tabular-nums">{fmt(restante)} / {fmt(cap)} L</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: pct + "%" }} /></div><p className="text-right text-xs text-muted-foreground">{Math.round(pct)}% disponible</p></div>
+        </article>;
+      })}</div>}
+    </div>
+    <div className="space-y-2 border-t pt-4">
+      <div className="flex items-center justify-between"><h3 className="font-semibold">Avisos de extracciones</h3>{sinLeer > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{sinLeer} sin leer</span>}</div>
+      {(avisos.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay extracciones notificadas.</p>
+      : <div className="space-y-2">{avisos.data?.map((a) => <article key={a.id} className="flex items-start gap-3 rounded-lg border p-3"><div className="mt-0.5 text-primary"><Droplets className="size-4" /></div><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{a.titulo}</p><p className="text-sm text-muted-foreground">{a.mensaje}</p><p className="mt-1 text-xs text-muted-foreground">{fecha(a.created_at)}</p></div>{!a.leido_en && <Button size="icon" variant="ghost" aria-label="Marcar aviso como leído" onClick={() => marcarLeido.mutate(a.id)}><Check className="size-4" /></Button>}</article>)}</div>}
+    </div>
+    <p className="flex items-start gap-2 text-xs text-muted-foreground"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />La cantidad total del producto también se actualiza al cargar o extraer litros. Los envases con contenido no se pueden eliminar.</p>
+  </section>;
+}
