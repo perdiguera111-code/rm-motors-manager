@@ -25,4 +25,582 @@ export const Route = createFileRoute("/_authenticated/panel/ordenes")({
   component: OrdenesPage,
   errorComponent: ({ error, reset }) => (
     <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
-      <h1 className="font-display text-xl font-bold">No se¶»§q«^t ¡Ù…±½È¤€ôøÙ…±½È¹Ñ½1½…±•1½İ•É…Í” ‰•Ìˆ¤¹¥¹±Õ‘•Ì¡Ä¤¤ì(€€€ô¤ì(€ô°m½É‘•¹•Ì°Ù•¡¥Õ±½Ì°‰ÕÍÅÕ•‘…=É‘•¸°•ÍÑ…‘½¥±ÑÉ½t¤ì(€½¹ÍĞ…É…¹‘¼€ô½É‘•¹•ÍEÕ•Éä¹¥Í1½…‘¥¹œñğÙ•¡¥Õ±½ÍEÕ•Éä¹¥Í1½…‘¥¹œñğÉ•Á…É…¥½¹•ÍEÕ•Éä¹¥Í1½…‘¥¹œñğ¥Ñ•µÍ=É‘•¹EÕ•Éä¹¥Í1½…‘¥¹œñğÁÉ•ÍÕÁÕ•ÍÑ½ÍY¥¹Õ±…‘½ÍEÕ•Éä¹¥Í1½…‘¥¹œñğÁ…½Í=É‘•¹EÕ•Éä¹¥Í1½…‘¥¹œì(€½¹ÍĞ•ÉÉ½È€ô½É‘•¹•ÍEÕ•Éä¹•ÉÉ½È€üüÙ•¡¥Õ±½ÍEÕ•Éä¹•ÉÉ½È€üüÉ•Á…É…¥½¹•ÍEÕ•Éä¹•ÉÉ½È€üü¥Ñ•µÍ=É‘•¹EÕ•Éä¹•ÉÉ½È€üüÁÉ•ÍÕÁÕ•ÍÑ½ÍY¥¹Õ±…‘½ÍEÕ•Éä¹•ÉÉ½È€üüÁ…½Í=É‘•¹EÕ•Éä¹•ÉÉ½Èì(€½¹ÍĞ¡¥ÍÑ½É¥…±Y•¡¥Õ±¼€ôÙ•¡¥Õ±½%(€€€€ü½É‘•¹•Ì¹™¥±Ñ•È ¡½É‘•¸¤€ôø½É‘•¸¹Ù•¡¥Õ±½}¥€ôôôÙ•¡¥Õ±½%¤¹Í±¥” À°€Ğ¤(€€€€èmtì(€½¹ÍĞÁ…±…‰É…ÍAÉ½‰±•µ„€ô‘•ÍÉ¥Á¥½¸¹Ñ½1½…±•1½İ•É…Í” ‰•Ìˆ¤¹¹½Éµ…±¥é” ‰9ˆ¤¹É•Á±…” ½mqÔÀÌÀÀµqÔÀÌÙ™t½œ°€ˆˆ¤¹ÍÁ±¥Ğ ½my„µèÀ´åt¬¼¤¹™¥±Ñ•È ¡À¤€ôøÀ¹±•¹Ñ €øô€Ğ€˜˜€…l‰Á…É„ˆ°€‰¡…”ˆ°€‰•ÍÑ”ˆ°€‰•ÍÑ„ˆ°€‰Ñ¥•¹”ˆ°€‰Ù•¡¥Õ±¼ˆ°€‰…ÕÑ¼ˆ°€‰Õ…¹‘¼‰t¹¥¹±Õ‘•Ì¡À¤¤ì(€½¹ÍĞ½É‘•¹•ÍA…É…5½ÍÑÉ…È€ôÙ¥ÍÑ…=É‘•¹•Ì€ôôô€‰Ñ…‰±•É¼ˆ€ül¸¸¹½É‘•¹•Í¥±ÑÉ…‘…Ít¹Í½ÉĞ ¡„°ˆ¤€ôøMQ=L¹¥¹‘•á=˜¡„¹•ÍÑ…‘¼…ÌÍÑ…‘½=É‘•¸¤€´MQ=L¹¥¹‘•á=˜¡ˆ¹•ÍÑ…‘¼…ÌÍÑ…‘½=É‘•¸¤¤€è½É‘•¹•Í¥±ÑÉ…‘…Ìì(€½¹ÍĞ…Í½ÍM¥µ¥±…É•Ì€ôÁ…±…‰É…ÍAÉ½‰±•µ„¹±•¹Ñ €ø€À(€€€€ü½É‘•¹•Ì¹™¥±Ñ•È ¡½É‘•¸¤€ôø½É‘•¸¹Ù•¡¥Õ±½}¥€˜˜½É‘•¸¹Ù•¡¥Õ±½}¥€„ôôÙ•¡¥Õ±½%€˜˜½É‘•¸¹‘•ÍÉ¥Á¥½¸¤(€€€€€€¹µ…À ¡½É‘•¸¤€ôøì(€€€€€€€½¹ÍĞÑ•áÑ¼€ô€¡½É‘•¸¹‘•ÍÉ¥Á¥½¸€üü€ˆˆ¤¹Ñ½1½…±•1½İ•É…Í” ‰•Ìˆ¤¹¹½Éµ…±¥é” ‰9ˆ¤¹É•Á±…” ½mqÔÀÌÀÀµqÔÀÌÙ™t½œ°€ˆˆ¤ì(€€€€€€€½¹ÍĞ½¥¹¥‘•¹¥…Ì€ôÁ…±…‰É…ÍAÉ½‰±•µ„¹™¥±Ñ•È ¡Á…±…‰É„¤€ôøÑ•áÑ¼¹¥¹±Õ‘•Ì¡Á…±…‰É„¤¤¹±•¹Ñ ì(€€€€€€€É•ÑÕÉ¸ì½É’ÚîÆ­y×‚ƒãÂçVÖ&W"†WfVçBçF&vWBçfÇVR’ÇÂã’Ò—ÒóãÂöÆ&VÃãÆÆ&VÂ6Æ74æÖSÒ&fÆW‚—FV×2Ö6VçFW"vÓãRFW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#ä6÷7Fò–çFW&æòÄ–çWB&–ÖÆ&VÃÒ$6÷7Fò–çFW&æò"6Æ74æÖSÒ&‚Ó‚rÓ#‚"G—SÒ&çVÖ&W""Ö–ãÒ#"7FWÒ#ã"fÇVS×¶—FVÒæ6÷7Fõ÷Væ—F&–÷Òöä6†ævS×²†WfVçB’Óâ7GVÆ—¦$—FVÔ6÷7Fò†—FVÒæ¶W’Â²6÷7Fõ÷Væ—F&–ó¢ÖF‚æÖ‚ƒÂçVÖ&W"†WfVçBçF&vWBçfÇVR’ÇÂ’Ò—ÒóãÂöÆ&VÃà¢ÆÆ&VÂ6Æ74æÖSÒ&fÆW‚—FV×2Ö6VçFW"vÓãRFW‡B×‡2#ãÆ–çWBG—SÒ&6†V6¶&÷‚"6†V6¶VC×¶—FVÒæ6ö×ÆWFF÷Òöä6†ævS×²†WfVçB’Óâ7GVÆ—¦$—FVÔ6÷7Fò†—FVÒæ¶W’Â²6ö×ÆWFFó¢WfVçBçF&vWBæ6†V6¶VBÒ—Òóâ&VÆ—¦FóÂöÆ&VÃà¢ÂöF—cà¢ÂöF—câ—Ğ¢ÂöF—cçĞ¢ÆF—b6Æ74æÖSÒ&fÆW‚§W7F–g’×7F'BBÓ"#ãÄ'WGFöâG—SÒ&'WGFöâ"f&–çCÒ&÷WFÆ–æR"öä6Æ–6³×¶w&Vv$—FVÔ6÷7F÷ÓãÅÇW26Æ74æÖSÒ'6—¦RÓB"óâw&Vv"&VævÌ;6ãÂô'WGFöããÂöF—cà¢ÆF—b6Æ74æÖSÒ&w&–BvÓ"&÷VæFVBÖÆr&rÖ×WFVBócÓ26Ó¦w&–BÖ6öÇ2Ó"Æs¦w&–BÖ6öÇ2ÓB#ãÆF—cãÇ6Æ74æÖSÒ'FW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#ä6÷7FòW7F–ÖFóÂ÷ãÇ6Æ74æÖSÒ&föçB×6VÖ–&öÆB#ç¶ÖöæW’‡F÷FÄ6÷7F÷4&÷'&F÷"—ÓÂ÷ãÂöF—cãÆF—cãÇ6Æ74æÖSÒ'FW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#ç¶W4÷&FVäFU&W7WVW7Fòò%7V'F÷FÂFR6öæ6WF÷2"¢%&V6–òFRfVçF'ÓÂ÷ãÇ6Æ74æÖSÒ&föçB×6VÖ–&öÆB#ç¶ÖöæW’‡F÷FÅfVçF&÷'&F÷"—ÓÂ÷ãÂöF—cç¶W4÷&FVäFU&W7WVW7FòbcÆF—cãÇ6Æ74æÖSÒ'FW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#åF÷FÂ&ö&FóÂ÷ãÇ6Æ74æÖSÒ&föçB×6VÖ–&öÆB#ç¶ÖöæW’†÷&FVå&6÷7F÷3òçF÷FÂóò—ÓÂ÷ãÂöF—cçÓÆF—cãÇ6Æ74æÖSÒ'FW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#äÖ&v[kºwµç
+      <h1 className="font-display text-xl font-bold">No se pudo cargar esta secciÃ³n</h1>
+      <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <Button type="button" onClick={reset}>Reintentar</Button>
+    </div>
+  ),
+});
+
+type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; km: number | null; cliente_id: string | null; fotoUrl: string | null };
+type Orden = {
+  id: string; numero: number; estado: string; descripcion: string | null;
+  fecha_ingreso: string; fecha_entrega: string | null; fecha_estimada_entrega: string | null;
+  estado_actualizado_en: string; km_ingreso: number | null; total: number;
+  vehiculo_id: string | null; cliente_id: string | null;
+};
+type Reparacion = {
+  id: string; orden_id: string; descripcion: string; descripcion_publica: string;
+  notas_internas: string | null; estado: EstadoReparacion; posicion: number;
+};
+type EventoEstado = {
+  id: string; orden_id?: string; trabajo_id?: string;
+  estado_anterior: string | null; estado_nuevo: string; ocurrido_en: string; actor_id: string | null;
+};
+type ItemOrden = {
+  id: string; orden_id: string; tipo: "reparacion" | "repuesto" | "material";
+  descripcion: string; cantidad: number; costo_unitario: number; precio_unitario: number;
+  completado: boolean; posicion: number; producto_id: string | null;
+};
+type BorradorItemOrden = Omit<ItemOrden, "id" | "orden_id"> & { key: string };
+const money = (value: number) => value.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
+const LABEL: Record<string, string> = {
+  recibido: "VehÃ­culo recibido", diagnostico: "En diagnÃ³stico",
+  esperando_autorizacion: "Esperando autorizaciÃ³n", reparacion: "En reparaciÃ³n",
+  esperando_repuestos: "Esperando repuestos", pruebas: "En pruebas",
+  listo_para_retirar: "Listo para entregar", completado: "Completado",
+  entregado: "Entregado", cancelado: "Cancelado", pendiente: "Pendiente",
+};
+const ESTADOS: EstadoOrden[] = [
+  "recibido", "diagnostico", "esperando_autorizacion", "reparacion",
+  "esperando_repuestos", "pruebas", "listo_para_retirar", "completado", "entregado", "cancelado",
+];
+
+function aFechaLocalInput(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+function fechaHora(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
+}
+
+function OrdenesPage() {
+  const { data: taller } = useSuspenseQuery(miTallerQuery);
+  const qc = useQueryClient();
+  const [crearAbierto, setCrearAbierto] = useState(false);
+  const [busquedaOrden, setBusquedaOrden] = useState("");
+  const [vistaOrdenes, setVistaOrdenes] = useState<"lista" | "cuadricula" | "tablero">("lista");
+  const [vistaCargada, setVistaCargada] = useState(false);
+  useEffect(() => { const guardada = window.localStorage.getItem("rm-ordenes-vista"); if (guardada === "cuadricula" || guardada === "tablero") setVistaOrdenes(guardada); setVistaCargada(true); }, []);
+  useEffect(() => { if (vistaCargada) window.localStorage.setItem("rm-ordenes-vista", vistaOrdenes); }, [vistaOrdenes, vistaCargada]);
+  const [estadoFiltro, setEstadoFiltro] = useState("todas");
+  const [vehiculoId, setVehiculoId] = useState("");
+  const [km, setKm] = useState("");
+  const [descripcion, setDescripcion] = useState("");
+  const [etaPorOrden, setEtaPorOrden] = useState<Record<string, string>>({});
+  const [ordenParaTrabajo, setOrdenParaTrabajo] = useState<Orden | null>(null);
+  const [descripcionTrabajo, setDescripcionTrabajo] = useState("");
+  const [descripcionPublica, setDescripcionPublica] = useState("");
+  const [notasInternas, setNotasInternas] = useState("");
+  const [ordenParaCostos, setOrdenParaCostos] = useState<Orden | null>(null);
+  const [itemsCostos, setItemsCostos] = useState<BorradorItemOrden[]>([]);
+  const [ordenParaImprimir, setOrdenParaImprimir] = useState<string | null>(null);
+
+  useEffect(() => { const ordenId = new URLSearchParams(window.location.search).get("orden"); if (ordenId) setBusquedaOrden(ordenId); }, []);
+
+  const ordenesQuery = useQuery({
+    queryKey: ["ordenes-trabajo", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<Orden[]> => {
+      const { data, error } = await supabase.from("ordenes_trabajo").select("*").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Orden[];
+    },
+  });
+  const clientesOrdenQuery = useQuery({
+    queryKey: ["clientes-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<{ id: string; nombre: string; telefono: string | null }[]> => {
+      const { data, error } = await supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", taller!.id).order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const vehiculosQuery = useQuery({
+    queryKey: ["vehiculos-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<Vehiculo[]> => {
+      const { data, error } = await supabase.from("vehiculos").select("id,patente,marca,modelo,km,cliente_id,foto_path").eq("taller_id", taller!.id).order("patente");
+      if (error) throw error;
+      return await Promise.all((data ?? []).map(async (vehiculo) => {
+        if (!vehiculo.foto_path) return { ...vehiculo, fotoUrl: null };
+        const { data: foto } = await supabase.storage.from("vehicle-photos").createSignedUrl(vehiculo.foto_path, 60 * 60);
+        return { ...vehiculo, fotoUrl: foto?.signedUrl ?? null };
+      })) as Vehiculo[];
+    },
+  });
+  const reparacionesQuery = useQuery({
+    queryKey: ["trabajos-orden", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<Reparacion[]> => {
+      const { data, error } = await supabase.from("trabajos_orden").select("*").eq("taller_id", taller!.id).order("posicion");
+      if (error) throw error;
+      return (data ?? []) as Reparacion[];
+    },
+  });
+  const historialOrdenesQuery = useQuery({
+    queryKey: ["historial-estados-orden", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<EventoEstado[]> => {
+      const { data, error } = await supabase.from("historial_estados_orden").select("*").eq("taller_id", taller!.id).order("ocurrido_en", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as EventoEstado[];
+    },
+  });
+  const perfilesQuery = useQuery({
+    queryKey: ["perfiles-taller", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<{ user_id: string; nombre: string | null }[]> => {
+      const { data, error } = await supabase.from("perfiles_usuarios").select("user_id,nombre").eq("taller_id", taller!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const historialReparacionesQuery = useQuery({
+    queryKey: ["historial-estados-reparacion", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<EventoEstado[]> => {
+      const { data, error } = await supabase.from("historial_estados_trabajo").select("*").eq("taller_id", taller!.id).order("ocurrido_en", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as EventoEstado[];
+    },
+  });
+  const pagosOrdenQuery = useQuery({
+    queryKey: ["pagos-ordenes", taller?.id], enabled: Boolean(taller?.id), refetchInterval: 15000,
+    queryFn: async () => { const { data, error } = await supabase.from("movimientos_caja").select("orden_id,tipo,monto").eq("taller_id", taller!.id).eq("tipo", "ingreso").not("orden_id", "is", null); if (error) throw error; return data ?? []; },
+  });
+  const itemsOrdenQuery = useQuery({
+    queryKey: ["items-economicos-orden", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<ItemOrden[]> => {
+      const { data, error } = await supabase.from("orden_items").select("*").eq("taller_id", taller!.id).order("posicion");
+      if (error) throw error;
+      return (data ?? []) as ItemOrden[];
+    },
+  });
+  const papeleraDisponibleQuery = useQuery({
+    queryKey: ["papelera-disponible", taller?.id],
+    enabled: taller?.rol === "dueno",
+    queryFn: async () => {
+      const { error } = await supabase.from("papelera_registros").select("id").limit(1);
+      return !error;
+    },
+  });
+  const presupuestosVinculadosQuery = useQuery({
+    queryKey: ["presupuestos-vinculados-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("presupuestos").select("orden_id").eq("taller_id", taller!.id).not("orden_id", "is", null);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const vehiculos = useMemo(() => new Map((vehiculosQuery.data ?? []).map((v) => [v.id, v])), [vehiculosQuery.data]);
+  const clientesOrden = useMemo(() => new Map((clientesOrdenQuery.data ?? []).map((cliente) => [cliente.id, cliente])), [clientesOrdenQuery.data]);
+  const nombresUsuarios = useMemo(
+    () => new Map((perfilesQuery.data ?? []).map((perfil) => [perfil.user_id, perfil.nombre || "Usuario del taller"])),
+    [perfilesQuery.data],
+  );
+  const reparacionesPorOrden = useMemo(() => {
+    const agrupadas = new Map<string, Reparacion[]>();
+    for (const trabajo of reparacionesQuery.data ?? []) {
+      const actuales = agrupadas.get(trabajo.orden_id) ?? [];
+      actuales.push(trabajo);
+      agrupadas.set(trabajo.orden_id, actuales);
+    }
+    return agrupadas;
+  }, [reparacionesQuery.data]);
+  const itemsPorOrden = useMemo(() => {
+    const agrupados = new Map<string, ItemOrden[]>();
+    for (const item of itemsOrdenQuery.data ?? []) {
+      const actuales = agrupados.get(item.orden_id) ?? [];
+      actuales.push(item);
+      agrupados.set(item.orden_id, actuales);
+    }
+    return agrupados;
+  }, [itemsOrdenQuery.data]);
+  const ordenesDesdePresupuesto = useMemo(() => new Set((presupuestosVinculadosQuery.data ?? []).map((item) => item.orden_id).filter((id): id is string => id !== null)), [presupuestosVinculadosQuery.data]);
+  const pagosPorOrden = useMemo(() => { const mapa = new Map<string, number>(); for (const pago of pagosOrdenQuery.data ?? []) if (pago.orden_id) mapa.set(pago.orden_id, (mapa.get(pago.orden_id) ?? 0) + Number(pago.monto || 0)); return mapa; }, [pagosOrdenQuery.data]);
+  const esOrdenDePresupuesto = Boolean(ordenParaCostos && ordenesDesdePresupuesto.has(ordenParaCostos.id));
+  const totalCostosBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.costo_unitario, 0), [itemsCostos]);
+  const totalVentaBorrador = useMemo(() => itemsCostos.reduce((sum, item) => sum + item.cantidad * item.precio_unitario, 0), [itemsCostos]);
+  const abrirCostos = (orden: Orden) => {
+    setOrdenParaCostos(orden);
+    setItemsCostos((itemsPorOrden.get(orden.id) ?? []).map((item) => ({
+      key: item.id, tipo: item.tipo, descripcion: item.descripcion, cantidad: item.cantidad,
+      costo_unitario: item.costo_unitario, precio_unitario: item.precio_unitario,
+      completado: item.completado, posicion: item.posicion, producto_id: item.producto_id,
+    })));
+  };
+  const agregarItemCosto = () => setItemsCostos((actuales) => [...actuales, {
+    key: crypto.randomUUID(), tipo: "reparacion", descripcion: "", cantidad: 1,
+    costo_unitario: 0, precio_unitario: 0, completado: false, posicion: actuales.length, producto_id: null,
+  }]);
+  const actualizarItemCosto = (key: string, cambios: Partial<BorradorItemOrden>) =>
+    setItemsCostos((actuales) => actuales.map((item) => item.key === key ? { ...item, ...cambios } : item));
+
+  const crear = useMutation({
+    mutationFn: async () => {
+      const v = vehiculos.get(vehiculoId);
+      if (!v) throw new Error("ElegÃ­ un vehÃ­culo vÃ¡lido");
+      const kilometraje = km.trim() ? Number(km) : v.km;
+      if (kilometraje !== null && (!Number.isFinite(kilometraje) || kilometraje < 0)) throw new Error("Kilometraje invÃ¡lido");
+      const { error } = await supabase.from("ordenes_trabajo").insert({
+        taller_id: taller!.id, cliente_id: v.cliente_id, vehiculo_id: v.id,
+        km_ingreso: kilometraje, descripcion: descripcion.trim() || null, estado: "recibido",
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] });
+      toast.success("Orden de trabajo creada");
+      setCrearAbierto(false); setVehiculoId(""); setKm(""); setDescripcion("");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo crear la orden"),
+  });
+
+  const cambiarEstado = useMutation({
+    mutationFn: async ({ orden, estado }: { orden: Orden; estado: EstadoOrden }) => {
+      const actual = ESTADOS.includes(orden.estado as EstadoOrden) ? orden.estado as EstadoOrden : orden.estado === "pendiente" ? "recibido" : null;
+      if (!actual || !puedeCambiarEstadoOrden(actual, estado)) throw new Error("Cambio de estado no permitido");
+      const recibido = pagosPorOrden.get(orden.id) ?? 0;
+      if (estado === "entregado" && Number(orden.total || 0) > 0 && recibido <= 0) {
+        throw new Error("RegistrÃ¡ primero un movimiento de cobro en Caja. Si queda saldo, seguirÃ¡ figurando como pendiente.");
+      }
+      if (estado === "entregado") {
+        const { data, error } = await supabase.rpc("finalizar_entrega_orden", { _orden_id: orden.id });
+        if (error) throw error;
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado: "entregado" })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
+        return Number(data ?? 0);
+      }
+      const { error } = await supabase.from("ordenes_trabajo").update({ estado })
+        .eq("id", orden.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+      if (estado !== "completado" && estado !== "cancelado") {
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
+      }
+      return 0;
+    },
+    onSuccess: async (certificadosEmitidos) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["certificados-garantia", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["garantias-reparaciones", taller?.id] }),
+      ]);
+      if (certificadosEmitidos > 0) toast.success(`Entrega registrada y ${certificadosEmitidos} garantÃ­a(s) generada(s).`);
+      else toast.success("Estado de la orden actualizado.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo cambiar el estado"),
+  });
+
+  const guardarEta = useMutation({
+    mutationFn: async (orden: Orden) => {
+      const value = etaPorOrden[orden.id] ?? (orden.fecha_estimada_entrega ? aFechaLocalInput(orden.fecha_estimada_entrega) : "");
+      const fecha = value ? new Date(value).toISOString() : null;
+      const { error } = await supabase.from("ordenes_trabajo").update({ fecha_estimada_entrega: fecha })
+        .eq("id", orden.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      toast.success("Fecha estimada guardada");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo guardar la fecha"),
+  });
+
+  const eliminarOrden = useMutation({
+    mutationFn: async (orden: Orden) => {
+      if (taller?.rol !== "dueno") throw new Error("SÃ³lo el dueÃ±o puede enviar Ã³rdenes a la papelera.");
+      if (!papeleraDisponibleQuery.data) throw new Error("La papelera todavÃ­a no estÃ¡ habilitada en esta base de datos.");
+      const { error } = await supabase.from("ordenes_trabajo").delete().eq("id", orden.id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["papelera-registros"] }),
+      ]);
+      toast.success("Orden enviada a la papelera. PodÃ©s recuperarla desde esa secciÃ³n.");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo eliminar la orden."),
+  });
+
+  const crearReparacion = useMutation({
+    mutationFn: async () => {
+      if (!ordenParaTrabajo) throw new Error("No hay una orden seleccionada");
+      const publica = descripcionPublica.trim();
+      const interna = descripcionTrabajo.trim();
+      if (!publica || !interna) throw new Error("CompletÃ¡ la descripciÃ³n pÃºblica y el detalle interno");
+      const lineas = reparacionesPorOrden.get(ordenParaTrabajo.id) ?? [];
+      const { error } = await supabase.from("trabajos_orden").insert({
+        taller_id: taller!.id, orden_id: ordenParaTrabajo.id,
+        descripcion: interna, descripcion_publica: publica,
+        notas_internas: notasInternas.trim() || null,
+        estado: "recibido", posicion: lineas.length,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["trabajos-orden", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["historial-estados-reparacion", taller?.id] });
+      toast.success("ReparaciÃ³n agregada a la orden");
+      setOrdenParaTrabajo(null); setDescripcionTrabajo(""); setDescripcionPublica(""); setNotasInternas("");
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo agregar la reparaciÃ³n"),
+  });
+
+  const guardarItemsEconomicos = useMutation({
+    mutationFn: async () => {
+      if (!ordenParaCostos) throw new Error("No hay una orden seleccionada");
+      const payload = itemsCostos.map(({ key: _key, ...item }, posicion) => ({ ...item, posicion }));
+      const { data, error } = await supabase.rpc("guardar_items_orden", {
+        _orden_id: ordenParaCostos.id,
+        _items: payload,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["items-economicos-orden", taller?.id] });
+      await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
+      toast.success("Conceptos y total de la orden guardados");
+      setOrdenParaCostos(null);
+      setItemsCostos([]);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudieron guardar los conceptos"),
+  });
+
+  const ordenes = useMemo(() => ordenesQuery.data ?? [], [ordenesQuery.data]);
+  const ordenesFiltradas = useMemo(() => {
+    const q = busquedaOrden.trim().toLocaleLowerCase("es");
+    return ordenes.filter((orden) => {
+      if (estadoFiltro !== "todas" && orden.estado !== estadoFiltro) return false;
+      if (!q) return true;
+      const vehiculo = orden.vehiculo_id ? vehiculos.get(orden.vehiculo_id) : undefined;
+      return [
+        String(orden.numero), orden.id, orden.descripcion ?? "", orden.estado,
+        vehiculo?.patente ?? "", vehiculo?.marca ?? "", vehiculo?.modelo ?? "",
+      ].some((valor) => valor.toLocaleLowerCase("es").includes(q));
+    });
+  }, [ordenes, vehiculos, busquedaOrden, estadoFiltro]);
+  const ordenesParaMostrar = vistaOrdenes === "tablero" ? [...ordenesFiltradas].sort((a, b) => ESTADOS.indexOf(a.estado as EstadoOrden) - ESTADOS.indexOf(b.estado as EstadoOrden)) : ordenesFiltradas;
+  const cargando = ordenesQuery.isLoading || vehiculosQuery.isLoading || reparacionesQuery.isLoading || itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading || pagosOrdenQuery.isLoading;
+  const error = ordenesQuery.error ?? vehiculosQuery.error ?? reparacionesQuery.error ?? itemsOrdenQuery.error ?? presupuestosVinculadosQuery.error ?? pagosOrdenQuery.error;
+  const historialVehiculo = vehiculoId
+    ? ordenes.filter((orden) => orden.vehiculo_id === vehiculoId).slice(0, 4)
+    : [];
+  const palabrasProblema = descripcion.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((p) => p.length >= 4 && !["para", "hace", "este", "esta", "tiene", "vehiculo", "auto", "cuando"].includes(p));
+  const casosSimilares = palabrasProblema.length > 0
+    ? ordenes.filter((orden) => orden.vehiculo_id && orden.vehiculo_id !== vehiculoId && orden.descripcion)
+      .map((orden) => {
+        const texto = (orden.descripcion ?? "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const coincidencias = palabrasProblema.filter((palabra) => texto.includes(palabra)).length;
+        return { orden, coincidencias, porcentaje: coincidencias / palabrasProblema.length };
+      })
+      .filter((caso) => caso.porcentaje >= 0.5)
+      .sort((a, b) => b.porcentaje - a.porcentaje)
+      .slice(0, 3)
+    : [];
+
+  return <div className="space-y-5">
+    <style>{`@page { size: A4; margin: 10mm; } @media print { body * { visibility: hidden !important; } .orden-print[data-printing="true"], .orden-print[data-printing="true"] * { visibility: visible !important; } .orden-print[data-printing="true"] { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; color: #111 !important; background: #fff !important; font-family: Arial, sans-serif; font-size: 10px; } .orden-print table { width: 100%; border-collapse: collapse; } .orden-print th, .orden-print td { border: 1px solid #bbb; padding: 6px; text-align: left; vertical-align: top; } .orden-print .num { text-align: right; white-space: nowrap; } .orden-print .red-panel { background: #bd1018 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .black-panel { background: #111 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-print .gray-panel { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .orden-no-print { display: none !important; } }`}</style>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="font-display text-2xl font-bold">Ã“rdenes de trabajo</h1><p className="text-sm text-muted-foreground">Ingresos, seguimiento individual, fechas estimadas y entrega.</p></div>
+      <Button size="lg" className="h-11" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Nueva orden</Button>
+    </div>
+<div className="flex flex-wrap items-center justify-between gap-2">
+  <div className="inline-flex rounded-lg border bg-card p-1" role="group" aria-label="Vista de Ã³rdenes">
+    <Button size="sm" variant={vistaOrdenes === "lista" ? "secondary" : "ghost"} onClick={() => setVistaOrdenes("lista")}><LayoutList className="mr-1.5 size-4" /> Lista</Button>
+    <Button size="sm" variant={vistaOrdenes === "cuadricula" ? "secondary" : "ghost"} onClick={() => setVistaOrdenes("cuadricula")}><LayoutGrid className="mr-1.5 size-4" /> CuadrÃ­cula</Button>
+    <Button size="sm" variant={vistaOrdenes === "tablero" ? "secondary" : "ghost"} onClick={() => setVistaOrdenes("tablero")}><Columns3 className="mr-1.5 size-4" /> Tablero</Button>
+  </div>
+  <span className="text-xs text-muted-foreground">{ordenesFiltradas.length} {ordenesFiltradas.length === 1 ? "orden" : "Ã³rdenes"}</span>
+</div>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="relative"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Buscar Ã³rdenes" placeholder="Buscar por nÃºmero, patente, marca, modelo o trabajoâ€¦" className="h-11 pl-10" value={busquedaOrden} onChange={(event) => setBusquedaOrden(event.target.value)} /></div>
+      <select aria-label="Filtrar Ã³rdenes por estado" value={estadoFiltro} onChange={(event) => setEstadoFiltro(event.target.value)} className="h-11 rounded-md border border-input bg-background px-3 text-sm">
+        <option value="todas">Todos los estados</option>
+        {ESTADOS.map((estado) => <option key={estado} value={estado}>{LABEL[estado]}</option>)}
+      </select>
+    </div>
+    {cargando ? <div className="flex items-center justify-center gap-2 rounded-xl border p-10 text-muted-foreground"><LoaderCircle className="size-5 animate-spin" /> Cargando Ã³rdenesâ€¦</div>
+    : error ? <p className="rounded-xl border border-destructive/40 p-5 text-sm text-destructive">{error instanceof Error ? error.message : "No se pudieron cargar las Ã³rdenes."}</p>
+    : ordenes.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><ClipboardList className="mx-auto mb-3 size-9 text-muted-foreground" /><p className="font-semibold">TodavÃ­a no hay Ã³rdenes de trabajo</p><p className="mt-1 text-sm text-muted-foreground">CreÃ¡ una orden para registrar el ingreso de un vehÃ­culo.</p><Button className="mt-4" onClick={() => setCrearAbierto(true)}><Plus className="size-4" /> Crear primera orden</Button></div>
+    : ordenesFiltradas.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay Ã³rdenes que coincidan con la bÃºsqueda o el estado seleccionado.</div>
+    : <div className={vistaOrdenes === "lista" ? "space-y-2" : vistaOrdenes === "tablero" ? "grid gap-3 overflow-x-auto pb-2 sm:grid-cols-2 xl:grid-cols-4" : "grid gap-3 lg:grid-cols-2"}>{ordenesParaMostrar.map((o, index) => {
+      const v = o.vehiculo_id ? vehiculos.get(o.vehiculo_id) : undefined;
+      const actual = ESTADOS.includes(o.estado as EstadoOrden) ? o.estado as EstadoOrden : o.estado === "pendiente" ? "recibido" : null;
+      const lineas = reparacionesPorOrden.get(o.id) ?? [];
+      const recibido = pagosPorOrden.get(o.id) ?? 0;
+      const puedeEntregar = Number(o.total || 0) <= 0 || recibido > 0;
+      const siguientes = actual ? ESTADOS.filter((s) => puedeCambiarEstadoOrden(actual, s) && (s !== "entregado" || puedeEntregar)) : [];
+      const etaValue = etaPorOrden[o.id] ?? (o.fecha_estimada_entrega ? aFechaLocalInput(o.fecha_estimada_entrega) : "");
+      const historialOrden = (historialOrdenesQuery.data ?? []).filter((evento) => evento.orden_id === o.id);
+      const grupoAnterior = index > 0 ? ordenesParaMostrar[index - 1]?.estado : null;
+      const mostrarGrupo = vistaOrdenes === "tablero" && grupoAnterior !== o.estado;
+      const cantidadGrupo = mostrarGrupo ? ordenesParaMostrar.filter((orden) => orden.estado === o.estado).length : 0;
+      return <Fragment key={o.id}>{mostrarGrupo && <h3 className="col-span-full mt-2 flex items-center justify-between border-b border-border pb-2 text-sm font-bold">{LABEL[o.estado] ?? o.estado}<span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{cantidadGrupo}</span></h3>}<article id={`orden-${o.id}`} key={o.id} className="scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-xs">
+        {vistaOrdenes === "cuadricula" && v?.fotoUrl ? <img src={v.fotoUrl} alt={"Foto de " + v.patente} className="h-36 w-full object-cover" /> : null}
+        {vistaOrdenes === "cuadricula" && !v?.fotoUrl ? <div className="flex h-24 items-center justify-center bg-muted/50"><Car className="size-9 text-muted-foreground/60" /><span className="sr-only">Sin foto del vehÃ­culo</span></div> : null}
+        <details className="group">
+          <summary className={"flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden " + (vistaOrdenes === "lista" ? "p-3" : "p-4")}>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p>
+              <p className="mt-1 flex items-center gap-2 font-mono text-base font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "VehÃ­culo sin asignar"}</p>
+              <p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehÃ­culo"}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span>
+              <span className="text-right text-xs text-muted-foreground">Saldo: <b className="text-foreground">{money(Math.max(0, Number(o.total || 0) - recibido))}</b></span>
+              <span className="text-xs text-muted-foreground transition-transform group-open:rotate-180">âŒ„</span>
+            </div>
+          </summary>
+          <div className="space-y-3 border-t p-4">
+        <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p><p className="mt-1 flex items-center gap-2 font-mono text-lg font-bold tracking-wider"><Car className="size-4 text-primary" />{v?.patente ?? "VehÃ­culo sin asignar"}</p><p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehÃ­culo"}</p></div><div className="flex shrink-0 flex-col items-end gap-2"><span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{LABEL[o.estado] ?? o.estado}</span>{o.estado === "listo_para_retirar" && <a href={`/panel/caja?orden=${encodeURIComponent(o.id)}`} className="orden-no-print inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90">Cobrar</a>}<Button className="orden-no-print" size="sm" variant="outline" onClick={() => { setOrdenParaImprimir(o.id); window.setTimeout(() => window.print(), 180); }}><Printer className="size-3.5" /> Imprimir OT</Button>{taller?.rol === "dueno" && papeleraDisponibleQuery.data && <Button className="orden-no-print" size="sm" variant="destructive" disabled={eliminarOrden.isPending} onClick={() => { if (window.confirm("Â¿Enviar la orden #" + o.numero + " a la papelera? PodrÃ¡s recuperarla despuÃ©s.")) eliminarOrden.mutate(o); }}><Trash2 className="size-3.5" /> Eliminar OT</Button>}</div></div>
+        <p className="text-xs text-muted-foreground">Recibido: {money(recibido)} Â· Saldo pendiente: {money(Math.max(0, Number(o.total || 0) - recibido))}</p>
+        <section className="orden-print hidden text-black" data-printing={ordenParaImprimir === o.id ? "true" : "false"}>
+          <div className="grid grid-cols-[1.35fr_1fr] gap-4 border-b-2 border-neutral-300 pb-3">
+            <div className="flex items-start gap-3">{taller?.logoUrl && <img src={taller.logoUrl} alt="Logo del taller" className="h-16 w-16 object-contain" />}<div><h1 className="text-2xl font-black">{taller?.nombre ?? "R&M MOTORS"} <span className="text-red-700">TUCUMÃN</span></h1><p className="text-xs font-bold uppercase text-red-700">Donde la pasiÃ³n y la confianza se encuentran</p><p className="mt-2 text-sm font-semibold">{taller?.telefono ?? ""}</p><p className="text-sm">{taller?.direccion ?? ""}</p></div></div>
+            <div className="red-panel p-3"><h2 className="text-lg font-black">ORDEN DE TRABAJO</h2><p className="mt-2 text-sm font-semibold">Orden N.Âº: {o.numero}</p><p className="text-sm">Fecha de ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</p><p className="text-sm">Estado: {LABEL[o.estado] ?? o.estado}</p><p className="text-sm">Entrega estimada: {o.fecha_estimada_entrega ? new Date(o.fecha_estimada_entrega).toLocaleString("es-AR") : "A confirmar"}</p></div>
+          </div>
+          <table className="mt-3 text-sm"><tbody>
+            <tr><td><b>Cliente:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.nombre ?? "Cliente registrado" : "â€”"}</td><td><b>VehÃ­culo:</b> {[v?.marca,v?.modelo].filter(Boolean).join(" ") || "â€”"}</td></tr>
+            <tr><td><b>Patente:</b> {v?.patente ?? "â€”"}<br/><b>TelÃ©fono:</b> {o.cliente_id ? clientesOrden.get(o.cliente_id)?.telefono ?? "â€”" : "â€”"}</td><td><b>Kilometraje de ingreso:</b> {o.km_ingreso != null ? o.km_ingreso.toLocaleString("es-AR") + " km" : "â€”"}</td></tr>
+          </tbody></table>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">MOTIVO DE INGRESO / TRABAJO SOLICITADO</div>
+          <div className="min-h-12 border border-neutral-300 p-3 text-sm whitespace-pre-wrap">{o.descripcion || "Sin detalle informado."}</div>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">TRABAJOS Y SEGUIMIENTO</div>
+          <table className="text-sm"><thead><tr className="gray-panel"><th>Trabajo / reparaciÃ³n</th><th>Estado</th></tr></thead><tbody>
+            {lineas.length ? lineas.map((linea,index)=><tr key={linea.id}><td>{index+1}. {linea.descripcion_publica}</td><td>{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</td></tr>) : <tr><td colSpan={2}>Sin trabajos individuales cargados.</td></tr>}
+          </tbody></table>
+          <div className="black-panel mt-3 px-3 py-2 text-base font-black">REPUESTOS Y MATERIALES</div>
+          <table className="text-sm"><thead><tr className="gray-panel"><th>DescripciÃ³n</th><th className="num">Cantidad</th><th>Tipo</th></tr></thead><tbody>
+            {(itemsPorOrden.get(o.id) ?? []).length ? (itemsPorOrden.get(o.id) ?? []).map(item=><tr key={item.id}><td>{item.descripcion}</td><td className="num">{item.cantidad}</td><td>{item.tipo === "reparacion" ? "Mano de obra" : item.tipo === "repuesto" ? "Repuesto" : "Material"}</td></tr>) : <tr><td colSpan={3}>Sin repuestos ni materiales cargados.</td></tr>}
+          </tbody></table>
+          <div className="mt-3"><div className="black-panel px-3 py-2 text-base font-black">OBSERVACIONES / PENDIENTES</div><div className="min-h-16 border border-neutral-300 p-3 text-sm">________________________________________________________________________________<br/>________________________________________________________________________________<br/>________________________________________________________________________________</div></div>
+          <div className="mt-12 grid grid-cols-2 gap-16 text-center text-sm"><div className="border-t border-black pt-2">Firma del cliente / conformidad</div><div className="border-t border-black pt-2">Firma del responsable tÃ©cnico</div></div>
+          <div className="mt-8 border-y-2 border-red-700 py-2 text-center text-sm font-bold text-red-700">R&M MOTORS &nbsp; | &nbsp; Documento interno de trabajo</div>
+        </section>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="size-3.5" />Ingreso: {new Date(o.fecha_ingreso).toLocaleDateString("es-AR")}</span>{o.km_ingreso != null && <span className="flex items-center gap-1"><Gauge className="size-3.5" />{o.km_ingreso.toLocaleString("es-AR")} km</span>}</div>
+        {o.descripcion && <p className="whitespace-pre-wrap text-sm">{o.descripcion}</p>}
+
+        <section className="space-y-2 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="flex items-center gap-2 text-sm font-semibold"><Calculator className="size-4" /> Resumen econÃ³mico</p><p className="mt-1 text-lg font-bold">{money(o.total)}</p></div>
+            <Button size="sm" variant="outline" disabled={itemsOrdenQuery.isLoading || presupuestosVinculadosQuery.isLoading} onClick={() => abrirCostos(o)}><Save className="size-3.5" /> Editar conceptos</Button>
+          </div>
+          {(itemsPorOrden.get(o.id) ?? []).length > 0 && <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
+            {(itemsPorOrden.get(o.id) ?? []).map((item) => <div key={item.id} className="flex justify-between gap-2"><span>{item.cantidad} Ã— {item.descripcion}</span><span className="shrink-0">{money(item.cantidad * item.precio_unitario)}</span></div>)}
+          </div>}
+          <p className="text-xs text-muted-foreground">SeparÃ¡ reparaciones, repuestos y materiales; el total se actualiza al guardar.</p>
+        </section>
+
+        <section className="space-y-2 rounded-lg bg-muted/50 p-3">
+          <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4" /> Fecha estimada de entrega</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input aria-label="Fecha estimada de entrega" type="datetime-local" className="min-w-[220px] flex-1" value={etaValue} onChange={(event) => setEtaPorOrden((actual) => ({ ...actual, [o.id]: event.target.value }))} />
+            <Button size="sm" variant="outline" disabled={guardarEta.isPending} onClick={() => guardarEta.mutate(o)}><Save className="size-3.5" /> Guardar</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">DejÃ¡ el campo vacÃ­o si todavÃ­a no querÃ©s informar una fecha. El QR no inventa plazos.</p>
+        </section>
+
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2"><h3 className="flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4" /> Reparaciones ({lineas.length})</h3><Button size="sm" variant="outline" onClick={() => setOrdenParaTrabajo(o)}><Plus className="size-3.5" /> Agregar</Button></div>
+          {lineas.length === 0 ? <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">TodavÃ­a no hay reparaciones individuales. Agregalas para mostrar el avance por trabajo en el QR.</p>
+          : lineas.map((linea) => {
+            const historialLinea = (historialReparacionesQuery.data ?? []).filter((evento) => evento.trabajo_id === linea.id);
+            return <div key={linea.id} className="space-y-2 rounded-lg border p-3">
+              <div className="flex flex-wrap items-start justify-between gap-2"><p className="text-sm font-medium">{linea.descripcion_publica}</p><span className="rounded-full bg-accent px-2 py-0.5 text-xs">{ETIQUETAS_ESTADO_REPARACION[linea.estado]}</span></div>
+              {linea.notas_internas && <p className="text-xs text-muted-foreground">Nota interna: {linea.notas_internas}</p>}
+              <p className="text-xs text-muted-foreground">El estado se actualiza desde la orden completa.</p>
+              <details className="text-xs">
+                <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de esta reparaciÃ³n</summary>
+                <ol className="mt-2 space-y-1 pl-5">
+                  {historialLinea.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} Â· {evento.actor_id ? nombresUsuarios.get(evento.actor_id) ?? "Usuario del taller" : "Sistema"} Â· {evento.estado_anterior ? ETIQUETAS_ESTADO_REPARACION[evento.estado_anterior as EstadoReparacion] ?? evento.estado_anterior : "Creada"} â†’ {ETIQUETAS_ESTADO_REPARACION[evento.estado_nuevo as EstadoReparacion] ?? evento.estado_nuevo}</li>)}
+                  {historialLinea.length === 0 && <li>Sin movimientos registrados.</li>}
+                </ol>
+              </details>
+            </div>;
+          })}
+        </section>
+
+        {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}
+        {o.estado === "listo_para_retirar" && !puedeEntregar && <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700"><span>Primero tenÃ©s que abrir Caja y registrar el pago de esta orden. Si es parcial, el saldo pendiente se conserva.</span><a className="font-semibold underline" href={`/panel/caja?orden=${o.id}`}>Ir a Caja para cobrar</a></div>}
+        <details className="border-t pt-2 text-xs">
+          <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de estados de la orden</summary>
+          <ol className="mt-2 space-y-1 pl-5">
+            {historialOrden.map((evento) => <li key={evento.id}>{fechaHora(evento.ocurrido_en)} Â· {evento.actor_id ? nombresUsuarios.get(evento.actor_id) ?? "Usuario del taller" : "Sistema"} Â· {evento.estado_anterior ? LABEL[evento.estado_anterior] ?? evento.estado_anterior : "Orden creada"} â†’ {LABEL[evento.estado_nuevo] ?? evento.estado_nuevo}</li>)}
+            {historialOrden.length === 0 && <li>Sin movimientos registrados.</li>}
+          </ol>
+        </details>
+          </div>
+        </details>
+      </article></Fragment>;
+    })}</div>}
+
+    <Dialog open={Boolean(ordenParaCostos)} onOpenChange={(open) => { if (!open) { setOrdenParaCostos(null); setItemsCostos([]); } }}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader><DialogTitle>Conceptos y costos Â· Orden #{ordenParaCostos?.numero}</DialogTitle></DialogHeader>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardarItemsEconomicos.mutate(); }}>
+          <p className="text-sm text-muted-foreground">{esOrdenDePresupuesto ? "Esta orden naciÃ³ de un presupuesto aprobado. PodÃ©s ajustar sus renglones y costos en la OT; el presupuesto original se conserva como referencia." : "Cada renglÃ³n representa una reparaciÃ³n, repuesto o material. El costo interno se conserva para calcular el margen."}</p>
+          {itemsCostos.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Esta orden todavÃ­a no tiene conceptos econÃ³micos.</div> : <div className="space-y-2">
+            {itemsCostos.map((item, index) => <div key={item.key} className="space-y-2 border-b py-2 last:border-b-0">
+              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-2 sm:gap-3">
+                <Input aria-label={"DescripciÃ³n del renglÃ³n " + (index + 1)} className="min-w-0" required value={item.descripcion} onChange={(event) => actualizarItemCosto(item.key, { descripcion: event.target.value })} placeholder="Mano de obra o repuesto" />
+                <Input aria-label={"Importe del renglÃ³n " + (index + 1)} className="min-w-0 text-right tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" value={item.cantidad * item.precio_unitario} onChange={(event) => actualizarItemCosto(item.key, { precio_unitario: Math.max(0, Number(event.target.value) || 0) / Math.max(item.cantidad, 0.01) })} placeholder="Importe" />
+                <Button type="button" size="icon" variant="ghost" aria-label={"Eliminar renglÃ³n " + (index + 1)} onClick={() => { if (window.confirm("Â¿Seguro que deseas eliminar este renglÃ³n?")) setItemsCostos((actuales) => actuales.filter((x) => x.key !== item.key)); }}><Trash2 className="size-4 text-destructive" /></Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pl-1">
+                <select aria-label="Tipo de concepto" value={item.tipo} onChange={(event) => actualizarItemCosto(item.key, { tipo: event.target.value as ItemOrden["tipo"] })} className="h-8 rounded-md border border-input bg-background px-2 text-xs"><option value="reparacion">Mano de obra</option><option value="repuesto">Repuesto</option><option value="material">Material</option></select>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Cantidad <Input aria-label="Cantidad" className="h-8 w-20" type="number" min="0.01" step="0.01" value={item.cantidad} onChange={(event) => actualizarItemCosto(item.key, { cantidad: Math.max(0.01, Number(event.target.value) || 0.01) })} /></label><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Costo interno <Input aria-label="Costo interno" className="h-8 w-28" type="number" min="0" step="0.01" value={item.costo_unitario} onChange={(event) => actualizarItemCosto(item.key, { costo_unitario: Math.max(0, Number(event.target.value) || 0) })} /></label>
+                <label className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={item.completado} onChange={(event) => actualizarItemCosto(item.key, { completado: event.target.checked })} /> Realizado</label>
+              </div>
+            </div>)}
+          </div>}
+          <div className="flex justify-start pt-2"><Button type="button" variant="outline" onClick={agregarItemCosto}><Plus className="size-4" /> Agregar renglÃ³n</Button></div>
+          <div className="grid gap-2 rounded-lg bg-muted/60 p-3 sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-xs text-muted-foreground">Costo estimado</p><p className="font-semibold">{money(totalCostosBorrador)}</p></div><div><p className="text-xs text-muted-foreground">{esOrdenDePresupuesto ? "Subtotal de conceptos" : "Precio de venta"}</p><p className="font-semibold">{money(totalVentaBorrador)}</p></div>{esOrdenDePresupuesto&&<div><p className="text-xs text-muted-foreground">Total aprobado</p><p className="font-semibold">{money(ordenParaCostos?.total ?? 0)}</p></div>}<div><p className="text-xs text-muted-foreground">Margen bruto estimado</p><p className="font-semibold">{money(totalVentaBorrador - totalCostosBorrador)}</p></div></div>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => setOrdenParaCostos(null)}>Cancelar</Button><Button type="submit" disabled={guardarItemsEconomicos.isPending}>{guardarItemsEconomicos.isPending ? "Guardandoâ€¦" : "Guardar conceptos y total"}</Button></div>
+        </form>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={crearAbierto} onOpenChange={setCrearAbierto}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Nueva orden de trabajo</DialogTitle></DialogHeader>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); crear.mutate(); }}>
+          <div className="space-y-1.5"><Label htmlFor="orden-vehiculo">VehÃ­culo *</Label><select id="orden-vehiculo" required value={vehiculoId} onChange={(event) => { const id=event.target.value; setVehiculoId(id); const v=vehiculos.get(id); setKm(v?.km == null ? "" : String(v.km)); }} className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Seleccionar vehÃ­culoâ€¦</option>{(vehiculosQuery.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.patente} Â· {[v.marca,v.modelo].filter(Boolean).join(" ")}</option>)}</select>{(vehiculosQuery.data ?? []).length === 0 && <p className="text-xs text-muted-foreground">Primero registrÃ¡ un cliente y su vehÃ­culo.</p>}</div>
+          <div className="space-y-1.5"><Label htmlFor="orden-km">Kilometraje de ingreso</Label><Input id="orden-km" type="number" min={0} inputMode="numeric" value={km} onChange={(event) => setKm(event.target.value)} /></div>
+          <div className="space-y-1.5"><Label htmlFor="orden-descripcion">Motivo de ingreso / trabajo solicitado</Label><Textarea id="orden-descripcion" rows={4} value={descripcion} onChange={(event) => setDescripcion(event.target.value)} placeholder="DescribÃ­ el problema o los trabajos solicitadosâ€¦" /></div>
+          {casosSimilares.length > 0 && <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><Wrench className="size-4 text-amber-600" /> Antecedentes parecidos en otros vehÃ­culos</div><p className="mb-2 text-xs text-muted-foreground">Coincidencias de texto con Ã³rdenes anteriores del taller. Son referencias documentadas, no diagnÃ³sticos ni causas confirmadas.</p><div className="space-y-2">{casosSimilares.map(({ orden: anterior, coincidencias }) => <div key={anterior.id} className="rounded-lg border bg-background p-2"><p className="text-xs font-semibold">Orden #{anterior.numero} Â· {vehiculos.get(anterior.vehiculo_id ?? "")?.patente ?? "Otro vehÃ­culo"} Â· {coincidencias} coincidencias</p><p className="mt-1 text-sm">{anterior.descripcion}</p><div className="mt-2 flex flex-wrap gap-1">{(reparacionesPorOrden.get(anterior.id) ?? []).slice(0, 3).map((trabajo) => <span key={trabajo.id} className="rounded-md bg-muted px-2 py-1 text-[11px]">{trabajo.descripcion}</span>)}</div><Button type="button" variant="ghost" size="sm" className="mt-1 h-8 px-2 text-xs" onClick={() => setDescripcion((actual) => actual + "\nReferencia de otra orden: " + (anterior.descripcion ?? ""))}>Agregar referencia a la descripciÃ³n</Button></div>)}</div></section>}
+          {historialVehiculo.length > 0 && <section className="rounded-xl border border-primary/25 bg-primary/5 p-3"><div className="mb-2 flex items-center gap-2 text-sm font-semibold"><History className="size-4 text-primary" /> Antecedentes de este vehÃ­culo</div><p className="mb-2 text-xs text-muted-foreground">Datos de Ã³rdenes anteriores registradas en tu taller. Usalos como referencia, no como diagnÃ³stico.</p><div className="space-y-2">{historialVehiculo.map((anterior) => <div key={anterior.id} className="rounded-lg border bg-background p-2"><p className="text-xs font-semibold">Orden #{anterior.numero} Â· {fechaHora(anterior.fecha_ingreso)}</p><p className="mt-1 text-sm">{anterior.descripcion || "Sin motivo detallado"}</p><div className="mt-2 flex flex-wrap gap-1">{(reparacionesPorOrden.get(anterior.id) ?? []).slice(0, 3).map((trabajo) => <span key={trabajo.id} className="rounded-md bg-muted px-2 py-1 text-[11px]">{trabajo.descripcion}</span>)}</div><Button type="button" variant="ghost" size="sm" className="mt-1 h-8 px-2 text-xs" onClick={() => setDescripcion((actual) => actual ? actual + "\nAntecedente: " + (anterior.descripcion ?? "") : (anterior.descripcion ?? ""))}>Usar como referencia</Button></div>)}</div></section>}
+          <Button type="submit" className="h-11 w-full" disabled={crear.isPending || !vehiculoId}>{crear.isPending ? "Guardandoâ€¦" : "Crear orden de trabajo"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+
+    <Dialog open={Boolean(ordenParaTrabajo)} onOpenChange={(open) => { if (!open) setOrdenParaTrabajo(null); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg"><DialogHeader><DialogTitle>Agregar reparaciÃ³n Â· Orden #{ordenParaTrabajo?.numero}</DialogTitle></DialogHeader>
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); crearReparacion.mutate(); }}>
+          <div className="space-y-1.5"><Label htmlFor="reparacion-publica">DescripciÃ³n para el cliente y el QR *</Label><Input id="reparacion-publica" required maxLength={180} value={descripcionPublica} onChange={(event) => setDescripcionPublica(event.target.value)} placeholder="Ej.: Cambio de bomba de agua" /></div>
+          <div className="space-y-1.5"><Label htmlFor="reparacion-detalle">Detalle interno del trabajo *</Label><Textarea id="reparacion-detalle" required rows={3} value={descripcionTrabajo} onChange={(event) => setDescripcionTrabajo(event.target.value)} placeholder="Detalle tÃ©cnico para el equipo del tallerâ€¦" /></div>
+          <div className="space-y-1.5"><Label htmlFor="reparacion-notas">Notas internas (no se muestran en el QR)</Label><Textarea id="reparacion-notas" rows={2} value={notasInternas} onChange={(event) => setNotasInternas(event.target.value)} /></div>
+          <Button type="submit" className="h-11 w-full" disabled={crearReparacion.isPending}>{crearReparacion.isPending ? "Guardandoâ€¦" : "Agregar reparaciÃ³n"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  </div>;
+}
