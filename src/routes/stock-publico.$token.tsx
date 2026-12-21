@@ -11,7 +11,7 @@ export const Route = createFileRoute("/stock-publico/$token")({
   head: () => ({ meta: [{ title: "Registro de fluidos · R&M Motors" }] }),
   component: StockPublicoPage,
 });
-type Empleado = { id: string; nombre: string };
+type Empleado = { id: string; nombre: string; sucursal: string; sucursal_id: string };
 type Envase = { id: string; producto: string; tipo: string; capacidad: number; restante: number; marca: string | null; color: string | null; identificador: string | null };
 type DatosQR = { taller: string; empleados: Empleado[]; envases: Envase[] };
 
@@ -60,7 +60,7 @@ function StockPublicoPage() {
 
   const info = datos.data;
   const envaseSeleccionado = info.envases.find((e) => e.id === envaseId);
-  if (confirmado) return <main className="grid min-h-screen place-items-center bg-background p-5"><section className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-6 text-center"><div className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-8" /></div><h1 className="text-xl font-bold">Extracción registrada</h1><p className="text-sm text-muted-foreground">El movimiento quedó guardado y se actualizó el stock de {info.taller}. Los usuarios de la sucursal recibieron un aviso.</p>
+  if (confirmado) return <main className="grid min-h-screen place-items-center bg-background p-5"><section className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-6 text-center"><div className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-8" /></div><h1 className="text-xl font-bold">Extracción registrada</h1><p className="text-sm text-muted-foreground">El movimiento quedó guardado y se actualizó el stock de {info.taller}. Los usuarios autorizados de la sucursal recibieron un aviso.</p>
     {resultado.patente_ambigua ? <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700">La patente coincide con más de un vehículo. Se registró la extracción, pero no se vinculó a una orden para evitar asignarla al vehículo equivocado.</p> : resultado.orden_vinculada ? <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700">La extracción quedó vinculada a la orden más reciente de ese vehículo.</p> : <p className="text-xs text-muted-foreground">No se encontró una orden asociada a esa patente; el movimiento quedó en el historial de stock.</p>}
     <Button className="w-full" onClick={() => setConfirmado(false)}>Registrar otra extracción</Button></section></main>;
 
@@ -82,14 +82,14 @@ function StockPublicoPage() {
       </label>
       <label className="block space-y-1.5 text-sm font-medium">Empleado responsable
         <select className="h-11 w-full rounded-md border bg-background px-3 font-normal" value={empleadoId} onChange={(e) => setEmpleadoId(e.target.value)}>
-          <option value="">Seleccionar empleado…</option>{info.empleados.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+          <option value="">Seleccionar empleado…</option>{info.empleados.map((e) => <option key={e.id} value={e.id}>{e.nombre} · {e.sucursal}</option>)}
         </select>
       </label>
       {!info.empleados.length && <p className="text-xs text-muted-foreground">La sucursal todavía no tiene empleados de plataforma habilitados para este registro.</p>}
       <Button className="w-full" size="lg" onClick={() => registrar.mutate()} disabled={registrar.isPending || !info.envases.length || !info.empleados.length}>
         {registrar.isPending ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Guardando extracción…</> : "Guardar y enviar"}
       </Button>
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><ShieldCheck className="size-3.5" />Registro protegido y asociado a esta sucursal.</p>
+      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground"><ShieldCheck className="size-3.5" />El stock se descuenta de esta sucursal; el empleado puede pertenecer a otra sucursal de la misma organización.</p>
     </section>
     <p className="text-center text-xs text-muted-foreground">R&M Motors Manager</p>
   </div></main>;
