@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LoaderCircle, RefreshCw, ShieldCheck, ShieldAlert, Trash2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ function EmpleadosPage() {
     queryFn: async () => (await ejecutarAccion({ action: "listar" })) as EquipoData,
   });
 
-  const sucursales = equipo.data?.sucursales ?? [];
+  const sucursales = useMemo(() => equipo.data?.sucursales ?? [], [equipo.data?.sucursales]);
   useEffect(() => {
     if (sucursales.length && sucursalesSeleccionadas.length === 0) {
       setSucursalesSeleccionadas(sucursales.map((sucursal) => sucursal.id));

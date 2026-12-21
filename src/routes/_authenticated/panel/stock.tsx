@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StockFluidos } from "@/components/StockFluidos";
 
 export const Route = createFileRoute("/_authenticated/panel/stock")({
   head: () => ({ meta: [{ title: "Stock · R&M Motors" }] }),
@@ -42,7 +43,7 @@ function StockPage() {
     queryKey: ["stock-movimientos", taller?.id], enabled: !!taller?.id,
     queryFn: async () => {
       const { data, error } = await supabase.from("stock_movimientos")
-        .select("id,producto_id,tipo,cantidad,cantidad_anterior,cantidad_resultante,motivo,created_at")
+        .select("id,producto_id,tipo,cantidad,cantidad_anterior,cantidad_resultante,motivo,created_at,envase_id,patente,empleado_nombre,orden_id")
         .eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
@@ -152,11 +153,12 @@ function StockPage() {
         const producto = lista.find(p => p.id === m.producto_id);
         const signo = m.tipo === "entrada" ? "+" : m.tipo === "salida" ? "−" : "→";
         return <article key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm">
-          <div className="min-w-0"><p className="font-medium">{producto?.nombre ?? "Producto" } · {m.tipo === "entrada" ? "Entrada" : m.tipo === "salida" ? "Salida" : "Ajuste"}</p><p className="text-xs text-muted-foreground">{m.motivo} · {new Date(m.created_at).toLocaleString("es-AR")}</p><p className="text-xs text-muted-foreground">{Number(m.cantidad_anterior).toLocaleString("es-AR")} → {Number(m.cantidad_resultante).toLocaleString("es-AR")}</p></div>
+          <div className="min-w-0"><p className="font-medium">{producto?.nombre ?? "Producto" } · {m.tipo === "entrada" ? "Entrada" : m.tipo === "salida" ? "Salida" : "Ajuste"}</p><p className="text-xs text-muted-foreground">{m.motivo} · {new Date(m.created_at).toLocaleString("es-AR")}</p>{(m.patente || m.empleado_nombre || m.orden_id) && <p className="text-xs text-muted-foreground">{[m.patente && "Patente " + m.patente, m.empleado_nombre && "Responsable: " + m.empleado_nombre, m.orden_id && "Vinculado a orden"].filter(Boolean).join(" · ")}</p>}<p className="text-xs text-muted-foreground">{Number(m.cantidad_anterior).toLocaleString("es-AR")} → {Number(m.cantidad_resultante).toLocaleString("es-AR")}</p></div>
           <strong className={m.tipo === "salida" ? "text-rose-600" : "text-emerald-600"}>{signo}{Number(m.cantidad).toLocaleString("es-AR")}</strong>
         </article>;
       })}</div>}
     </section>
+    {taller && <StockFluidos tallerId={taller.id} />}
     <p className="text-xs text-muted-foreground"><Package className="mr-1 inline size-3"/> Los productos vinculados a órdenes no se pueden eliminar mientras exista esa relación; primero quitá la referencia en la orden.</p>
   </div>;
 }

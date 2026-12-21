@@ -87,6 +87,7 @@ function FichaVehiculo() {
   });
   const codigosDisponibles=useQuery({queryKey:["qr-disponibles",taller?.id],enabled:!!taller?.id,queryFn:async()=>{const {data,error}=await supabase.from("codigos_qr").select("id,codigo").eq("taller_id",taller!.id).eq("estado","disponible").order("created_at",{ascending:true});if(error)throw error;return data??[];}});
   const asignarQr=useMutation({mutationFn:async(codigoId:string)=>{if(!codigoId)throw new Error("Seleccioná o escaneá un código QR disponible.");const {error}=await supabase.rpc("asignar_codigo_qr",{_codigo_id:codigoId,_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);setCodigoQrId("");toast.success("QR vinculado al vehículo.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo asignar el QR.")});
+  const asignarQrMutate = asignarQr.mutate;
 
   useEffect(()=>{
     if(!scanOpen)return;
@@ -110,7 +111,7 @@ function FichaVehiculo() {
                 try{const parsed=new URL(raw);if(parsed.pathname.includes("/historial/"))token=parsed.pathname.split("/").filter(Boolean).at(-1)??raw;}catch{/* El QR puede contener el token directamente. */}
                 const encontrado=(codigosDisponibles.data??[]).find(q=>q.codigo===token.trim());
                 if(!encontrado){setScanError("Ese QR no está disponible en el inventario de este taller. Verificá que esté importado y sin asignar.");frame=requestAnimationFrame(()=>void leer());return;}
-                detenido=true;setScanOpen(false);stream?.getTracks().forEach(t=>t.stop());asignarQr.mutate(encontrado.id);return;
+                detenido=true;setScanOpen(false);stream?.getTracks().forEach(t=>t.stop());asignarQrMutate(encontrado.id);return;
               }
             }catch{setScanError("No se pudo leer el QR. Probá enfocar nuevamente.");}
           }
@@ -121,7 +122,7 @@ function FichaVehiculo() {
     };
     void iniciar();
     return()=>{detenido=true;if(frame)cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());if(video)video.srcObject=null;};
-  },[scanOpen,codigosDisponibles.data]);
+  },[scanOpen,codigosDisponibles.data,asignarQrMutate]);
   const borrarQr=useMutation({mutationFn:async()=>{const {error}=await db.rpc("desasignar_codigo_qr",{_vehiculo_id:v!.id});if(error)throw error;},onSuccess:async()=>{await Promise.all([qc.invalidateQueries({queryKey:["vehiculo",id]}),qc.invalidateQueries({queryKey:["qr-asignado-vehiculo",id,taller?.id]}),qc.invalidateQueries({queryKey:["qr-disponibles",taller?.id]}),qc.invalidateQueries({queryKey:["inventario-qr",taller?.id]})]);toast.success("QR desvinculado. La oblea quedó vacía y el código anterior fue desactivado.");},onError:e=>toast.error(e instanceof Error?e.message:"No se pudo borrar la vinculación QR.")});
   if (!v) return null;
   const tokenQr = qrAsignado.data?.codigo ?? null;

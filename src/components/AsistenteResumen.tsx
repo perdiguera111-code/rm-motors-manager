@@ -33,13 +33,25 @@ export function AsistenteCampanita({ tallerId }: { tallerId: string }) {
       return count ?? 0;
     },
   });
-  const cantidad = (data?.alertas.length ?? 0) + reclamosPendientes;
+  const { data: avisosStock = 0 } = useQuery({
+    queryKey: ["avisos-stock-fluidos-campanita", tallerId],
+    enabled: Boolean(tallerId),
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("avisos_stock_fluidos")
+        .select("id", { count: "exact", head: true })
+        .eq("taller_id", tallerId).is("leido_en", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const cantidad = (data?.alertas.length ?? 0) + reclamosPendientes + avisosStock;
   return (
     <Link
-      to={reclamosPendientes > 0 ? "/panel/garantias" : "/panel/ia"}
+      to={avisosStock > 0 ? "/panel/stock" : reclamosPendientes > 0 ? "/panel/garantias" : "/panel/ia"}
       aria-label={reclamosPendientes ? `${reclamosPendientes} solicitudes de garantía pendientes` : cantidad ? `R&M Asistente: ${cantidad} alertas pendientes` : "Abrir Asistente"}
       className="relative grid size-10 shrink-0 place-items-center rounded-lg border transition hover:bg-accent"
-      title={reclamosPendientes ? `Revisar ${reclamosPendientes} solicitud(es) de garantía` : "R&M Asistente"}
+      title={avisosStock ? "Hay " + avisosStock + " aviso(s) de extracción de fluidos sin leer" : reclamosPendientes ? "Revisar " + reclamosPendientes + " solicitud(es) de garantía" : "R&M Asistente"}
     >
       {cantidad ? <BellRing className="size-5" /> : <Bell className="size-5" />}
       {cantidad > 0 && <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold leading-5 text-primary-foreground">{cantidad > 99 ? "99+" : cantidad}</span>}
