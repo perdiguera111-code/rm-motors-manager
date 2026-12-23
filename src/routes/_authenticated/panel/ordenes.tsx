@@ -448,13 +448,13 @@ function OrdenesPage() {
       return <article id={`orden-${o.id}`} key={o.id} className="scroll-mt-24 rounded-xl border bg-card shadow-xs">
         <details className="group">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
+            <div className="basis-full">
+              <div className="h-40 w-full overflow-hidden rounded-lg bg-muted">
                 {v?.foto_path && fotosOrdenesQuery.data?.[v.foto_path]
                   ? <img src={fotosOrdenesQuery.data[v.foto_path]} alt={`Foto de ${v.marca ?? "vehículo"} ${v.modelo ?? ""} · ${v.patente}`} className="h-full w-full object-cover" loading="lazy" />
-                  : <Car className="size-8 text-muted-foreground/50" />}
+                  : <div className="grid h-full w-full place-items-center"><Car className="size-14 text-muted-foreground/40" /></div>}
               </div>
-              <div className="min-w-0">
+              <div className="mt-3 min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Orden #{o.numero}</p>
                 <p className="mt-1 flex items-center gap-2 font-mono text-base font-bold tracking-wider">{v?.patente ?? "Vehículo sin asignar"}</p>
                 <p className="text-sm text-muted-foreground">{[v?.marca,v?.modelo].filter(Boolean).join(" ") || "Sin datos del vehículo"}</p>
