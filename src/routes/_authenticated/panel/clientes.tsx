@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Car, MessageCircle, Plus, Search, Trash2, User, List, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { clientesSinAutoQuery, vehiculosQuery } from "@/lib/clientes";
 import { miTallerQuery } from "@/lib/taller";
+import { obtenerUrlsFotosVehiculos } from "@/lib/vehicle-photos";
 import { linkWhatsApp, normalizarPatente } from "@/lib/whatsapp";
 import { MARCAS_VEHICULOS, modelosDeMarca } from "@/lib/catalogo-vehiculos";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,13 @@ function ClientesPage() {
   const { data: vehiculos } = useSuspenseQuery(vehiculosQuery);
   const { data: sinAuto } = useSuspenseQuery(clientesSinAutoQuery);
   const qc = useQueryClient();
+  const rutasFotos = useMemo(() => [...new Set(vehiculos.map((v) => v.foto_path).filter((path): path is string => Boolean(path)))].sort(), [vehiculos]);
+  const fotosVehiculos = useQuery({
+    queryKey: ["vehicle-photo-urls", ...rutasFotos],
+    enabled: rutasFotos.length > 0,
+    staleTime: 50 * 60 * 1000,
+    queryFn: () => obtenerUrlsFotosVehiculos(rutasFotos),
+  });
   const eliminarVehiculo = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.from("vehiculos").delete().eq("id", id); if (error) throw error; },
     onSuccess: async () => { await Promise.all([qc.invalidateQueries({ queryKey: vehiculosQuery.queryKey }), qc.invalidateQueries({ queryKey: clientesSinAutoQuery.queryKey })]); toast.success("Vehículo eliminado."); },
@@ -99,9 +107,14 @@ function ClientesPage() {
           {lista.map((v) => {
             const wa = linkWhatsApp(v.cliente?.telefono, `Hola ${v.cliente?.nombre ?? ""}, te escribimos del taller por tu ${v.marca ?? "auto"} ${v.patente}.`);
             return (
-              <div key={v.id} className={vista === "lista" ? "relative flex items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-xs transition-shadow hover:shadow-md" : "relative rounded-xl border bg-card p-4 shadow-xs transition-shadow hover:shadow-md"}>
+              <div key={v.id} className={vista === "lista" ? "relative flex items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-xs transition-shadow hover:shadow-md" : "relative overflow-hidden rounded-xl border bg-card shadow-xs transition-shadow hover:shadow-md"}>
                 <Link to="/panel/vehiculos/$id" params={{ id: v.id }} className="absolute inset-0 rounded-xl" aria-label={`Ver ficha de ${v.patente}`} />
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                {vista === "mosaico" && <div className="relative h-40 w-full overflow-hidden bg-muted">
+                  {v.foto_path && fotosVehiculos.data?.[v.foto_path]
+                    ? <img src={fotosVehiculos.data[v.foto_path]} alt={`Foto de ${v.marca ?? "vehículo"} ${v.modelo ?? ""} · ${v.patente}`} className="h-full w-full object-cover" loading="lazy" />
+                    : <div className="grid h-full w-full place-items-center text-muted-foreground"><Car className="size-14 opacity-40" /><span className="sr-only">Vehículo sin foto</span></div>}
+                </div>}
+                <div className={vista === "lista" ? "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3" : "relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-4"}>
                   <div className="min-w-0">
                     <span className="inline-block rounded-md border-2 border-foreground bg-background px-2 py-0.5 font-mono text-lg font-bold tracking-widest">{v.patente}</span>
                     <p className="mt-2 truncate font-medium">{[v.marca, v.modelo, v.anio].filter(Boolean).join(" ") || "Sin datos del modelo"}</p>
