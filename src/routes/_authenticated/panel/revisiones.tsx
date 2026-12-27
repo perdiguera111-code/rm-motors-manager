@@ -167,21 +167,35 @@ function RevisionesPage() {
 
       <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
         <div className="flex items-center gap-2 font-semibold"><FilePlus2 className="size-5 text-primary" /> Nueva hoja de revisión</div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant={!modoHojaBlanca ? "default" : "outline"} onClick={() => { setModoHojaBlanca(false); setOrdenId(""); }}>Vehículo registrado</Button>
+          <Button type="button" size="sm" variant={modoHojaBlanca ? "default" : "outline"} onClick={() => { setModoHojaBlanca(true); setVehiculoId(""); setOrdenId(""); }}>Hoja en blanco</Button>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="revision-vehiculo">Vehículo</Label>
-            <select id="revision-vehiculo" value={vehiculoId} onChange={(e) => { setVehiculoId(e.target.value); setOrdenId(""); }} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
-              <option value="">Seleccionar vehículo…</option>
-              {(vehiculos.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.patente} · {[v.marca,v.modelo,v.anio].filter(Boolean).join(" ")}</option>)}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="revision-orden">Orden de trabajo (opcional)</Label>
-            <select id="revision-orden" value={ordenId} onChange={(e) => setOrdenId(e.target.value)} disabled={!vehiculoId} className="h-11 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-50">
-              <option value="">Sin vincular a una orden</option>
-              {ordenesDelVehiculo.map((o) => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}
-            </select>
-          </div>
+          {!modoHojaBlanca ? <>
+            <div className="space-y-2">
+              <Label htmlFor="revision-vehiculo">Vehículo</Label>
+              <select id="revision-vehiculo" value={vehiculoId} onChange={(e) => { setVehiculoId(e.target.value); setOrdenId(""); }} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">Seleccionar vehículo…</option>
+                {(vehiculos.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.patente} · {[v.marca,v.modelo,v.anio].filter(Boolean).join(" ")}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="revision-orden">Orden de trabajo (opcional)</Label>
+              <select id="revision-orden" value={ordenId} onChange={(e) => setOrdenId(e.target.value)} disabled={!vehiculoId} className="h-11 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-50">
+                <option value="">Sin vincular a una orden</option>
+                {ordenesDelVehiculo.map((o) => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}
+              </select>
+            </div>
+          </> : <>
+            <div className="space-y-2"><Label htmlFor="revision-cliente">Nombre del cliente *</Label><input id="revision-cliente" value={clienteManual} onChange={(e) => setClienteManual(e.target.value)} required className="h-11 w-full rounded-md border bg-background px-3 text-sm" placeholder="Nombre y apellido" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-telefono">Teléfono / WhatsApp</Label><input id="revision-telefono" value={telefonoManual} onChange={(e) => setTelefonoManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" placeholder="Opcional" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-patente">Patente *</Label><input id="revision-patente" value={patenteManual} onChange={(e) => setPatenteManual(e.target.value.toUpperCase())} required maxLength={10} className="h-11 w-full rounded-md border bg-background px-3 text-sm uppercase" placeholder="AB123CD" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-marca">Marca *</Label><input id="revision-marca" value={marcaManual} onChange={(e) => setMarcaManual(e.target.value)} required className="h-11 w-full rounded-md border bg-background px-3 text-sm" placeholder="Marca" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-modelo">Modelo *</Label><input id="revision-modelo" value={modeloManual} onChange={(e) => setModeloManual(e.target.value)} required className="h-11 w-full rounded-md border bg-background px-3 text-sm" placeholder="Modelo" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-anio">Año</Label><input id="revision-anio" type="number" min="1900" max="2100" value={anioManual} onChange={(e) => setAnioManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-km">Kilometraje</Label><input id="revision-km" type="number" min="0" value={kmManual} onChange={(e) => setKmManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+          </>}
           <div className="space-y-2">
             <Label htmlFor="revision-duracion">El enlace vence después de</Label>
             <select id="revision-duracion" value={duracion} onChange={(e) => setDuracion(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
@@ -189,7 +203,7 @@ function RevisionesPage() {
             </select>
           </div>
         </div>
-        <Button onClick={() => crear.mutate()} disabled={!vehiculoId || crear.isPending} className="w-full sm:w-auto">
+        <Button onClick={() => crear.mutate()} disabled={crear.isPending || (!modoHojaBlanca && !vehiculoId) || (modoHojaBlanca && (clienteManual.trim().length < 2 || patenteManual.trim().length < 5 || marcaManual.trim().length < 2 || modeloManual.trim().length < 1))} className="w-full sm:w-auto">
           <Link2 className="mr-2 size-4" />{crear.isPending ? "Generando enlace…" : "Generar enlace privado"}
         </Button>
         {enlaceCreado && <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
