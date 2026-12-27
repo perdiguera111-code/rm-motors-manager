@@ -18,6 +18,7 @@ const sectores = [
 type Sector = typeof sectores[number][0];
 type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
 type Foto = { nombre: string; tipo: string; base64: string };
+type EmpleadoInternoRevision = { id: string; nombre: string; apellido: string | null; especialidad: string | null };
 type EstadoChecklist = "correcto" | "requiere_atencion" | "no_aplica";
 const checklistGeneral = [
   ["niveles", "Niveles de aceite y fluidos"], ["refrigeracion", "Sistema de refrigeración y mangueras"],
@@ -64,6 +65,8 @@ function HojaRevision() {
   const [checklist, setChecklist] = useState<Partial<Record<string, EstadoChecklist>>>({});
   const [comentario, setComentario] = useState("");
   const [nombreMecanico, setNombreMecanico] = useState("");
+  const [empleadosInternos, setEmpleadosInternos] = useState<EmpleadoInternoRevision[]>([]);
+  const [empleadoSeleccionadoId, setEmpleadoSeleccionadoId] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
@@ -77,6 +80,12 @@ function HojaRevision() {
       } else {
         setVehiculo(data.vehiculo);
         setTaller(data.taller);
+        const empleados = Array.isArray(data.empleados) ? data.empleados as EmpleadoInternoRevision[] : [];
+        setEmpleadosInternos(empleados);
+        if (empleados.length > 0) {
+          setEmpleadoSeleccionadoId(empleados[0].id);
+          setNombreMecanico([empleados[0].nombre, empleados[0].apellido].filter(Boolean).join(" "));
+        }
       }
     }).catch(() => {
       if (activa) setError("No se pudo verificar el enlace. Comprobá tu conexión e intentá nuevamente.");
@@ -102,7 +111,11 @@ function HojaRevision() {
 
   async function enviar() {
     setError("");
-    if (nombreMecanico.trim().length < 2 || nombreMecanico.trim().length > 100) {
+    if (empleadosInternos.length > 0 && !empleadoSeleccionadoId) {
+      setError("Seleccioná el empleado responsable de la revisión.");
+      return;
+    }
+    if ((empleadosInternos.length === 0 || empleadoSeleccionadoId === "otro") && (nombreMecanico.trim().length < 2 || nombreMecanico.trim().length > 100)) {
       setError("Ingresá tu nombre o identificación de trabajo (entre 2 y 100 caracteres).");
       return;
     }
@@ -126,7 +139,7 @@ function HojaRevision() {
       ];
       const fotos = await Promise.all(archivos.map(leerFoto));
       const { data, error: invokeError } = await supabase.functions.invoke("revision-mecanico", {
-        body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), observaciones: items, comentario_general: comentario.trim(), fotos },
+        body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), empleado_taller_id: empleadoSeleccionadoId && empleadoSeleccionadoId !== "otro" ? empleadoSeleccionadoId : null, observaciones: items, comentario_general: comentario.trim(), fotos },
       });
       if (invokeError || data?.estado !== "enviada") {
         throw new Error(data?.error ?? "No se pudo enviar. El enlace quizá ya fue utilizado o venció.");
@@ -160,7 +173,8 @@ function HojaRevision() {
 
         <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
           <div><h2 className="font-display text-lg font-bold">Inspección por sector</h2><p className="text-sm text-muted-foreground">Completá sólo los sectores que revisaste. Podés dejar los demás vacíos.</p></div>
-          <div className="space-y-2"><label htmlFor="nombre-mecanico" className="font-semibold">Tu nombre o identificación de trabajo</label><input id="nombre-mecanico" value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} maxLength={100} required placeholder="Ej.: Cristian / Mecánico electricista" className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+          {empleadosInternos.length > 0 && <div className="space-y-2"><label htmlFor="empleado-mecanico" className="font-semibold">Empleado responsable</label><select id="empleado-mecanico" value={empleadoSeleccionadoId} onChange={(event) => { const id = event.target.value; setEmpleadoSeleccionadoId(id); const empleado = empleadosInternos.find((item) => item.id === id); setNombreMecanico(empleado ? [empleado.nombre, empleado.apellido].filter(Boolean).join(" ") : ""); }} required className="h-11 w-full rounded-md border bg-background px-3 text-sm"><option value="">Seleccionar empleado…</option>{empleadosInternos.map((empleado) => <option key={empleado.id} value={empleado.id}>{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}{empleado.especialidad ? " · " + empleado.especialidad : ""}</option>)}<option value="otro">Otro (escribir nombre)</option></select></div>}
+          {(empleadosInternos.length === 0 || empleadoSeleccionadoId === "otro") && <div className="space-y-2"><label htmlFor="nombre-mecanico" className="font-semibold">Tu nombre o identificación de trabajo</label><input id="nombre-mecanico" value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} maxLength={100} required placeholder="Ej.: Cristian / Mecánico electricista" className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>}
           {sectores.map(([key, label]) => <div key={key} className="space-y-2 rounded-lg border p-3">
             <label htmlFor={`obs-${key}`} className="font-semibold">{label}</label>
             <Textarea id={`obs-${key}`} rows={2} placeholder={`Observaciones de ${label.toLowerCase()}…`} value={observaciones[key] ?? ""} onChange={(e) => setObservaciones((a) => ({ ...a, [key]: e.target.value }))} />
