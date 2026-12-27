@@ -23,7 +23,7 @@ const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", curr
 const fechaHoy = () => new Date().toLocaleDateString("en-CA");
 const divisorPago = (frecuencia: EmpleadoNomina["frecuencia_pago"]) => frecuencia === "quincenal" ? 2 : frecuencia === "semanal" ? 4 : frecuencia === "diario" ? 21 : 1;
 const fechaISO = (d: Date) => d.toLocaleDateString("en-CA");
-function calcularMedioAguinaldo(empleado: EmpleadoNomina, historial: HistorialSueldo[], fechaReferencia: string, completo = false) {
+function calcularMedioAguinaldo(empleado: EmpleadoNomina, historial: HistorialSueldo[], fechaReferencia: string) {
   const fecha = new Date(`${fechaReferencia}T12:00:00`);
   const anio = fecha.getFullYear();
   const segundoSemestre = fecha.getMonth() >= 6;
