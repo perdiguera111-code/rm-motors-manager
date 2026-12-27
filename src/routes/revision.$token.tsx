@@ -88,8 +88,9 @@ function HojaRevision() {
         const empleados = Array.isArray(data.empleados) ? data.empleados as EmpleadoInternoRevision[] : [];
         setEmpleadosInternos(empleados);
         if (empleados.length > 0) {
-          setEmpleadoSeleccionadoId(empleados[0].id);
-          setNombreMecanico([empleados[0].nombre, empleados[0].apellido].filter(Boolean).join(" "));
+          const asignado = empleados.find((empleado) => empleado.id === data.empleado_asignado_id) ?? empleados[0];
+          setEmpleadoSeleccionadoId(asignado.id);
+          setNombreMecanico([asignado.nombre, asignado.apellido].filter(Boolean).join(" "));
         }
       }
     }).catch(() => {
