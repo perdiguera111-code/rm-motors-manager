@@ -29,6 +29,10 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
   const [color, setColor] = useState("");
   const [identificador, setIdentificador] = useState("");
   const [qrUrl, setQrUrl] = useState("");
+  const [envaseAccionId, setEnvaseAccionId] = useState<string | null>(null);
+  const [accionEnvase, setAccionEnvase] = useState<"entrada" | "ajuste">("entrada");
+  const [litrosAccion, setLitrosAccion] = useState("");
+  const [motivoAccion, setMotivoAccion] = useState("");
 
   const productos = useQuery({
     queryKey: ["stock-fluidos-productos", tallerId],
@@ -105,6 +109,30 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["stock-envases", tallerId] }),
     onError: () => toast.error("Solo podés retirar envases vacíos."),
+  });
+  const movimientoEnvase = useMutation({
+    mutationFn: async () => {
+      const litros = Number(litrosAccion.replace(",", "."));
+      if (!envaseAccionId) throw new Error("Seleccioná un recipiente.");
+      if (!Number.isFinite(litros) || litros < 0 || (accionEnvase === "entrada" && litros <= 0)) throw new Error("Ingresá una cantidad válida de litros.");
+      if (motivoAccion.trim().length < 3) throw new Error("Indicá un motivo de al menos 3 caracteres.");
+      const { error } = await db.rpc("registrar_movimiento_envase_stock", {
+        p_envase_id: envaseAccionId, p_operacion: accionEnvase,
+        p_litros: litros, p_motivo: motivoAccion.trim(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["stock-envases", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-fluidos-productos", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-productos", tallerId] }),
+        qc.invalidateQueries({ queryKey: ["stock-movimientos", tallerId] }),
+      ]);
+      toast.success(accionEnvase === "entrada" ? "Recarga registrada y nivel actualizado." : "Nivel ajustado y movimiento auditado.");
+      setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion("");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo actualizar el recipiente."),
   });
   const generarQr = useMutation({
     mutationFn: async () => {
@@ -206,6 +234,21 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
             <Button size="icon" variant="ghost" aria-label="Retirar envase vacío" disabled={restante > 0} onClick={() => eliminarEnvase.mutate(e.id)}><Trash2 className="size-4" /></Button>
           </div>
           <div className="space-y-1.5"><div className="flex items-end justify-between"><span className="text-xs text-muted-foreground">Contenido restante</span><strong className="tabular-nums">{fmt(restante)} / {fmt(cap)} L</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className={pct <= 20 ? "h-full rounded-full bg-amber-500 transition-all" : "h-full rounded-full bg-primary transition-all"} style={{ width: pct + "%" }} /></div><p className="text-right text-xs text-muted-foreground">{Math.round(pct)}% disponible</p>{pct <= 20 && <p className="flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle className="size-3.5" /> Nivel bajo: programá una recarga.</p>}</div>
+          <div className="flex flex-wrap gap-2 border-t pt-2">
+            <Button size="sm" variant="outline" disabled={restante >= cap} onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("entrada"); setLitrosAccion(""); setMotivoAccion(""); }}>Cargar litros</Button>
+            <Button size="sm" variant="outline" onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("ajuste"); setLitrosAccion(String(restante)); setMotivoAccion(""); }}>Ajustar nivel</Button>
+          </div>
+          {envaseAccionId === e.id && <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+            <p className="text-sm font-semibold">{accionEnvase === "entrada" ? "Recargar recipiente" : "Ajustar litros existentes"}</p>
+            <label className="block space-y-1 text-xs">{accionEnvase === "entrada" ? "Litros que ingresan" : "Nuevo nivel total (L)"}
+              <Input type="number" min={accionEnvase === "entrada" ? "0.01" : "0"} max={accionEnvase === "entrada" ? Math.max(0, cap - restante) : cap} step="0.01" value={litrosAccion} onChange={(event) => setLitrosAccion(event.target.value)} placeholder={accionEnvase === "entrada" ? "Ej. 20" : String(cap)} />
+              <span className="text-muted-foreground">{accionEnvase === "entrada" ? "Capacidad disponible: " + fmt(Math.max(0, cap - restante)) + " L" : "El nivel final debe estar entre 0 y " + fmt(cap) + " L."}</span>
+            </label>
+            <label className="block space-y-1 text-xs">Motivo del movimiento
+              <Input value={motivoAccion} onChange={(event) => setMotivoAccion(event.target.value)} placeholder={accionEnvase === "entrada" ? "Ej. Recarga de tambor" : "Ej. Corrección de medición"} />
+            </label>
+            <div className="flex gap-2"><Button size="sm" disabled={movimientoEnvase.isPending} onClick={() => movimientoEnvase.mutate()}>{movimientoEnvase.isPending ? "Guardando…" : "Guardar movimiento"}</Button><Button size="sm" variant="ghost" onClick={() => { setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion(""); }}>Cancelar</Button></div>
+          </div>}
         </article>;
       })}</div>}
     </div>
