@@ -235,7 +235,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Envases registrados</h3><span className="text-xs text-muted-foreground">{lista.length} recipientes</span></div>
       {envases.isLoading ? <div className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Cargando envases…</div>
-      : envases.error ? <p className="text-sm text-destructive">No se pudieron cargar los envases. Verificá que esté aplicada la migración.</p>
+      : envases.error ? <div className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><p className="font-semibold">No se pudieron cargar los envases.</p><p className="break-words">{envases.error instanceof Error ? envases.error.message : JSON.stringify(envases.error)}</p></div>
       : lista.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">Todavía no hay envases. Agregá un tambor, bidón u otro recipiente.</p>
       : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lista.map((e) => {
         const restante = Number(e.litros_restantes), cap = Number(e.capacidad_litros);
