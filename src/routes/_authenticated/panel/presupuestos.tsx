@@ -77,8 +77,9 @@ function PresupuestosPage(){
     setObservaciones([`Revisión del mecánico · ${revision.enviada_en?new Date(revision.enviada_en).toLocaleString("es-AR"):""}`,...detalles,revision.comentario_general??""].filter(Boolean).join("\n"));
     const trabajosPresupuestables = observacionesRevision.filter((o) => o.estado === "requiere_reparacion");
     setLineas(trabajosPresupuestables.length ? trabajosPresupuestables.map((o) => ({ ...line("reparacion"), descripcion: `[${nombres[o.sector] ?? o.sector}] ${o.descripcion}` })) : [line()]);
-    if(v.cliente_id){
-      const {data:c}=await supabase.from("clientes").select("id,nombre,telefono").eq("id",v.cliente_id).eq("taller_id",taller.id).maybeSingle();
+    const clienteVehiculoId = v?.cliente_id;
+    if(clienteVehiculoId){
+      const {data:c}=await supabase.from("clientes").select("id,nombre,telefono").eq("id",clienteVehiculoId).eq("taller_id",taller.id).maybeSingle();
       if(!cancelado&&c){setClienteId(c.id);setCliente(c.nombre);setTelefono(c.telefono??"");}
     }
     if(!cancelado){setRevisionImportada(true);toast.success("Revisión cargada al borrador. Revisá los trabajos y completá los precios.");}
