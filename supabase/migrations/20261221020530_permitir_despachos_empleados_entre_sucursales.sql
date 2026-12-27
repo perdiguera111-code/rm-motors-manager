@@ -91,7 +91,7 @@ DECLARE
   v_despues numeric;
 BEGIN
   IF p_token IS NULL OR length(p_token) <> 64 OR p_litros IS NULL OR p_litros <= 0
-     OR p_litros > 2000 OR length(v_patente) < 5 OR length(v_patente) > 10 THEN
+     OR p_litros > 2000 OR (v_patente <> '' AND (length(v_patente) < 5 OR length(v_patente) > 10)) THEN
     RAISE EXCEPTION 'Revisá los datos del despacho';
   END IF;
 
@@ -134,17 +134,19 @@ BEGIN
     RAISE EXCEPTION 'El stock total del producto no alcanza para este despacho';
   END IF;
 
-  SELECT count(*), (array_agg(id))[1] INTO v_vehiculos_coincidentes, v_vehiculo
-  FROM public.vehiculos
-  WHERE taller_id = v_taller
-    AND upper(regexp_replace(patente, '[^A-Za-z0-9]', '', 'g')) = v_patente;
+  IF v_patente <> '' THEN
+    SELECT count(*), (array_agg(id))[1] INTO v_vehiculos_coincidentes, v_vehiculo
+    FROM public.vehiculos
+    WHERE taller_id = v_taller
+      AND upper(regexp_replace(patente, '[^A-Za-z0-9]', '', 'g')) = v_patente;
 
-  IF v_vehiculos_coincidentes = 1 THEN
-    SELECT id INTO v_orden FROM public.ordenes_trabajo
-    WHERE taller_id = v_taller AND vehiculo_id = v_vehiculo
-    ORDER BY created_at DESC LIMIT 1;
-  ELSIF v_vehiculos_coincidentes > 1 THEN
-    v_patente_ambigua := true;
+    IF v_vehiculos_coincidentes = 1 THEN
+      SELECT id INTO v_orden FROM public.ordenes_trabajo
+      WHERE taller_id = v_taller AND vehiculo_id = v_vehiculo
+      ORDER BY created_at DESC LIMIT 1;
+    ELSIF v_vehiculos_coincidentes > 1 THEN
+      v_patente_ambigua := true;
+    END IF;
   END IF;
 
   v_antes := v_producto.cantidad;
@@ -159,15 +161,15 @@ BEGIN
     empleado_taller_id, empleado_nombre, qr_acceso_id
   ) VALUES (
     v_taller, v_producto.id, 'salida', p_litros, v_antes, v_despues,
-    'Despacho por QR público · ' || v_patente,
-    v_orden, NULL, v_envase.id, v_patente, NULL,
+    'Despacho por QR público' || CASE WHEN v_patente <> '' THEN ' · ' || v_patente ELSE '' END,
+    v_orden, NULL, v_envase.id, nullif(v_patente, ''), NULL,
     p_empleado_id, v_empleado || ' · ' || v_empleado_sucursal, v_qr_id
   ) RETURNING id INTO v_movimiento;
 
   INSERT INTO public.avisos_stock_fluidos(taller_id, usuario_id, movimiento_id, titulo, mensaje)
   SELECT v_taller, a.user_id, v_movimiento, 'Extracción de fluido registrada',
-    format('%s L de %s · %s · %s (%s)', p_litros, v_producto.nombre,
-      v_patente, v_empleado, v_empleado_sucursal)
+    format('%s L de %s%s · %s (%s)', p_litros, v_producto.nombre,
+      CASE WHEN v_patente <> '' THEN ' · ' || v_patente ELSE '' END, v_empleado, v_empleado_sucursal)
   FROM public.empresa_sucursal_accesos a
   WHERE a.taller_id = v_taller
   ON CONFLICT (usuario_id, movimiento_id) DO NOTHING;
@@ -187,6 +189,7 @@ BEGIN
     'litros_restantes', v_envase.litros_restantes - p_litros,
     'orden_vinculada', v_orden IS NOT NULL,
     'patente_ambigua', v_patente_ambigua,
+    'patente_informada', v_patente <> '',
     'empleado_sucursal', v_empleado_sucursal,
     'sucursal_despacho', (SELECT nombre FROM public.talleres WHERE id = v_taller)
   );
