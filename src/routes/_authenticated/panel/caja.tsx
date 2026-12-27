@@ -89,6 +89,7 @@ function CajaPage() {
     queryKey: ["movimientos-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Movimiento[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,empleado_id,categoria_egreso,fecha,sesion_id,anulado_en,anulado_por,anulado_motivo").eq("taller_id", taller!.id).order("fecha", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Movimiento[];
@@ -107,6 +108,7 @@ function CajaPage() {
     queryKey: ["nomina-empleados", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<EmpleadoNomina[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("empleados_taller")
         .select("id,nombre,apellido,sueldo_mensual,frecuencia_pago,fecha_ingreso")
         .eq("taller_id", taller!.id).eq("activo", true).order("nombre");
@@ -118,6 +120,7 @@ function CajaPage() {
     queryKey: ["nomina-historial-sueldos", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<HistorialSueldo[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("empleados_sueldos_historial")
         .select("empleado_id,sueldo_mensual,vigente_desde")
         .eq("taller_id", taller!.id).order("vigente_desde");
@@ -222,6 +225,7 @@ function CajaPage() {
       const detalleNomina = tipo === "egreso" && empleadoSeleccionado && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo")
         ? ` · ${[empleadoSeleccionado.nombre, empleadoSeleccionado.apellido].filter(Boolean).join(" ")} · ${categoriaEgreso === "sueldo" ? (empleadoSeleccionado.frecuencia_pago === "quincenal" ? "Quincena" : empleadoSeleccionado.frecuencia_pago === "semanal" ? "Semana" : empleadoSeleccionado.frecuencia_pago === "diario" ? "Jornada" : "Mensual") : (tipoAguinaldo === "completo" ? "Aguinaldo completo" : "Medio aguinaldo")}`
         : "";
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (supabase as any).from("movimientos_caja").insert({
         taller_id: taller!.id, tipo, concepto: concepto.trim() + detalleNomina, monto: valor,
         medio_pago: medio || null, orden_id: tipo === "ingreso" ? ordenId || null : null, sesion_id: sesion.data.id,
