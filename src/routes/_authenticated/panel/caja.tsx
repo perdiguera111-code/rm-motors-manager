@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDownCircle, ArrowUpCircle, Wallet, Plus, Trash2, Search, LoaderCircle } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Wallet, Plus, Search, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
   component: CajaPage,
 });
 
-type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null };
+type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null; anulado_en: string | null; anulado_por: string | null; anulado_motivo: string | null };
 type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
 type Orden = { id: string; numero: number; total: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
@@ -35,6 +35,8 @@ function CajaPage() {
   const [notaApertura, setNotaApertura] = useState("");
   const [efectivoContado, setEfectivoContado] = useState("");
   const [notaCierre, setNotaCierre] = useState("");
+  const [movimientoEditando, setMovimientoEditando] = useState<string | null>(null);
+  const [montoEdicion, setMontoEdicion] = useState("");
 
   const sesion = useQuery({
     queryKey: ["caja-sesion-abierta", taller?.id], enabled: !!taller?.id,
@@ -50,7 +52,7 @@ function CajaPage() {
     queryKey: ["movimientos-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Movimiento[]> => {
-      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id").eq("taller_id", taller!.id).order("fecha", { ascending: false });
+      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id,anulado_en,anulado_por,anulado_motivo").eq("taller_id", taller!.id).order("fecha", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Movimiento[];
     },
@@ -65,14 +67,14 @@ function CajaPage() {
     },
   });
   const ordenSeleccionada = (ordenes.data ?? []).find((item) => item.id === ordenId) ?? null;
-  const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
+  const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
   const saldoSeleccionado = ordenSeleccionada ? Math.max(0, Number(ordenSeleccionada.total || 0) - pagadoSeleccionado) : 0;
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("orden");
     const orden = (ordenes.data ?? []).find((item) => item.id === id);
     if (!orden) return;
-    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
+    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0);
     setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
     setMonto(String(Math.max(0, Number(orden.total || 0) - pagado)));
   }, [ordenes.data, movimientos.data]);
@@ -126,7 +128,7 @@ function CajaPage() {
       if (ordenId && tipo === "ingreso") {
         const orden = (ordenes.data ?? []).find((item) => item.id === ordenId);
         if (!orden) throw new Error("La orden seleccionada ya no está disponible.");
-        const recibido = (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
+        const recibido = (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0);
         const saldo = Math.max(0, Number(orden.total || 0) - recibido);
         if (valor > saldo + 0.009) throw new Error(`El pago supera el saldo pendiente de ${money(saldo)}.`);
       }
@@ -151,22 +153,66 @@ function CajaPage() {
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo registrar el movimiento"),
   });
-  const borrar = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("movimientos_caja").delete().eq("id", id).eq("taller_id", taller!.id);
+  const editarMovimiento = useMutation({
+    mutationFn: async ({ item, valor }: { item: Movimiento; valor: number }) => {
+      if (!Number.isFinite(valor) || valor <= 0) throw new Error("El monto debe ser mayor a cero.");
+      if (item.tipo === "ingreso" && item.orden_id) {
+        const orden = (ordenes.data ?? []).find((x) => x.id === item.orden_id);
+        if (!orden) throw new Error("No se encontró la orden vinculada.");
+        const otrosPagos = (movimientos.data ?? []).filter((x) => x.id !== item.id && x.orden_id === item.orden_id && x.tipo === "ingreso" && !x.anulado_en).reduce((sum, x) => sum + Number(x.monto || 0), 0);
+        const saldo = Math.max(0, Number(orden.total || 0) - otrosPagos);
+        if (valor > saldo + 0.009) throw new Error(`El importe supera el saldo disponible de ${money(saldo)}.`);
+      }
+      const { error } = await supabase.from("movimientos_caja").update({ monto: valor }).eq("id", item.id).eq("taller_id", taller!.id).is("anulado_en", null);
       if (error) throw error;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }); toast.success("Movimiento eliminado"); },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo eliminar"),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["asistente-resumen", taller?.id] }),
+      ]);
+      setMovimientoEditando(null); setMontoEdicion("");
+      toast.success("Importe corregido. El cambio quedó registrado en auditoría.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo corregir el importe."),
+  });
+  const borrar = useMutation({
+    mutationFn: async (id: string) => {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("La sesión expiró. Volvé a ingresar.");
+      const { error } = await supabase.from("movimientos_caja").update({
+        anulado_en: new Date().toISOString(),
+        anulado_por: authData.user.id,
+        anulado_motivo: "Deshecho manualmente desde Caja",
+      }).eq("id", id).eq("taller_id", taller!.id).is("anulado_en", null);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["asistente-resumen", taller?.id] }),
+      ]);
+      toast.success("Movimiento deshecho. Se conservó el registro de auditoría.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo deshacer el movimiento."),
   });
 
   const lista = useMemo(() => movimientos.data ?? [], [movimientos.data]);
-  const resumen = useMemo(() => lista.reduce((acc, item) => {
+  const listaActiva = lista.filter((item) => !item.anulado_en);
+  const resumen = useMemo(() => listaActiva.reduce((acc, item) => {
     if (item.tipo === "ingreso") acc.ingresos += Number(item.monto);
     else acc.egresos += Number(item.monto);
     return acc;
-  }, { ingresos: 0, egresos: 0 }), [lista]);
-  const efectivoSesion = lista
+  }, { ingresos: 0, egresos: 0 }), [listaActiva]);
+  const efectivoSesion = listaActiva
     .filter(item => item.sesion_id === sesion.data?.id && item.medio_pago === "efectivo")
     .reduce((total, item) => total + (item.tipo === "ingreso" ? 1 : -1) * Number(item.monto), 0);
   const saldoTeoricoEfectivo = Number(sesion.data?.saldo_inicial ?? 0) + efectivoSesion;
@@ -219,7 +265,7 @@ function CajaPage() {
         <label className="space-y-1 text-sm">Monto (ARS)<Input inputMode="decimal" type="number" min="0.01" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} placeholder="0,00"/></label>
         <label className="space-y-1 text-sm">Fecha<Input type="date" value={fecha} onChange={e => setFecha(e.target.value)}/></label>
         <label className="space-y-1 text-sm">Medio de pago<select className="h-10 w-full rounded-md border bg-background px-3" value={medio} onChange={e => setMedio(e.target.value)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="debito">Débito</option><option value="credito">Crédito</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></label>
-        <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso").reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
+        <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso"&&!m.anulado_en).reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
       </div>
       {ordenSeleccionada && tipo === "ingreso" && <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm sm:grid-cols-3"><div><p className="text-muted-foreground">Total de la orden</p><p className="font-semibold tabular-nums">{money(Number(ordenSeleccionada.total || 0))}</p></div><div><p className="text-muted-foreground">Ya abonado</p><p className="font-semibold tabular-nums">{money(pagadoSeleccionado)}</p></div><div><p className="text-muted-foreground">Saldo pendiente</p><p className="font-bold tabular-nums">{money(saldoSeleccionado)}</p></div><div className="flex flex-wrap gap-2 sm:col-span-3"><Button type="button" size="sm" variant="outline" disabled={saldoSeleccionado <= 0} onClick={() => { setMonto(String(saldoSeleccionado)); setConcepto(`Cobro de orden #${ordenSeleccionada.numero}`); }}>Cobrar saldo completo</Button><span className="self-center text-xs text-muted-foreground">Para un pago parcial, ingresá un importe menor al saldo pendiente.</span></div></div>}
       <Button disabled={guardar.isPending || !sesion.data || sesion.isLoading} onClick={() => guardar.mutate()}><Plus className="size-4"/>{guardar.isPending ? "Guardando…" : "Guardar movimiento"}</Button>
@@ -230,9 +276,9 @@ function CajaPage() {
         <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input className="pl-9" placeholder="Buscar concepto o medio de pago…" value={busqueda} onChange={e => setBusqueda(e.target.value)}/></div>
         <select className="h-10 rounded-md border bg-background px-3 text-sm" value={filtro} onChange={e => setFiltro(e.target.value)}><option value="todos">Todos los movimientos</option><option value="ingreso">Sólo ingresos</option><option value="egreso">Sólo egresos</option></select>
       </div>
-      {movimientos.isLoading ? <div className="flex justify-center p-8"><LoaderCircle className="size-5 animate-spin"/></div> : movimientos.error ? <p role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{String(movimientos.error)}</p> : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay movimientos para mostrar.</div> : <div className="space-y-2">{filtrados.map(item => <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3">
-        <div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-muted p-2">{item.tipo === "ingreso" ? <ArrowDownCircle className="size-5 text-emerald-600"/> : <ArrowUpCircle className="size-5 text-rose-600"/>}</div><div className="min-w-0"><p className="truncate font-medium">{item.concepto}</p><p className="text-xs text-muted-foreground">{new Date(item.fecha).toLocaleDateString("es-AR")} · {item.medio_pago ?? "Sin medio"}{item.orden_id ? " · Orden vinculada" : ""}</p></div></div>
-        <div className="flex items-center gap-3"><strong className={item.tipo === "ingreso" ? "text-emerald-600" : "text-rose-600"}>{item.tipo === "egreso" ? "−" : "+"}{money(Number(item.monto))}</strong><Button size="icon" variant="ghost" aria-label="Eliminar movimiento" disabled={borrar.isPending} onClick={() => { if (window.confirm("¿Eliminar este movimiento de caja?")) borrar.mutate(item.id); }}><Trash2 className="size-4 text-muted-foreground"/></Button></div>
+      {movimientos.isLoading ? <div className="flex justify-center p-8"><LoaderCircle className="size-5 animate-spin"/></div> : movimientos.error ? <p role="alert" className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive">{String(movimientos.error)}</p> : filtrados.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No hay movimientos para mostrar.</div> : <div className="space-y-2">{filtrados.map(item => <article key={item.id} className={item.anulado_en ? "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed bg-muted/30 p-3 opacity-75" : "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3"}>
+        <div className="flex min-w-0 items-center gap-3"><div className="rounded-lg bg-muted p-2">{item.tipo === "ingreso" ? <ArrowDownCircle className="size-5 text-emerald-600"/> : <ArrowUpCircle className="size-5 text-rose-600"/>}</div><div className="min-w-0"><p className="truncate font-medium">{item.concepto}{item.anulado_en ? " · ANULADO" : ""}</p><p className="text-xs text-muted-foreground">{new Date(item.fecha).toLocaleDateString("es-AR")} · {item.medio_pago ?? "Sin medio"}{item.orden_id ? " · Orden vinculada" : ""}</p>{item.anulado_en && <p className="text-xs text-muted-foreground">Deshecho el {new Date(item.anulado_en).toLocaleString("es-AR")} · {item.anulado_motivo ?? "Sin motivo"}</p>}</div></div>
+        {movimientoEditando === item.id && !item.anulado_en ? <div className="flex flex-wrap items-center gap-2"><Input className="h-9 w-36" aria-label="Nuevo importe del movimiento" type="number" min="0.01" step="0.01" value={montoEdicion} onChange={(event) => setMontoEdicion(event.target.value)} /><Button size="sm" disabled={editarMovimiento.isPending} onClick={() => editarMovimiento.mutate({ item, valor: Number(montoEdicion.replace(",", ".")) })}>{editarMovimiento.isPending ? "Guardando…" : "Guardar importe"}</Button><Button size="sm" variant="outline" onClick={() => { setMovimientoEditando(null); setMontoEdicion(""); }}>Cancelar</Button></div> : <div className="flex flex-wrap items-center gap-2"><strong className={item.anulado_en ? "text-muted-foreground line-through" : item.tipo === "ingreso" ? "text-emerald-600" : "text-rose-600"}>{item.tipo === "egreso" ? "−" : "+"}{money(Number(item.monto))}</strong>{!item.anulado_en && <><Button size="sm" variant="outline" onClick={() => { setMovimientoEditando(item.id); setMontoEdicion(String(item.monto)); }}>Editar importe</Button><Button size="sm" variant="ghost" disabled={borrar.isPending} onClick={() => { if (window.confirm("¿Deshacer este movimiento? Se conservará el registro en auditoría y se recalculará el saldo de la orden.")) borrar.mutate(item.id); }}>Deshacer</Button></>}</div>}
       </article>)}</div>}
     </section>
     <p className="text-xs text-muted-foreground"><Wallet className="mr-1 inline size-3"/> Los totales reflejan todos los movimientos registrados en este taller, no sólo los resultados del filtro.</p>
