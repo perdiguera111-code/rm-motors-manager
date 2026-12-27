@@ -19,7 +19,9 @@ const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { dateStyle: "s
 
 export function StockFluidos({ tallerId }: { tallerId: string }) {
   const qc = useQueryClient();
+  const db = supabase as any;
   const [productoId, setProductoId] = useState("");
+  const [nuevoNombre, setNuevoNombre] = useState("");
   const [tipo, setTipo] = useState("tambor");
   const [capacidad, setCapacidad] = useState("200");
   const [inicial, setInicial] = useState("200");
@@ -67,14 +69,22 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
   const crearEnvase = useMutation({
     mutationFn: async () => {
       const cap = Number(capacidad.replace(",", ".")), inicio = Number(inicial.replace(",", "."));
-      if (!productoId) throw new Error("Elegí el fluido del stock.");
+      if (!productoId && nuevoNombre.trim().length < 2) throw new Error("Ingresá el nombre del fluido nuevo o elegí uno existente.");
       if (!Number.isFinite(cap) || cap <= 0 || cap > 2000) throw new Error("La capacidad debe ser mayor a 0 y no superar 2.000 litros.");
       if (!Number.isFinite(inicio) || inicio < 0 || inicio > cap) throw new Error("Los litros iniciales no pueden superar la capacidad.");
-      const { error } = await supabase.rpc("crear_envase_stock", {
-        p_producto_id: productoId, p_tipo_envase: tipo, p_capacidad_litros: cap,
-        p_litros_iniciales: inicio, p_marca: marca, p_color: color, p_identificador: identificador,
-      });
-      if (error) throw error;
+      if (productoId) {
+        const { error } = await supabase.rpc("crear_envase_stock", {
+          p_producto_id: productoId, p_tipo_envase: tipo, p_capacidad_litros: cap,
+          p_litros_iniciales: inicio, p_marca: marca, p_color: color, p_identificador: identificador,
+        });
+        if (error) throw error;
+      } else {
+        const { error } = await db.rpc("crear_fluido_y_envase", {
+          p_nombre: nuevoNombre.trim(), p_tipo_envase: tipo, p_capacidad_litros: cap,
+          p_litros_iniciales: inicio, p_marca: marca, p_color: color, p_identificador: identificador,
+        });
+        if (error) throw error;
+      }
     },
     onSuccess: async () => {
       await Promise.all([
@@ -83,8 +93,8 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
         qc.invalidateQueries({ queryKey: ["stock-productos", tallerId] }),
         qc.invalidateQueries({ queryKey: ["stock-movimientos", tallerId] }),
       ]);
-      toast.success("Envase agregado al stock");
-      setMarca(""); setColor(""); setIdentificador("");
+      toast.success(productoId ? "Tacho agregado al fluido existente." : "Fluido y primer tacho agregados al stock.");
+      setProductoId(""); setNuevoNombre(""); setMarca(""); setColor(""); setIdentificador("");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo crear el envase"),
   });
@@ -158,13 +168,16 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
       </div>
     </div>}
     <div className="space-y-3 rounded-lg bg-muted/30 p-3">
-      <h3 className="font-semibold">Agregar envase</h3>
+      <h3 className="font-semibold">Agregar fluido o tacho</h3>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="space-y-1 text-sm lg:col-span-2">Fluido / producto
+        <label className="space-y-1 text-sm lg:col-span-2">Fluido existente (opcional)
           <select className="h-10 w-full rounded-md border bg-background px-3" value={productoId} onChange={(e) => setProductoId(e.target.value)}>
-            <option value="">Seleccionar producto…</option>{(productos.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+            <option value="">Crear un fluido nuevo…</option>{(productos.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>
         </label>
+        {!productoId && <label className="space-y-1 text-sm lg:col-span-2">Nombre del fluido / viscosidad
+          <Input value={nuevoNombre} onChange={(e) => setNuevoNombre(e.target.value)} placeholder="Ej. Aceite motor 10W-40, ATF, hidráulico…" />
+        </label>}
         <label className="space-y-1 text-sm">Tipo de recipiente
           <select className="h-10 w-full rounded-md border bg-background px-3" value={tipo} onChange={(e) => { const v = e.target.value; setTipo(v); if (v === "tambor") { setCapacidad("200"); setInicial("200"); } else if (v === "bidon") { setCapacidad("20"); setInicial("20"); } }}>
             <option value="tambor">Tambor</option><option value="bidon">Bidón</option><option value="otro">Otro</option>
@@ -176,7 +189,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
         <label className="space-y-1 text-sm">Color / identificación<Input value={color} onChange={(e) => setColor(e.target.value)} placeholder="Ej. azul" /></label>
         <label className="space-y-1 text-sm">Etiqueta personalizada<Input value={identificador} onChange={(e) => setIdentificador(e.target.value)} placeholder="Ej. 10w40 YPF 1" /></label>
       </div>
-      <Button onClick={() => crearEnvase.mutate()} disabled={crearEnvase.isPending || !productos.data?.length}><Plus className="mr-2 size-4" />{crearEnvase.isPending ? "Guardando…" : "Agregar envase"}</Button>
+      <Button onClick={() => crearEnvase.mutate()} disabled={crearEnvase.isPending || (!productoId && nuevoNombre.trim().length < 2)}><Plus className="mr-2 size-4" />{crearEnvase.isPending ? "Guardando…" : productoId ? "Agregar otro tacho" : "Agregar fluido y primer tacho"}</Button>
     </div>
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">Envases registrados</h3><span className="text-xs text-muted-foreground">{lista.length} recipientes</span></div>
