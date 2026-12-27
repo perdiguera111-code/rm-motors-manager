@@ -18,7 +18,7 @@ type Vehiculo = { id: string; patente: string; marca: string | null; modelo: str
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
 type Observacion = { sector: string; descripcion: string; estado: string };
 type Foto = { nombre: string; path: string; tipo: string; url?: string };
-type RevisionRow = { id: string; vehiculo_id: string; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; mecanico_nombre: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[] };
+type RevisionRow = { id: string; vehiculo_id: string | null; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; mecanico_nombre: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[]; cliente_nombre: string | null; cliente_telefono: string | null; patente_ingresada: string | null; marca_ingresada: string | null; modelo_ingresado: string | null; anio_ingresado: number | null; km_ingreso: number | null };
 
 const sectores: Record<string, string> = {
   motor: "Motor", transmision: "Transmisión", tren_delantero: "Tren delantero",
@@ -47,6 +47,14 @@ function RevisionesPage() {
   const db = supabase as any;
   const [vehiculoId, setVehiculoId] = useState("");
   const [ordenId, setOrdenId] = useState("");
+  const [modoHojaBlanca, setModoHojaBlanca] = useState(false);
+  const [clienteManual, setClienteManual] = useState("");
+  const [telefonoManual, setTelefonoManual] = useState("");
+  const [patenteManual, setPatenteManual] = useState("");
+  const [marcaManual, setMarcaManual] = useState("");
+  const [modeloManual, setModeloManual] = useState("");
+  const [anioManual, setAnioManual] = useState("");
+  const [kmManual, setKmManual] = useState("");
   const [duracion, setDuracion] = useState("48");
   const [enlaceCreado, setEnlaceCreado] = useState("");
 
@@ -72,7 +80,7 @@ function RevisionesPage() {
     queryKey: ["revisiones-mecanico", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async () => {
-      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,mecanico_nombre,observaciones,comentario_general,fotos").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
+      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,mecanico_nombre,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
       if (error) throw error;
       const fotosFirmadas = await Promise.all((data ?? []).map(async (r: RevisionRow) => {
         const fotos = await Promise.all(((r.fotos ?? []) as Foto[]).map(async (foto) => {
@@ -88,14 +96,26 @@ function RevisionesPage() {
   const ordenesDelVehiculo = useMemo(() => ordenes.data?.filter((o) => o.vehiculo_id === vehiculoId) ?? [], [ordenes.data, vehiculoId]);
   const crear = useMutation({
     mutationFn: async () => {
-      if (!vehiculoId) throw new Error("Seleccioná un vehículo.");
+      if (!modoHojaBlanca && !vehiculoId) throw new Error("Seleccioná un vehículo.");
+      if (modoHojaBlanca && (clienteManual.trim().length < 2 || patenteManual.trim().length < 5 || marcaManual.trim().length < 2 || modeloManual.trim().length < 1)) {
+        throw new Error("Completá cliente, patente, marca y modelo para la hoja en blanco.");
+      }
       const user = await supabase.auth.getUser();
       if (!user.data.user) throw new Error("La sesión expiró. Volvé a ingresar.");
       const token = tokenSeguro();
       const token_hash = await hashToken(token);
       const vence_en = new Date(Date.now() + Number(duracion) * 60 * 60 * 1000).toISOString();
       const { error } = await db.from("revisiones_mecanico").insert({
-        taller_id: taller!.id, vehiculo_id: vehiculoId, orden_id: ordenId || null,
+        taller_id: taller!.id,
+        vehiculo_id: modoHojaBlanca ? null : vehiculoId,
+        orden_id: modoHojaBlanca ? null : ordenId || null,
+        cliente_nombre: modoHojaBlanca ? clienteManual.trim() : null,
+        cliente_telefono: modoHojaBlanca ? telefonoManual.trim() || null : null,
+        patente_ingresada: modoHojaBlanca ? patenteManual.trim().toUpperCase() : null,
+        marca_ingresada: modoHojaBlanca ? marcaManual.trim() : null,
+        modelo_ingresado: modoHojaBlanca ? modeloManual.trim() : null,
+        anio_ingresado: modoHojaBlanca && anioManual ? Number(anioManual) : null,
+        km_ingreso: modoHojaBlanca && kmManual ? Number(kmManual) : null,
         token_hash, vence_en, creada_por: user.data.user.id,
       });
       if (error) throw error;
