@@ -55,6 +55,8 @@ function RevisionesPage() {
   const [modeloManual, setModeloManual] = useState("");
   const [anioManual, setAnioManual] = useState("");
   const [kmManual, setKmManual] = useState("");
+  const [numeroCedulaManual, setNumeroCedulaManual] = useState("");
+  const [titularCedulaManual, setTitularCedulaManual] = useState("");
   const [duracion, setDuracion] = useState("48");
   const [enlaceCreado, setEnlaceCreado] = useState("");
 
@@ -116,6 +118,7 @@ function RevisionesPage() {
         modelo_ingresado: modoHojaBlanca ? modeloManual.trim() : null,
         anio_ingresado: modoHojaBlanca && anioManual ? Number(anioManual) : null,
         km_ingreso: modoHojaBlanca && kmManual ? Number(kmManual) : null,
+        datos_cedula: modoHojaBlanca ? { numero: numeroCedulaManual.trim() || null, titular: titularCedulaManual.trim() || null } : {},
         token_hash, vence_en, creada_por: user.data.user.id,
       });
       if (error) throw error;
@@ -195,6 +198,8 @@ function RevisionesPage() {
             <div className="space-y-2"><Label htmlFor="revision-modelo">Modelo *</Label><input id="revision-modelo" value={modeloManual} onChange={(e) => setModeloManual(e.target.value)} required className="h-11 w-full rounded-md border bg-background px-3 text-sm" placeholder="Modelo" /></div>
             <div className="space-y-2"><Label htmlFor="revision-anio">Año</Label><input id="revision-anio" type="number" min="1900" max="2100" value={anioManual} onChange={(e) => setAnioManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
             <div className="space-y-2"><Label htmlFor="revision-km">Kilometraje</Label><input id="revision-km" type="number" min="0" value={kmManual} onChange={(e) => setKmManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-cedula-numero">Número de cédula (opcional)</Label><input id="revision-cedula-numero" value={numeroCedulaManual} onChange={(e) => setNumeroCedulaManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+            <div className="space-y-2"><Label htmlFor="revision-cedula-titular">Titular de cédula (opcional)</Label><input id="revision-cedula-titular" value={titularCedulaManual} onChange={(e) => setTitularCedulaManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
           </>}
           <div className="space-y-2">
             <Label htmlFor="revision-duracion">El enlace vence después de</Label>
