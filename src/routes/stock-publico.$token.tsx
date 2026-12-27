@@ -41,7 +41,7 @@ function StockPublicoPage() {
       if (!empleadoId) throw new Error("Seleccioná quién realizó la extracción.");
       const { data, error } = await supabase.rpc("registrar_despacho_stock_publico", {
         p_token: token, p_envase_id: envaseId, p_litros: cantidad,
-        p_patente: patenteNormalizada || null, p_empleado_id: empleadoId,
+        p_patente: patenteNormalizada || null, p_empleado_id: empleadoId || "",
       });
       if (error) throw error;
       return data;
