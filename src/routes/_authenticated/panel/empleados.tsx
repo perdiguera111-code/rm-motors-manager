@@ -42,6 +42,7 @@ function EmpleadosPage() {
   const qc = useQueryClient();
   // Personal interno del taller: no necesita correo ni cuenta de acceso.
   // El esquema de esta tabla se mantiene separado de las cuentas de plataforma.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase as any;
   const [empleadoNombre, setEmpleadoNombre] = useState("");
   const [empleadoApellido, setEmpleadoApellido] = useState("");
