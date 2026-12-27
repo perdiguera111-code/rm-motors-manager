@@ -1155,15 +1155,36 @@ export type Database = {
         }
         Relationships: []
       }
+      avisos_stock_fluidos: {
+        Row: { id: string; taller_id: string; usuario_id: string; movimiento_id: string; titulo: string; mensaje: string; leido_en: string | null; created_at: string }
+        Insert: { id?: string; taller_id: string; usuario_id: string; movimiento_id: string; titulo: string; mensaje: string; leido_en?: string | null; created_at?: string }
+        Update: { id?: string; taller_id?: string; usuario_id?: string; movimiento_id?: string; titulo?: string; mensaje?: string; leido_en?: string | null; created_at?: string }
+        Relationships: []
+      }
+      stock_envases: {
+        Row: { id: string; taller_id: string; producto_id: string; tipo_envase: string; capacidad_litros: number; litros_restantes: number; marca: string | null; color: string | null; identificador: string | null; activo: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; taller_id: string; producto_id: string; tipo_envase: string; capacidad_litros: number; litros_restantes: number; marca?: string | null; color?: string | null; identificador?: string | null; activo?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; taller_id?: string; producto_id?: string; tipo_envase?: string; capacidad_litros?: number; litros_restantes?: number; marca?: string | null; color?: string | null; identificador?: string | null; activo?: boolean; created_at?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "stock_envases_producto_id_fkey"; columns: ["producto_id"]; isOneToOne: false; referencedRelation: "stock_productos"; referencedColumns: ["id"] },
+          { foreignKeyName: "stock_envases_taller_id_fkey"; columns: ["taller_id"]; isOneToOne: false; referencedRelation: "talleres"; referencedColumns: ["id"] },
+        ]
+      }
       stock_movimientos: {
         Row: {
           cantidad: number
           cantidad_anterior: number
           cantidad_resultante: number
           created_at: string
+          empleado_nombre: string | null
+          empleado_user_id: string | null
+          empleado_taller_id: string | null
+          envase_id: string | null
           id: string
           motivo: string
           orden_id: string | null
+          patente: string | null
+          qr_acceso_id: string | null
           producto_id: string
           taller_id: string
           tipo: string
@@ -1174,9 +1195,15 @@ export type Database = {
           cantidad_anterior?: number
           cantidad_resultante?: number
           created_at?: string
+          empleado_nombre?: string | null
+          empleado_user_id?: string | null
+          empleado_taller_id?: string | null
+          envase_id?: string | null
           id?: string
           motivo: string
           orden_id?: string | null
+          patente?: string | null
+          qr_acceso_id?: string | null
           producto_id: string
           taller_id?: string
           tipo: string
@@ -1498,6 +1525,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crear_envase_stock: {
+        Args: { p_producto_id: string; p_tipo_envase: string; p_capacidad_litros: number; p_litros_iniciales: number; p_marca?: string | null; p_color?: string | null; p_identificador?: string | null }
+        Returns: string
+      }
+      crear_qr_stock_publico: { Args: Record<PropertyKey, never>; Returns: string }
+      estado_qr_stock_publico: { Args: Record<PropertyKey, never>; Returns: boolean }
+      revocar_qr_stock_publico: { Args: Record<PropertyKey, never>; Returns: boolean }
+      obtener_datos_qr_stock: { Args: { p_token: string }; Returns: Json }
+      registrar_despacho_stock_publico: { Args: { p_token: string; p_envase_id: string; p_litros: number; p_patente: string; p_empleado_id: string }; Returns: Json }
       cerrar_sesion_caja: {
         Args: { _efectivo_contado: number; _observaciones?: string | null; _sesion_id: string }
         Returns: Database["public"]["Tables"]["caja_sesiones"]["Row"]
