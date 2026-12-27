@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(token);
     const { data: revision, error } = await db
       .from("revisiones_mecanico")
-      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos")
+      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso")
       .eq("token_hash", tokenHash)
       .maybeSingle();
     if (error) throw error;
@@ -69,13 +69,26 @@ Deno.serve(async (req) => {
     }
 
     if (action === "obtener") {
-      const [{ data: vehiculo, error: eVehiculo }, { data: taller, error: eTaller }, { data: empleados, error: eEmpleados }] = await Promise.all([
-        db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single(),
+      const [{ data: vehiculoRegistrado, error: eVehiculo }, { data: taller, error: eTaller }, { data: empleados, error: eEmpleados }] = await Promise.all([
+        revision.vehiculo_id
+          ? db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single()
+          : Promise.resolve({ data: null, error: null }),
         db.from("talleres").select("nombre").eq("id", revision.taller_id).single(),
         db.from("empleados_taller").select("id,nombre,apellido,especialidad").eq("taller_id", revision.taller_id).eq("activo", true).order("nombre"),
       ]);
       if (eVehiculo || eTaller || eEmpleados) throw eVehiculo ?? eTaller ?? eEmpleados;
-      return json({ estado: "pendiente", vehiculo, taller: taller.nombre, empleados: empleados ?? [] });
+      const vehiculo = vehiculoRegistrado ?? {
+        patente: revision.patente_ingresada,
+        marca: revision.marca_ingresada,
+        modelo: revision.modelo_ingresado,
+        anio: revision.anio_ingresado,
+        km: revision.km_ingreso,
+      };
+      return json({
+        estado: "pendiente", vehiculo, taller: taller.nombre,
+        cliente: { nombre: revision.cliente_nombre, telefono: revision.cliente_telefono },
+        empleados: empleados ?? [],
+      });
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
