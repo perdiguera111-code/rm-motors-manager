@@ -18,6 +18,8 @@ const sectores = [
 type Sector = typeof sectores[number][0];
 type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
 type Foto = { nombre: string; tipo: string; base64: string };
+type EmpleadoInternoRevision = { id: string; nombre: string; apellido: string | null; especialidad: string | null };
+type DatosCedulaRevision = { numero?: string | null; titular?: string | null };
 type EstadoChecklist = "correcto" | "requiere_atencion" | "no_aplica";
 const checklistGeneral = [
   ["niveles", "Niveles de aceite y fluidos"], ["refrigeracion", "Sistema de refrigeración y mangueras"],
@@ -58,12 +60,16 @@ function HojaRevision() {
   const [cargando, setCargando] = useState(true);
   const [vehiculo, setVehiculo] = useState<{ patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null } | null>(null);
   const [taller, setTaller] = useState("");
+  const [clienteRevision, setClienteRevision] = useState<{ nombre: string | null; telefono: string | null } | null>(null);
+  const [datosCedula, setDatosCedula] = useState<DatosCedulaRevision>({});
   const [error, setError] = useState("");
   const [observaciones, setObservaciones] = useState<Partial<Record<Sector, string>>>({});
   const [niveles, setNiveles] = useState<Partial<Record<Sector, Nivel>>>({});
   const [checklist, setChecklist] = useState<Partial<Record<string, EstadoChecklist>>>({});
   const [comentario, setComentario] = useState("");
   const [nombreMecanico, setNombreMecanico] = useState("");
+  const [empleadosInternos, setEmpleadosInternos] = useState<EmpleadoInternoRevision[]>([]);
+  const [empleadoSeleccionadoId, setEmpleadoSeleccionadoId] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
@@ -77,6 +83,14 @@ function HojaRevision() {
       } else {
         setVehiculo(data.vehiculo);
         setTaller(data.taller);
+        setClienteRevision(data.cliente ?? null);
+        setDatosCedula(data.datos_cedula ?? {});
+        const empleados = Array.isArray(data.empleados) ? data.empleados as EmpleadoInternoRevision[] : [];
+        setEmpleadosInternos(empleados);
+        if (empleados.length > 0) {
+          setEmpleadoSeleccionadoId(empleados[0].id);
+          setNombreMecanico([empleados[0].nombre, empleados[0].apellido].filter(Boolean).join(" "));
+        }
       }
     }).catch(() => {
       if (activa) setError("No se pudo verificar el enlace. Comprobá tu conexión e intentá nuevamente.");
@@ -102,7 +116,11 @@ function HojaRevision() {
 
   async function enviar() {
     setError("");
-    if (nombreMecanico.trim().length < 2 || nombreMecanico.trim().length > 100) {
+    if (empleadosInternos.length > 0 && !empleadoSeleccionadoId) {
+      setError("Seleccioná el empleado responsable de la revisión.");
+      return;
+    }
+    if ((empleadosInternos.length === 0 || empleadoSeleccionadoId === "otro") && (nombreMecanico.trim().length < 2 || nombreMecanico.trim().length > 100)) {
       setError("Ingresá tu nombre o identificación de trabajo (entre 2 y 100 caracteres).");
       return;
     }
@@ -126,7 +144,7 @@ function HojaRevision() {
       ];
       const fotos = await Promise.all(archivos.map(leerFoto));
       const { data, error: invokeError } = await supabase.functions.invoke("revision-mecanico", {
-        body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), observaciones: items, comentario_general: comentario.trim(), fotos },
+        body: { action: "enviar", token, mecanico_nombre: nombreMecanico.trim(), empleado_taller_id: empleadoSeleccionadoId && empleadoSeleccionadoId !== "otro" ? empleadoSeleccionadoId : null, observaciones: items, comentario_general: comentario.trim(), fotos },
       });
       if (invokeError || data?.estado !== "enviada") {
         throw new Error(data?.error ?? "No se pudo enviar. El enlace quizá ya fue utilizado o venció.");
@@ -156,11 +174,14 @@ function HojaRevision() {
           <p className="mt-2 inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-xl font-bold tracking-widest">{vehiculo.patente}</p>
           <p className="mt-2 font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p>
           {vehiculo.km != null && <p className="text-sm text-muted-foreground">Kilometraje registrado: {vehiculo.km.toLocaleString("es-AR")} km</p>}
+          {clienteRevision?.nombre && <p className="mt-2 text-sm"><b>Cliente:</b> {clienteRevision.nombre}{clienteRevision.telefono ? " · " + clienteRevision.telefono : ""}</p>}
+          {(datosCedula.numero || datosCedula.titular) && <p className="mt-1 text-xs text-muted-foreground"><b>Cédula:</b> {[datosCedula.numero, datosCedula.titular].filter(Boolean).join(" · ")}</p>}
         </section>
 
         <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
           <div><h2 className="font-display text-lg font-bold">Inspección por sector</h2><p className="text-sm text-muted-foreground">Completá sólo los sectores que revisaste. Podés dejar los demás vacíos.</p></div>
-          <div className="space-y-2"><label htmlFor="nombre-mecanico" className="font-semibold">Tu nombre o identificación de trabajo</label><input id="nombre-mecanico" value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} maxLength={100} required placeholder="Ej.: Cristian / Mecánico electricista" className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
+          {empleadosInternos.length > 0 && <div className="space-y-2"><label htmlFor="empleado-mecanico" className="font-semibold">Empleado responsable</label><select id="empleado-mecanico" value={empleadoSeleccionadoId} onChange={(event) => { const id = event.target.value; setEmpleadoSeleccionadoId(id); const empleado = empleadosInternos.find((item) => item.id === id); setNombreMecanico(empleado ? [empleado.nombre, empleado.apellido].filter(Boolean).join(" ") : ""); }} required className="h-11 w-full rounded-md border bg-background px-3 text-sm"><option value="">Seleccionar empleado…</option>{empleadosInternos.map((empleado) => <option key={empleado.id} value={empleado.id}>{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}{empleado.especialidad ? " · " + empleado.especialidad : ""}</option>)}<option value="otro">Otro (escribir nombre)</option></select></div>}
+          {(empleadosInternos.length === 0 || empleadoSeleccionadoId === "otro") && <div className="space-y-2"><label htmlFor="nombre-mecanico" className="font-semibold">Tu nombre o identificación de trabajo</label><input id="nombre-mecanico" value={nombreMecanico} onChange={(e) => setNombreMecanico(e.target.value)} maxLength={100} required placeholder="Ej.: Cristian / Mecánico electricista" className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>}
           {sectores.map(([key, label]) => <div key={key} className="space-y-2 rounded-lg border p-3">
             <label htmlFor={`obs-${key}`} className="font-semibold">{label}</label>
             <Textarea id={`obs-${key}`} rows={2} placeholder={`Observaciones de ${label.toLowerCase()}…`} value={observaciones[key] ?? ""} onChange={(e) => setObservaciones((a) => ({ ...a, [key]: e.target.value }))} />
@@ -170,7 +191,7 @@ function HojaRevision() {
           </div>)}
           <section className="space-y-3 rounded-xl border bg-card p-3"><div><h2 className="font-semibold">Checklist de revisiones generales</h2><p className="text-xs text-muted-foreground">Marcá el resultado de cada punto que revises. Los que dejes sin seleccionar no se registran.</p></div><div className="grid gap-2 sm:grid-cols-2">{checklistGeneral.map(([key, label]) => <label key={key} className="space-y-1 rounded-lg border p-2 text-sm"><span className="font-medium">{label}</span><select aria-label={label} value={checklist[key] ?? ""} onChange={(e) => setChecklist((actual) => { const next = { ...actual }; if (e.target.value) next[key] = e.target.value as EstadoChecklist; else delete next[key]; return next; })} className="h-10 w-full rounded-md border bg-background px-2 text-sm"><option value="">Sin revisar</option><option value="correcto">Correcto</option><option value="requiere_atencion">Requiere atención</option><option value="no_aplica">No aplica</option></select></label>)}</div></section>
           <div className="space-y-2"><label htmlFor="comentario-general" className="font-semibold">Observación general</label><Textarea id="comentario-general" rows={3} placeholder="Comentarios adicionales sobre el estado general del vehículo…" value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
-          <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
+          <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos del vehículo o cédula (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
         </section>
 
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
