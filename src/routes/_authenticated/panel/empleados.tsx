@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { LoaderCircle, RefreshCw, ShieldCheck, ShieldAlert, Trash2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ type Integrante = {
   invitacion_pendiente?: boolean;
 };
 type EquipoData = { members: Integrante[]; sucursales: Sucursal[]; puede_crear_propietarios: boolean };
+type EmpleadoInterno = { id: string; nombre: string; apellido: string | null; especialidad: string | null; activo: boolean; creado_en: string };
 
 async function ejecutarAccion(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("gestion-empleados", { body });
@@ -39,6 +40,13 @@ async function ejecutarAccion(body: Record<string, unknown>) {
 function EmpleadosPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
+  // Personal interno del taller: no necesita correo ni cuenta de acceso.
+  // El esquema de esta tabla se mantiene separado de las cuentas de plataforma.
+  const db = supabase as any;
+  const [empleadoNombre, setEmpleadoNombre] = useState("");
+  const [empleadoApellido, setEmpleadoApellido] = useState("");
+  const [empleadoEspecialidad, setEmpleadoEspecialidad] = useState("");
+  const [empleadoEditando, setEmpleadoEditando] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [nombre, setNombre] = useState("");
   const [rol, setRol] = useState<"empleado" | "propietario">("empleado");
@@ -58,7 +66,52 @@ function EmpleadosPage() {
     queryFn: async () => (await ejecutarAccion({ action: "listar" })) as EquipoData,
   });
 
-  const sucursales = equipo.data?.sucursales ?? [];
+  const sucursales = useMemo(() => equipo.data?.sucursales ?? [], [equipo.data?.sucursales]);
+  const personalInterno = useQuery({
+    queryKey: ["empleados-internos", taller?.id],
+    enabled: Boolean(taller?.id) && taller?.rol === "dueno",
+    queryFn: async (): Promise<EmpleadoInterno[]> => {
+      const { data, error } = await db.from("empleados_taller")
+        .select("id,nombre,apellido,especialidad,activo,creado_en")
+        .eq("taller_id", taller!.id).order("nombre");
+      if (error) throw error;
+      return (data ?? []) as EmpleadoInterno[];
+    },
+  });
+  const guardarEmpleadoInterno = useMutation({
+    mutationFn: async () => {
+      const nombre = empleadoNombre.trim();
+      const apellido = empleadoApellido.trim();
+      if (nombre.length < 2) throw new Error("Ingresá el nombre del empleado.");
+      const datos = { nombre, apellido: apellido || null, especialidad: empleadoEspecialidad.trim() || null };
+      if (empleadoEditando) {
+        const { error } = await db.from("empleados_taller").update(datos)
+          .eq("id", empleadoEditando).eq("taller_id", taller!.id);
+        if (error) throw error;
+      } else {
+        const { error } = await db.from("empleados_taller").insert({ ...datos, taller_id: taller!.id, activo: true });
+        if (error) throw error;
+      }
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["empleados-internos", taller?.id] });
+      toast.success(empleadoEditando ? "Empleado interno actualizado." : "Empleado interno agregado sin crear una cuenta.");
+      setEmpleadoNombre(""); setEmpleadoApellido(""); setEmpleadoEspecialidad(""); setEmpleadoEditando(null);
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo guardar el empleado interno."),
+  });
+  const cambiarEstadoEmpleadoInterno = useMutation({
+    mutationFn: async ({ id, activo }: { id: string; activo: boolean }) => {
+      const { error } = await db.from("empleados_taller").update({ activo })
+        .eq("id", id).eq("taller_id", taller!.id);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["empleados-internos", taller?.id] });
+      toast.success("Estado del empleado actualizado.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo actualizar el empleado."),
+  });
   useEffect(() => {
     if (sucursales.length && sucursalesSeleccionadas.length === 0) {
       setSucursalesSeleccionadas(sucursales.map((sucursal) => sucursal.id));
@@ -199,8 +252,34 @@ function EmpleadosPage() {
         </form>
       </section>
 
+      <section className="space-y-4 rounded-xl border bg-card p-4">
+        <div>
+          <h2 className="font-semibold">Personal interno del taller</h2>
+          <p className="text-sm text-muted-foreground">Registrá mecánicos y empleados que trabajan en el taller sin pedirles correo, contraseña ni cuenta de R&M Motors. Estos nombres se usan en órdenes, revisiones y despachos de fluidos.</p>
+        </div>
+        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); guardarEmpleadoInterno.mutate(); }}>
+          <label className="space-y-1 text-sm">Nombre *<Input value={empleadoNombre} onChange={(event) => setEmpleadoNombre(event.target.value)} placeholder="Nombre" required /></label>
+          <label className="space-y-1 text-sm">Apellido<Input value={empleadoApellido} onChange={(event) => setEmpleadoApellido(event.target.value)} placeholder="Apellido" /></label>
+          <label className="space-y-1 text-sm">Especialidad / función<Input value={empleadoEspecialidad} onChange={(event) => setEmpleadoEspecialidad(event.target.value)} placeholder="Mecánico, electricista…" /></label>
+          <div className="flex items-end gap-2">
+            <Button type="submit" disabled={guardarEmpleadoInterno.isPending || taller?.rol !== "dueno"}>{guardarEmpleadoInterno.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <UserPlus className="size-4" />}{empleadoEditando ? "Guardar cambios" : "Agregar empleado"}</Button>
+            {empleadoEditando && <Button type="button" variant="outline" onClick={() => { setEmpleadoEditando(null); setEmpleadoNombre(""); setEmpleadoApellido(""); setEmpleadoEspecialidad(""); }}>Cancelar</Button>}
+          </div>
+        </form>
+        {personalInterno.isLoading ? <div className="flex justify-center p-5"><LoaderCircle className="size-5 animate-spin" /></div>
+        : personalInterno.error ? <p className="text-sm text-destructive">No se pudo cargar el personal interno: {String(personalInterno.error)}</p>
+        : (personalInterno.data ?? []).length === 0 ? <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Todavía no hay empleados internos registrados.</p>
+        : <div className="grid gap-2 sm:grid-cols-2">{personalInterno.data?.map((empleado) => <article key={empleado.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+          <div><p className="font-medium">{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}</p><p className="text-xs text-muted-foreground">{empleado.especialidad || "Sin especialidad asignada"}</p><span className={empleado.activo ? "mt-1 inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700" : "mt-1 inline-flex rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"}>{empleado.activo ? "Activo" : "Inactivo"}</span></div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => { setEmpleadoEditando(empleado.id); setEmpleadoNombre(empleado.nombre); setEmpleadoApellido(empleado.apellido ?? ""); setEmpleadoEspecialidad(empleado.especialidad ?? ""); }}>Editar</Button>
+            <Button type="button" size="sm" variant={empleado.activo ? "ghost" : "outline"} disabled={cambiarEstadoEmpleadoInterno.isPending} onClick={() => cambiarEstadoEmpleadoInterno.mutate({ id: empleado.id, activo: !empleado.activo })}>{empleado.activo ? "Desactivar" : "Reactivar"}</Button>
+          </div>
+        </article>)}</div>}
+      </section>
+
       <section className="space-y-3">
-        <div><h2 className="font-semibold">Integrantes actuales</h2><p className="text-xs text-muted-foreground">Los permisos se aplican por sucursal y se verifican también en la base de datos.</p></div>
+        <div><h2 className="font-semibold">Cuentas con acceso a la plataforma</h2><p className="text-xs text-muted-foreground">Los permisos se aplican por sucursal y se verifican también en la base de datos.</p></div>
         {equipo.isLoading ? <div className="flex justify-center rounded-xl border bg-card p-8"><LoaderCircle className="size-5 animate-spin" /></div> : equipo.error ? <div className="rounded-xl border border-destructive/40 bg-card p-4 text-sm text-destructive">{equipo.error instanceof Error ? equipo.error.message : "No se pudo cargar el equipo."}</div> : (equipo.data?.members ?? []).length === 0 ? <div className="rounded-xl border border-dashed bg-card p-8 text-center text-sm text-muted-foreground">Todavía no hay integrantes agregados.</div> : (
           <div className="space-y-3">
             {(equipo.data?.members ?? []).map((integrante) => (
