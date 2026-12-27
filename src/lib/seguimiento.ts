@@ -27,7 +27,7 @@ const TRANSICIONES: Record<EstadoReparacion, readonly EstadoReparacion[]> = {
   diagnostico: ["esperando_autorizacion", "esperando_repuestos", "reparacion", "no_realizado"],
   esperando_autorizacion: ["diagnostico", "esperando_repuestos", "reparacion", "no_realizado"],
   esperando_repuestos: ["diagnostico", "reparacion", "no_realizado"],
-  reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "no_realizado"],
+  reparacion: ["diagnostico", "esperando_autorizacion", "esperando_repuestos", "pruebas", "listo_para_retirar", "no_realizado"],
   pruebas: ["reparacion", "listo_para_retirar"],
   listo_para_retirar: ["reparacion", "entregado"],
   entregado: [],

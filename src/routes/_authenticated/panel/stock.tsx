@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StockFluidos } from "@/components/StockFluidos";
 
 export const Route = createFileRoute("/_authenticated/panel/stock")({
   head: () => ({ meta: [{ title: "Stock · R&M Motors" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/panel/stock")({
 });
 
 type Producto = { id: string; codigo: string | null; nombre: string; cantidad: number; stock_minimo: number; precio_costo: number; precio_venta: number };
+type EmpleadoStock = { id: string; nombre: string; apellido: string | null; activo: boolean };
 type Formulario = { codigo: string; nombre: string; cantidad: string; stock_minimo: string; precio_costo: string; precio_venta: string };
 const vacio: Formulario = { codigo: "", nombre: "", cantidad: "0", stock_minimo: "0", precio_costo: "0", precio_venta: "0" };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
@@ -30,6 +32,7 @@ function StockPage() {
   const [movimientoTipo, setMovimientoTipo] = useState<"entrada" | "salida" | "ajuste">("entrada");
   const [movimientoCantidad, setMovimientoCantidad] = useState("");
   const [movimientoMotivo, setMovimientoMotivo] = useState("");
+  const [movimientoEmpleadoId, setMovimientoEmpleadoId] = useState("");
   const productos = useQuery({
     queryKey: ["stock-productos", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Producto[]> => {
@@ -38,11 +41,20 @@ function StockPage() {
       return (data ?? []) as Producto[];
     },
   });
+  const empleados = useQuery({
+    queryKey: ["empleados-stock-manual", taller?.id], enabled: !!taller?.id,
+    queryFn: async (): Promise<EmpleadoStock[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase as any).from("empleados_taller").select("id,nombre,apellido,activo").eq("taller_id", taller!.id).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const movimientos = useQuery({
     queryKey: ["stock-movimientos", taller?.id], enabled: !!taller?.id,
     queryFn: async () => {
       const { data, error } = await supabase.from("stock_movimientos")
-        .select("id,producto_id,tipo,cantidad,cantidad_anterior,cantidad_resultante,motivo,created_at")
+        .select("id,producto_id,tipo,cantidad,cantidad_anterior,cantidad_resultante,motivo,created_at,envase_id,patente,empleado_nombre,orden_id")
         .eq("taller_id", taller!.id).order("created_at", { ascending: false }).limit(100);
       if (error) throw error;
       return data ?? [];
@@ -86,9 +98,13 @@ function StockPage() {
       if (!movimientoProductoId) throw new Error("Elegí un producto.");
       if (!Number.isFinite(cantidad) || cantidad < 0 || (movimientoTipo !== "ajuste" && cantidad <= 0)) throw new Error("Ingresá una cantidad válida.");
       if (movimientoMotivo.trim().length < 3) throw new Error("Indicá un motivo de al menos 3 caracteres.");
+      if (!movimientoEmpleadoId) throw new Error("Seleccioná el empleado responsable del movimiento.");
+      const empleado = (empleados.data ?? []).find((item) => item.id === movimientoEmpleadoId);
+      if (!empleado) throw new Error("El empleado seleccionado ya no está activo.");
       const { error } = await supabase.from("stock_movimientos").insert({
         taller_id: taller!.id, producto_id: movimientoProductoId, tipo: movimientoTipo,
-        cantidad, motivo: movimientoMotivo.trim(),
+        cantidad, motivo: movimientoMotivo.trim(), empleado_taller_id: empleado.id,
+        empleado_nombre: [empleado.nombre, empleado.apellido].filter(Boolean).join(" "),
       });
       if (error?.code === "23514") throw new Error("Stock insuficiente para registrar esa salida.");
       if (error) throw error;
@@ -99,7 +115,7 @@ function StockPage() {
         qc.invalidateQueries({ queryKey: ["stock-movimientos", taller?.id] }),
       ]);
       toast.success("Movimiento de stock registrado");
-      setMovimientoCantidad(""); setMovimientoMotivo(""); setMovimientoTipo("entrada");
+      setMovimientoCantidad(""); setMovimientoMotivo(""); setMovimientoTipo("entrada"); setMovimientoEmpleadoId("");
     },
     onError: error => toast.error(error instanceof Error ? error.message : "No se pudo registrar el movimiento"),
   });
@@ -152,11 +168,12 @@ function StockPage() {
         const producto = lista.find(p => p.id === m.producto_id);
         const signo = m.tipo === "entrada" ? "+" : m.tipo === "salida" ? "−" : "→";
         return <article key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm">
-          <div className="min-w-0"><p className="font-medium">{producto?.nombre ?? "Producto" } · {m.tipo === "entrada" ? "Entrada" : m.tipo === "salida" ? "Salida" : "Ajuste"}</p><p className="text-xs text-muted-foreground">{m.motivo} · {new Date(m.created_at).toLocaleString("es-AR")}</p><p className="text-xs text-muted-foreground">{Number(m.cantidad_anterior).toLocaleString("es-AR")} → {Number(m.cantidad_resultante).toLocaleString("es-AR")}</p></div>
+          <div className="min-w-0"><p className="font-medium">{producto?.nombre ?? "Producto" } · {m.tipo === "entrada" ? "Entrada" : m.tipo === "salida" ? "Salida" : "Ajuste"}</p><p className="text-xs text-muted-foreground">{m.motivo} · {new Date(m.created_at).toLocaleString("es-AR")}</p>{(m.patente || m.empleado_nombre || m.orden_id) && <p className="text-xs text-muted-foreground">{[m.patente && "Patente " + m.patente, m.empleado_nombre && "Responsable: " + m.empleado_nombre, m.orden_id && "Vinculado a orden"].filter(Boolean).join(" · ")}</p>}<p className="text-xs text-muted-foreground">{Number(m.cantidad_anterior).toLocaleString("es-AR")} → {Number(m.cantidad_resultante).toLocaleString("es-AR")}</p></div>
           <strong className={m.tipo === "salida" ? "text-rose-600" : "text-emerald-600"}>{signo}{Number(m.cantidad).toLocaleString("es-AR")}</strong>
         </article>;
       })}</div>}
     </section>
+    {taller && <StockFluidos tallerId={taller.id} />}
     <p className="text-xs text-muted-foreground"><Package className="mr-1 inline size-3"/> Los productos vinculados a órdenes no se pueden eliminar mientras exista esa relación; primero quitá la referencia en la orden.</p>
   </div>;
 }

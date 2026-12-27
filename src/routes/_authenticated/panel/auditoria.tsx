@@ -71,7 +71,7 @@ function AuditoriaPage() {
     enabled: taller?.rol === "dueno",
   });
 
-  const registros = auditoriaQuery.data ?? [];
+  const registros = useMemo(() => auditoriaQuery.data ?? [], [auditoriaQuery.data]);
   const tablas = useMemo(() => [...new Set(registros.map((r) => r.tabla))].sort(), [registros]);
   const registrosFiltrados = useMemo(() => registros.filter((r) => {
     if (accion !== "todas" && r.accion !== accion) return false;

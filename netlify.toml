@@ -1,3 +1,18 @@
 [build]
   command = "bun run build"
   publish = "dist/client"
+
+# Los Deploy Previews usan exclusivamente el proyecto Supabase de QA.
+# La publishable key es una clave pública de cliente (nunca usar service_role aquí).
+[context.deploy-preview.environment]
+  VITE_SUPABASE_URL = "https://zaiksepxxzctwbzctkwi.supabase.co"
+  VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-xERkqgSClgAWp2gk3aoqA_a_ObFd-K"
+  SUPABASE_URL = "https://zaiksepxxzctwbzctkwi.supabase.co"
+  SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-xERkqgSClgAWp2gk3aoqA_a_ObFd-K"
+
+# Los Branch Deploys de prueba también quedan aislados de producción.
+[context.branch-deploy.environment]
+  VITE_SUPABASE_URL = "https://zaiksepxxzctwbzctkwi.supabase.co"
+  VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-xERkqgSClgAWp2gk3aoqA_a_ObFd-K"
+  SUPABASE_URL = "https://zaiksepxxzctwbzctkwi.supabase.co"
+  SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-xERkqgSClgAWp2gk3aoqA_a_ObFd-K"
