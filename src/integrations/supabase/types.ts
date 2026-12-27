@@ -780,6 +780,7 @@ export type Database = {
           id: string
           km_ingreso: number | null
           mecanico_id: string | null
+          empleado_taller_id: string | null
           numero: number
           taller_id: string
           total: number
@@ -798,6 +799,7 @@ export type Database = {
           id?: string
           km_ingreso?: number | null
           mecanico_id?: string | null
+          empleado_taller_id?: string | null
           numero?: number
           taller_id?: string
           total?: number
@@ -815,6 +817,7 @@ export type Database = {
           id?: string
           km_ingreso?: number | null
           mecanico_id?: string | null
+          empleado_taller_id?: string | null
           numero?: number
           taller_id?: string
           total?: number
