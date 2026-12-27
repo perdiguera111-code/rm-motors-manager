@@ -52,6 +52,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
   });
   const envases = useQuery({
     queryKey: ["stock-envases", tallerId],
+    refetchInterval: 10_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("stock_envases")
         .select("id,producto_id,tipo_envase,capacidad_litros,litros_restantes,marca,color,identificador,stock_productos(nombre)")
