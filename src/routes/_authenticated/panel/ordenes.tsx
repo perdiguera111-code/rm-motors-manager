@@ -132,6 +132,7 @@ function OrdenesPage() {
     queryKey: ["empleados-internos-ordenes", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async (): Promise<EmpleadoInternoOrden[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("empleados_taller")
         .select("id,nombre,apellido,especialidad,activo").eq("taller_id", taller!.id).order("nombre");
       if (error) throw error;
