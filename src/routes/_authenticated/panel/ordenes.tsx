@@ -538,7 +538,7 @@ function OrdenesPage() {
         </section>
 
         {siguientes.length > 0 && <div className="flex flex-wrap gap-2 border-t pt-3">{siguientes.map((s) => <Button key={s} size="sm" variant={s === "cancelado" ? "destructive" : "outline"} disabled={cambiarEstado.isPending} onClick={() => cambiarEstado.mutate({ orden: o, estado: s })}><ArrowRight className="size-3.5" />{LABEL[s]}</Button>)}</div>}
-        {o.estado === "listo_para_retirar" && !puedeEntregar && <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700"><span>Primero tenés que abrir Caja y registrar el pago de esta orden. Si es parcial, el saldo pendiente se conserva.</span><a className="font-semibold underline" href={`/panel/caja?orden=${o.id}`}>Ir a Caja para cobrar</a></div>}
+        {o.estado === "listo_para_retirar" && Number(o.total || 0) > recibido && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>La orden puede quedar lista aunque tenga saldo pendiente. El cobro se administra por separado.</span><a className="font-semibold underline" href={`/panel/caja?orden=${o.id}`}>Ir a Caja</a></div>}
         <details className="border-t pt-2 text-xs">
           <summary className="flex cursor-pointer items-center gap-1 text-muted-foreground"><History className="size-3.5" /> Historial de estados de la orden</summary>
           <ol className="mt-2 space-y-1 pl-5">
