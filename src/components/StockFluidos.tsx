@@ -13,6 +13,7 @@ type Envase = {
   litros_restantes: number; marca: string | null; color: string | null;
   identificador: string | null; stock_productos?: { nombre: string } | null;
 };
+type EmpleadoFluido = { id: string; nombre: string; apellido: string | null };
 type Aviso = { id: string; titulo: string; mensaje: string; created_at: string; leido_en: string | null };
 const fmt = (n: number) => Number(n).toLocaleString("es-AR", { maximumFractionDigits: 2 });
 const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
@@ -33,6 +34,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
   const [accionEnvase, setAccionEnvase] = useState<"entrada" | "ajuste">("entrada");
   const [litrosAccion, setLitrosAccion] = useState("");
   const [motivoAccion, setMotivoAccion] = useState("");
+  const [empleadoAccionId, setEmpleadoAccionId] = useState("");
 
   const productos = useQuery({
     queryKey: ["stock-fluidos-productos", tallerId],
@@ -40,6 +42,14 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
       const { data, error } = await supabase.from("stock_productos").select("id,nombre,cantidad").eq("taller_id", tallerId).order("nombre");
       if (error) throw error;
       return (data ?? []) as Producto[];
+    },
+  });
+  const empleados = useQuery({
+    queryKey: ["empleados-stock-fluidos", tallerId],
+    queryFn: async (): Promise<EmpleadoFluido[]> => {
+      const { data, error } = await db.from("empleados_taller").select("id,nombre,apellido").eq("taller_id", tallerId).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return data ?? [];
     },
   });
   const estadoQr = useQuery({
@@ -117,9 +127,10 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
       if (!envaseAccionId) throw new Error("Seleccioná un recipiente.");
       if (!Number.isFinite(litros) || litros < 0 || (accionEnvase === "entrada" && litros <= 0)) throw new Error("Ingresá una cantidad válida de litros.");
       if (motivoAccion.trim().length < 3) throw new Error("Indicá un motivo de al menos 3 caracteres.");
+      if (!empleadoAccionId || !(empleados.data ?? []).some((e) => e.id === empleadoAccionId)) throw new Error("Seleccioná el empleado responsable.");
       const { error } = await db.rpc("registrar_movimiento_envase_stock", {
         p_envase_id: envaseAccionId, p_operacion: accionEnvase,
-        p_litros: litros, p_motivo: motivoAccion.trim(),
+        p_litros: litros, p_motivo: motivoAccion.trim(), p_empleado_id: empleadoAccionId,
       });
       if (error) throw error;
     },
@@ -131,7 +142,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
         qc.invalidateQueries({ queryKey: ["stock-movimientos", tallerId] }),
       ]);
       toast.success(accionEnvase === "entrada" ? "Recarga registrada y nivel actualizado." : "Nivel ajustado y movimiento auditado.");
-      setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion("");
+      setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion(""); setEmpleadoAccionId("");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo actualizar el recipiente."),
   });
@@ -236,8 +247,8 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
           </div>
           <div className="space-y-1.5"><div className="flex items-end justify-between"><span className="text-xs text-muted-foreground">Contenido restante</span><strong className="tabular-nums">{fmt(restante)} / {fmt(cap)} L</strong></div><div className="h-2.5 overflow-hidden rounded-full bg-muted"><div className={pct <= 20 ? "h-full rounded-full bg-amber-500 transition-all" : "h-full rounded-full bg-primary transition-all"} style={{ width: pct + "%" }} /></div><p className="text-right text-xs text-muted-foreground">{Math.round(pct)}% disponible</p>{pct <= 20 && <p className="flex items-center gap-1 text-xs font-semibold text-amber-700"><AlertTriangle className="size-3.5" /> Nivel bajo: programá una recarga.</p>}</div>
           <div className="flex flex-wrap gap-2 border-t pt-2">
-            <Button size="sm" variant="outline" disabled={restante >= cap} onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("entrada"); setLitrosAccion(""); setMotivoAccion(""); }}>Cargar litros</Button>
-            <Button size="sm" variant="outline" onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("ajuste"); setLitrosAccion(String(restante)); setMotivoAccion(""); }}>Ajustar nivel</Button>
+            <Button size="sm" variant="outline" disabled={restante >= cap} onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("entrada"); setLitrosAccion(""); setMotivoAccion(""); setEmpleadoAccionId(""); }}>Cargar litros</Button>
+            <Button size="sm" variant="outline" onClick={() => { setEnvaseAccionId(e.id); setAccionEnvase("ajuste"); setLitrosAccion(String(restante)); setMotivoAccion(""); setEmpleadoAccionId(""); }}>Ajustar nivel</Button>
           </div>
           {envaseAccionId === e.id && <div className="space-y-2 rounded-lg bg-muted/40 p-3">
             <p className="text-sm font-semibold">{accionEnvase === "entrada" ? "Recargar recipiente" : "Ajustar litros existentes"}</p>
@@ -245,10 +256,13 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
               <Input type="number" min={accionEnvase === "entrada" ? "0.01" : "0"} max={accionEnvase === "entrada" ? Math.max(0, cap - restante) : cap} step="0.01" value={litrosAccion} onChange={(event) => setLitrosAccion(event.target.value)} placeholder={accionEnvase === "entrada" ? "Ej. 20" : String(cap)} />
               <span className="text-muted-foreground">{accionEnvase === "entrada" ? "Capacidad disponible: " + fmt(Math.max(0, cap - restante)) + " L" : "El nivel final debe estar entre 0 y " + fmt(cap) + " L."}</span>
             </label>
+            <label className="block space-y-1 text-xs">Empleado responsable
+              <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={empleadoAccionId} onChange={(event) => setEmpleadoAccionId(event.target.value)}><option value="">Seleccionar empleado…</option>{(empleados.data ?? []).map((empleado) => <option key={empleado.id} value={empleado.id}>{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}</option>)}</select>
+            </label>
             <label className="block space-y-1 text-xs">Motivo del movimiento
               <Input value={motivoAccion} onChange={(event) => setMotivoAccion(event.target.value)} placeholder={accionEnvase === "entrada" ? "Ej. Recarga de tambor" : "Ej. Corrección de medición"} />
             </label>
-            <div className="flex gap-2"><Button size="sm" disabled={movimientoEnvase.isPending} onClick={() => movimientoEnvase.mutate()}>{movimientoEnvase.isPending ? "Guardando…" : "Guardar movimiento"}</Button><Button size="sm" variant="ghost" onClick={() => { setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion(""); }}>Cancelar</Button></div>
+            <div className="flex gap-2"><Button size="sm" disabled={movimientoEnvase.isPending || !empleadoAccionId} onClick={() => movimientoEnvase.mutate()}>{movimientoEnvase.isPending ? "Guardando…" : "Guardar movimiento"}</Button><Button size="sm" variant="ghost" onClick={() => { setEnvaseAccionId(null); setLitrosAccion(""); setMotivoAccion(""); }}>Cancelar</Button></div>
           </div>}
         </article>;
       })}</div>}
