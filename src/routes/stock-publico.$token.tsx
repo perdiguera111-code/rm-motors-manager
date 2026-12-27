@@ -22,7 +22,7 @@ function StockPublicoPage() {
   const [patente, setPatente] = useState("");
   const [empleadoId, setEmpleadoId] = useState("");
   const [confirmado, setConfirmado] = useState(false);
-  const [resultado, setResultado] = useState<{ orden_vinculada?: boolean; patente_ambigua?: boolean }>({});
+  const [resultado, setResultado] = useState<{ orden_vinculada?: boolean; patente_ambigua?: boolean; patente_informada?: boolean }>({});
   const datos = useQuery({
     queryKey: ["stock-qr-publico", token], retry: false,
     queryFn: async () => {
@@ -37,17 +37,17 @@ function StockPublicoPage() {
       const patenteNormalizada = patente.toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!envaseId) throw new Error("Elegí el envase del que se retiró el fluido.");
       if (!Number.isFinite(cantidad) || cantidad <= 0) throw new Error("Ingresá una cantidad de litros válida.");
-      if (patenteNormalizada.length < 5 || patenteNormalizada.length > 10) throw new Error("Revisá la patente.");
+      if (patenteNormalizada && (patenteNormalizada.length < 5 || patenteNormalizada.length > 10)) throw new Error("Revisá la patente.");
       if (!empleadoId) throw new Error("Seleccioná quién realizó la extracción.");
       const { data, error } = await supabase.rpc("registrar_despacho_stock_publico", {
         p_token: token, p_envase_id: envaseId, p_litros: cantidad,
-        p_patente: patenteNormalizada, p_empleado_id: empleadoId,
+        p_patente: patenteNormalizada || null, p_empleado_id: empleadoId,
       });
       if (error) throw error;
       return data;
     },
     onSuccess: (data) => {
-      setResultado(data as unknown as { orden_vinculada?: boolean; patente_ambigua?: boolean });
+      setResultado(data as unknown as { orden_vinculada?: boolean; patente_ambigua?: boolean; patente_informada?: boolean });
       setConfirmado(true);
       setLitros(""); setPatente(""); setEnvaseId("");
       void datos.refetch();
@@ -61,7 +61,7 @@ function StockPublicoPage() {
   const info = datos.data;
   const envaseSeleccionado = info.envases.find((e) => e.id === envaseId);
   if (confirmado) return <main className="grid min-h-screen place-items-center bg-background p-5"><section className="w-full max-w-md space-y-4 rounded-2xl border bg-card p-6 text-center"><div className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-500/10 text-emerald-600"><CheckCircle2 className="size-8" /></div><h1 className="text-xl font-bold">Extracción registrada</h1><p className="text-sm text-muted-foreground">El movimiento quedó guardado y se actualizó el stock de {info.taller}. Los usuarios autorizados de la sucursal recibieron un aviso.</p>
-    {resultado.patente_ambigua ? <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700">La patente coincide con más de un vehículo. Se registró la extracción, pero no se vinculó a una orden para evitar asignarla al vehículo equivocado.</p> : resultado.orden_vinculada ? <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700">La extracción quedó vinculada a la orden más reciente de ese vehículo.</p> : <p className="text-xs text-muted-foreground">No se encontró una orden asociada a esa patente; el movimiento quedó en el historial de stock.</p>}
+    {resultado.patente_ambigua ? <p className="rounded-lg bg-amber-500/10 p-3 text-sm text-amber-700">La patente coincide con más de un vehículo. Se registró la extracción, pero no se vinculó a una orden para evitar asignarla al vehículo equivocado.</p> : resultado.orden_vinculada ? <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700">La extracción quedó vinculada a la orden más reciente de ese vehículo.</p> : resultado.patente_informada ? <p className="text-xs text-muted-foreground">No se encontró una orden asociada a esa patente; el movimiento quedó en el historial de stock.</p> : <p className="text-xs text-muted-foreground">La extracción se registró sin asociarla a un vehículo ni a una orden.</p>}
     <Button className="w-full" onClick={() => setConfirmado(false)}>Registrar otra extracción</Button></section></main>;
 
   return <main className="min-h-screen bg-muted/30 px-4 py-8"><div className="mx-auto max-w-lg space-y-5">
@@ -77,7 +77,7 @@ function StockPublicoPage() {
         <Input type="number" inputMode="decimal" min="0.01" max={envaseSeleccionado?.restante} step="0.01" placeholder="Ej. 4.5" value={litros} onChange={(e) => setLitros(e.target.value)} />
         {envaseSeleccionado && <p className="text-xs text-muted-foreground">Disponible en el envase: {Number(envaseSeleccionado.restante).toLocaleString("es-AR")} L</p>}
       </label>
-      <label className="block space-y-1.5 text-sm font-medium">Patente del vehículo
+      <label className="block space-y-1.5 text-sm font-medium">Patente del vehículo (opcional)
         <Input placeholder="Ej. AB123CD" value={patente} onChange={(e) => setPatente(e.target.value.toUpperCase())} maxLength={10} />
       </label>
       <label className="block space-y-1.5 text-sm font-medium">Empleado responsable
