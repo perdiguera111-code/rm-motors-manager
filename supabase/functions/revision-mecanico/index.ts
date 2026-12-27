@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(token);
     const { data: revision, error } = await db
       .from("revisiones_mecanico")
-      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso,datos_cedula")
+      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,empleado_taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso,datos_cedula")
       .eq("token_hash", tokenHash)
       .maybeSingle();
     if (error) throw error;
@@ -89,11 +89,13 @@ Deno.serve(async (req) => {
         cliente: { nombre: revision.cliente_nombre, telefono: revision.cliente_telefono },
         datos_cedula: revision.datos_cedula ?? {},
         empleados: empleados ?? [],
+        empleado_asignado_id: revision.empleado_taller_id ?? null,
       });
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
-    const empleadoId = typeof body.empleado_taller_id === "string" && /^[0-9a-f-]{36}$/i.test(body.empleado_taller_id) ? body.empleado_taller_id : null;
+    const empleadoSolicitado = typeof body.empleado_taller_id === "string" ? body.empleado_taller_id : revision.empleado_taller_id;
+    const empleadoId = typeof empleadoSolicitado === "string" && /^[0-9a-f-]{36}$/i.test(empleadoSolicitado) ? empleadoSolicitado : null;
     let mecanicoNombre = typeof body.mecanico_nombre === "string" ? body.mecanico_nombre.trim() : "";
     if (empleadoId) {
       const { data: empleado, error: empleadoError } = await db.from("empleados_taller")
