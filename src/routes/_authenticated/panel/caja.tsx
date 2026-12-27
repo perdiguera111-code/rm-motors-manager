@@ -34,7 +34,7 @@ function calcularMedioAguinaldo(empleado: EmpleadoNomina, historial: HistorialSu
   const anteriores = delEmpleado.filter(h => h.vigente_desde < inicioISO).sort((a,b) => b.vigente_desde.localeCompare(a.vigente_desde));
   const delSemestre = delEmpleado.filter(h => h.vigente_desde >= inicioISO);
   const remuneracionMayor = Math.max(
-    Number(empleado.sueldo_mensual ?? 0),
+    ...(delEmpleado.length ? [] : [Number(empleado.sueldo_mensual ?? 0)]),
     ...delSemestre.map(h => Number(h.sueldo_mensual)),
     ...(anteriores.length ? [Number(anteriores[0].sueldo_mensual)] : [])
   );
@@ -212,9 +212,13 @@ function CajaPage() {
         const saldo = Math.max(0, Number(orden.total || 0) - recibido);
         if (valor > saldo + 0.009) throw new Error(`El pago supera el saldo pendiente de ${money(saldo)}.`);
       }
-      const { error } = await supabase.from("movimientos_caja").insert({
-        taller_id: taller!.id, tipo, concepto: concepto.trim(), monto: valor,
-        medio_pago: medio || null, orden_id: ordenId || null, sesion_id: sesion.data.id,
+      const empleadoSeleccionado = (personal.data ?? []).find(e => e.id === empleadoId);
+      const detalleNomina = tipo === "egreso" && empleadoSeleccionado && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo")
+        ? ` · ${[empleadoSeleccionado.nombre, empleadoSeleccionado.apellido].filter(Boolean).join(" ")} · ${categoriaEgreso === "sueldo" ? (empleadoSeleccionado.frecuencia_pago === "quincenal" ? "Quincena" : empleadoSeleccionado.frecuencia_pago === "semanal" ? "Semana" : empleadoSeleccionado.frecuencia_pago === "diario" ? "Jornada" : "Mensual") : (tipoAguinaldo === "completo" ? "Aguinaldo completo" : "Medio aguinaldo")}`
+        : "";
+      const { error } = await (supabase as any).from("movimientos_caja").insert({
+        taller_id: taller!.id, tipo, concepto: concepto.trim() + detalleNomina, monto: valor,
+        medio_pago: medio || null, orden_id: tipo === "ingreso" ? ordenId || null : null, sesion_id: sesion.data.id,
         empleado_id: tipo === "egreso" && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo") ? empleadoId : null,
         categoria_egreso: tipo === "egreso" ? categoriaEgreso : null,
         fecha: new Date(fecha + "T12:00:00").toISOString(),
@@ -339,8 +343,8 @@ function CajaPage() {
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <h2 className="flex items-center gap-2 font-semibold"><Plus className="size-4"/> Registrar movimiento</h2>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant={tipo === "ingreso" ? "default" : "outline"} onClick={() => setTipo("ingreso")}><ArrowDownCircle className="size-4"/> Ingreso</Button>
-        <Button type="button" variant={tipo === "egreso" ? "default" : "outline"} onClick={() => setTipo("egreso")}><ArrowUpCircle className="size-4"/> Egreso</Button>
+        <Button type="button" variant={tipo === "ingreso" ? "default" : "outline"} onClick={() => { setTipo("ingreso"); setCategoriaEgresoManual(null); setEmpleadoId(""); }}><ArrowDownCircle className="size-4"/> Ingreso</Button>
+        <Button type="button" variant={tipo === "egreso" ? "default" : "outline"} onClick={() => { setTipo("egreso"); setOrdenId(""); }}><ArrowUpCircle className="size-4"/> Egreso</Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-1">Concepto<Input value={concepto} onChange={e => { setConcepto(e.target.value); setCategoriaEgresoManual(null); }} placeholder="Ej. Seña, repuesto, alquiler o sueldo"/></label>
@@ -352,7 +356,7 @@ function CajaPage() {
           {categoriaEgreso === "aguinaldo" && <label className="space-y-1 text-sm">Liquidación<select className="h-10 w-full rounded-md border bg-background px-3" value={tipoAguinaldo} onChange={e => { setTipoAguinaldo(e.target.value as "medio" | "completo"); setEmpleadoId(""); }}><option value="medio">Medio aguinaldo · 50 %</option><option value="completo">Aguinaldo completo · 100 %</option></select></label>}
           <label className="space-y-1 text-sm sm:col-span-2">Empleado que cobra<select className="h-10 w-full rounded-md border bg-background px-3" value={empleadoId} onChange={e => setEmpleadoId(e.target.value)}><option value="">Seleccionar empleado…</option>{(personal.data ?? []).filter(e => e.sueldo_mensual != null).map(e => { const item=candidatosNomina.find(x=>x.empleado.id===e.id); const esperado=categoriaEgreso === "sueldo" ? Number(e.sueldo_mensual)/divisorPago(e.frecuencia_pago) : calcularMedioAguinaldo(e,historialSueldos.data ?? [],fecha,tipoAguinaldo === "completo"); return <option key={e.id} value={e.id}>{[e.nombre,e.apellido].filter(Boolean).join(" ")} · {money(esperado)}{item && candidatosNomina.length === 1 ? " · Coincidencia exacta" : ""}</option>; })}</select>{empleadoId && <span className="block text-xs text-muted-foreground">Empleado seleccionado: {(personal.data ?? []).find(e=>e.id===empleadoId)?.nombre}. El importe se guarda como egreso asociado a su ficha.</span>}{candidatosNomina.length > 1 && <span className="block text-xs text-amber-700">Hay varios empleados con este importe. Elegí manualmente quién cobra.</span>}{candidatosNomina.length === 1 && <span className="block text-xs text-emerald-700">Coincidencia automática: {candidatosNomina[0].empleado.nombre}.</span>}</label>
         </>}
-        {(tipo !== "egreso" || categoriaEgreso === "otro") && <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso"&&!m.anulado_en).reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>}
+        {tipo === "ingreso" && <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso"&&!m.anulado_en).reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>}
       </div>
       {categoriaEgreso === "aguinaldo" && tipo === "egreso" && empleadoId && <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"><p className="font-medium">Cálculo estimado del aguinaldo</p><p className="mt-1">{money(candidatosNomina.find(x => x.empleado.id === empleadoId)?.esperado ?? calcularMedioAguinaldo((personal.data ?? []).find(e => e.id === empleadoId)!, historialSueldos.data ?? [], fecha, tipoAguinaldo === "completo"))}</p><p className="text-xs text-muted-foreground">Se calcula sobre el 50 % de la mayor remuneración mensual registrada en el semestre y se prorratea según la fecha de ingreso. Para el aguinaldo completo se suman las dos cuotas semestrales.</p></div>}
       {ordenSeleccionada && tipo === "ingreso" && <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm sm:grid-cols-3"><div><p className="text-muted-foreground">Total de la orden</p><p className="font-semibold tabular-nums">{money(Number(ordenSeleccionada.total || 0))}</p></div><div><p className="text-muted-foreground">Ya abonado</p><p className="font-semibold tabular-nums">{money(pagadoSeleccionado)}</p></div><div><p className="text-muted-foreground">Saldo pendiente</p><p className="font-bold tabular-nums">{money(saldoSeleccionado)}</p></div><div className="flex flex-wrap gap-2 sm:col-span-3"><Button type="button" size="sm" variant="outline" disabled={saldoSeleccionado <= 0} onClick={() => { setMonto(String(saldoSeleccionado)); setConcepto(`Cobro de orden #${ordenSeleccionada.numero}`); }}>Cobrar saldo completo</Button><span className="self-center text-xs text-muted-foreground">Para un pago parcial, ingresá un importe menor al saldo pendiente.</span></div></div>}
