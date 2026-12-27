@@ -579,6 +579,9 @@ export type Database = {
       }
       movimientos_caja: {
         Row: {
+          anulado_en: string | null
+          anulado_motivo: string | null
+          anulado_por: string | null
           concepto: string
           created_at: string
           fecha: string
@@ -593,6 +596,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
           concepto: string
           created_at?: string
           fecha?: string
@@ -606,6 +612,9 @@ export type Database = {
           usuario_id?: string | null
         }
         Update: {
+          anulado_en?: string | null
+          anulado_motivo?: string | null
+          anulado_por?: string | null
           concepto?: string
           created_at?: string
           fecha?: string
