@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
   component: CajaPage,
 });
 
-type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null };
+type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null; anulado_en: string | null; anulado_por: string | null; anulado_motivo: string | null };
 type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
 type Orden = { id: string; numero: number; total: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
@@ -35,6 +35,8 @@ function CajaPage() {
   const [notaApertura, setNotaApertura] = useState("");
   const [efectivoContado, setEfectivoContado] = useState("");
   const [notaCierre, setNotaCierre] = useState("");
+  const [movimientoEditando, setMovimientoEditando] = useState<string | null>(null);
+  const [montoEdicion, setMontoEdicion] = useState("");
 
   const sesion = useQuery({
     queryKey: ["caja-sesion-abierta", taller?.id], enabled: !!taller?.id,
@@ -50,7 +52,7 @@ function CajaPage() {
     queryKey: ["movimientos-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Movimiento[]> => {
-      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id").eq("taller_id", taller!.id).order("fecha", { ascending: false });
+      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id,anulado_en,anulado_por,anulado_motivo").eq("taller_id", taller!.id).order("fecha", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Movimiento[];
     },
@@ -65,14 +67,14 @@ function CajaPage() {
     },
   });
   const ordenSeleccionada = (ordenes.data ?? []).find((item) => item.id === ordenId) ?? null;
-  const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
+  const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
   const saldoSeleccionado = ordenSeleccionada ? Math.max(0, Number(ordenSeleccionada.total || 0) - pagadoSeleccionado) : 0;
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("orden");
     const orden = (ordenes.data ?? []).find((item) => item.id === id);
     if (!orden) return;
-    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
+    const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0);
     setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
     setMonto(String(Math.max(0, Number(orden.total || 0) - pagado)));
   }, [ordenes.data, movimientos.data]);
@@ -126,7 +128,7 @@ function CajaPage() {
       if (ordenId && tipo === "ingreso") {
         const orden = (ordenes.data ?? []).find((item) => item.id === ordenId);
         if (!orden) throw new Error("La orden seleccionada ya no está disponible.");
-        const recibido = (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso").reduce((sum, item) => sum + Number(item.monto || 0), 0);
+        const recibido = (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0);
         const saldo = Math.max(0, Number(orden.total || 0) - recibido);
         if (valor > saldo + 0.009) throw new Error(`El pago supera el saldo pendiente de ${money(saldo)}.`);
       }
@@ -151,22 +153,64 @@ function CajaPage() {
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo registrar el movimiento"),
   });
-  const borrar = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("movimientos_caja").delete().eq("id", id).eq("taller_id", taller!.id);
+  const editarMovimiento = useMutation({
+    mutationFn: async ({ item, valor }: { item: Movimiento; valor: number }) => {
+      if (!Number.isFinite(valor) || valor <= 0) throw new Error("El monto debe ser mayor a cero.");
+      if (item.tipo === "ingreso" && item.orden_id) {
+        const orden = (ordenes.data ?? []).find((x) => x.id === item.orden_id);
+        if (!orden) throw new Error("No se encontró la orden vinculada.");
+        const otrosPagos = (movimientos.data ?? []).filter((x) => x.id !== item.id && x.orden_id === item.orden_id && x.tipo === "ingreso" && !x.anulado_en).reduce((sum, x) => sum + Number(x.monto || 0), 0);
+        const saldo = Math.max(0, Number(orden.total || 0) - otrosPagos);
+        if (valor > saldo + 0.009) throw new Error(`El importe supera el saldo disponible de ${money(saldo)}.`);
+      }
+      const { error } = await supabase.from("movimientos_caja").update({ monto: valor }).eq("id", item.id).eq("taller_id", taller!.id).is("anulado_en", null);
       if (error) throw error;
     },
-    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }); toast.success("Movimiento eliminado"); },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo eliminar"),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
+      ]);
+      setMovimientoEditando(null); setMontoEdicion("");
+      toast.success("Importe corregido. El cambio quedó registrado en auditoría.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo corregir el importe."),
+  });
+  const borrar = useMutation({
+    mutationFn: async (id: string) => {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("La sesión expiró. Volvé a ingresar.");
+      const { error } = await supabase.from("movimientos_caja").update({
+        anulado_en: new Date().toISOString(),
+        anulado_por: authData.user.id,
+        anulado_motivo: "Deshecho manualmente desde Caja",
+      }).eq("id", id).eq("taller_id", taller!.id).is("anulado_en", null);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["movimientos-caja", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["pagos-ordenes", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-deudas", taller?.id] }),
+        qc.invalidateQueries({ queryKey: ["dashboard-caja", taller?.id] }),
+      ]);
+      toast.success("Movimiento deshecho. Se conservó el registro de auditoría.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo deshacer el movimiento."),
   });
 
   const lista = useMemo(() => movimientos.data ?? [], [movimientos.data]);
-  const resumen = useMemo(() => lista.reduce((acc, item) => {
+  const listaActiva = lista.filter((item) => !item.anulado_en);
+  const resumen = useMemo(() => listaActiva.reduce((acc, item) => {
     if (item.tipo === "ingreso") acc.ingresos += Number(item.monto);
     else acc.egresos += Number(item.monto);
     return acc;
-  }, { ingresos: 0, egresos: 0 }), [lista]);
-  const efectivoSesion = lista
+  }, { ingresos: 0, egresos: 0 }), [listaActiva]);
+  const efectivoSesion = listaActiva
     .filter(item => item.sesion_id === sesion.data?.id && item.medio_pago === "efectivo")
     .reduce((total, item) => total + (item.tipo === "ingreso" ? 1 : -1) * Number(item.monto), 0);
   const saldoTeoricoEfectivo = Number(sesion.data?.saldo_inicial ?? 0) + efectivoSesion;
