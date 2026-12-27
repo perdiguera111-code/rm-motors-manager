@@ -174,7 +174,7 @@ function OrdenesPage() {
   });
   const pagosOrdenQuery = useQuery({
     queryKey: ["pagos-ordenes", taller?.id], enabled: Boolean(taller?.id), refetchInterval: 15000,
-    queryFn: async () => { const { data, error } = await supabase.from("movimientos_caja").select("orden_id,tipo,monto").eq("taller_id", taller!.id).eq("tipo", "ingreso").not("orden_id", "is", null); if (error) throw error; return data ?? []; },
+    queryFn: async () => { const { data, error } = await supabase.from("movimientos_caja").select("orden_id,tipo,monto,anulado_en").eq("taller_id", taller!.id).eq("tipo", "ingreso").not("orden_id", "is", null).is("anulado_en", null); if (error) throw error; return data ?? []; },
   });
   const itemsOrdenQuery = useQuery({
     queryKey: ["items-economicos-orden", taller?.id],
