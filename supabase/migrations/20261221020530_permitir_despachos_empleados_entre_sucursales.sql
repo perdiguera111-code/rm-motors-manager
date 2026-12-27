@@ -176,8 +176,8 @@ BEGIN
 
   INSERT INTO public.avisos_stock_fluidos(taller_id, usuario_id, movimiento_id, titulo, mensaje)
   SELECT v_taller, em.user_id, v_movimiento, 'Extracción de fluido registrada',
-    format('%s L de %s · %s · %s (%s)', p_litros, v_producto.nombre,
-      v_patente, v_empleado, v_empleado_sucursal)
+    format('%s L de %s%s · %s (%s)', p_litros, v_producto.nombre,
+      CASE WHEN v_patente <> '' THEN ' · ' || v_patente ELSE '' END, v_empleado, v_empleado_sucursal)
   FROM public.talleres t
   JOIN public.empresa_miembros em
     ON em.empresa_id = t.empresa_id AND em.rol = 'propietario'
