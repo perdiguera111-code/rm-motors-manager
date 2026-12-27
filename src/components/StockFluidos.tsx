@@ -20,6 +20,7 @@ const fecha = (s: string) => new Date(s).toLocaleString("es-AR", { dateStyle: "s
 
 export function StockFluidos({ tallerId }: { tallerId: string }) {
   const qc = useQueryClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase as any;
   const [productoId, setProductoId] = useState("");
   const [nuevoNombre, setNuevoNombre] = useState("");
