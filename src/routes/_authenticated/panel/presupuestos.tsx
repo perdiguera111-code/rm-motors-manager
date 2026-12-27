@@ -53,12 +53,24 @@ function PresupuestosPage(){
     // La tabla se incorpora mediante una migración nueva; los tipos generados se regeneran al validar el esquema local.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db=supabase as any;
-    const {data:revision,error}=await db.from("revisiones_mecanico").select("id,vehiculo_id,observaciones,comentario_general,enviada_en").eq("id",revisionId).eq("taller_id",taller.id).eq("estado","enviada").single();
+    const {data:revision,error}=await db.from("revisiones_mecanico").select("id,vehiculo_id,observaciones,comentario_general,enviada_en,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso").eq("id",revisionId).eq("taller_id",taller.id).eq("estado","enviada").single();
     if(error)throw error;
-    const {data:v,error:ev}=await supabase.from("vehiculos").select("id,cliente_id,patente,marca,modelo,anio").eq("id",revision.vehiculo_id).eq("taller_id",taller.id).single();
-    if(ev)throw ev;
+    let v: { id: string; cliente_id: string | null; patente: string | null; marca: string | null; modelo: string | null; anio: number | null } | null = null;
+    if (revision.vehiculo_id) {
+      const {data,error:ev}=await supabase.from("vehiculos").select("id,cliente_id,patente,marca,modelo,anio").eq("id",revision.vehiculo_id).eq("taller_id",taller.id).single();
+      if(ev)throw ev;
+      v=data;
+    }
     if(cancelado)return;
-    setActual(null);setVehiculoId(v.id);setPatente(v.patente);setMarca(v.marca??"");setModelo(v.modelo??"");setAnio(v.anio?String(v.anio):"");
+    setActual(null);
+    setClienteId(v?.cliente_id ?? "");
+    if (!v?.cliente_id) setCliente(revision.cliente_nombre ?? "");
+    setTelefono(revision.cliente_telefono ?? "");
+    setVehiculoId(v?.id ?? "");
+    setPatente(v?.patente ?? revision.patente_ingresada ?? "");
+    setMarca(v?.marca ?? revision.marca_ingresada ?? "");
+    setModelo(v?.modelo ?? revision.modelo_ingresado ?? "");
+    setAnio(v?.anio ? String(v.anio) : revision.anio_ingresado ? String(revision.anio_ingresado) : "");
     const observacionesRevision=(revision.observaciones??[]) as Array<{sector:string;descripcion:string;estado:string}>;
     const nombres:Record<string,string>={motor:"Motor",transmision:"Transmisión",tren_delantero:"Tren delantero",frenos:"Frenos",electricidad:"Electricidad",refrigeracion:"Refrigeración",carroceria:"Carrocería",otros:"Otros"};
     const detalles=observacionesRevision.map(o=>`• ${nombres[o.sector]??o.sector} (${o.estado==="requiere_reparacion"?"Requiere reparación":o.estado==="recomendacion"?"Recomendación":"Informativo"}): ${o.descripcion}`);
