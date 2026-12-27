@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS public.avisos_stock_fluidos (
   UNIQUE(usuario_id, movimiento_id)
 );
 CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_usuario_idx
+  ON public.avisos_stock_fluidos(usuario_id, taller_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS stock_envases_producto_idx ON public.stock_envases(producto_id);
 CREATE INDEX IF NOT EXISTS stock_movimientos_envase_idx ON public.stock_movimientos(envase_id);
 CREATE INDEX IF NOT EXISTS stock_movimientos_empleado_taller_idx ON public.stock_movimientos(empleado_taller_id);
@@ -58,7 +59,6 @@ CREATE INDEX IF NOT EXISTS stock_movimientos_empleado_user_idx ON public.stock_m
 CREATE INDEX IF NOT EXISTS stock_qr_accesos_creado_por_idx ON public.stock_qr_accesos(creado_por);
 CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_movimiento_idx ON public.avisos_stock_fluidos(movimiento_id);
 CREATE INDEX IF NOT EXISTS avisos_stock_fluidos_taller_idx ON public.avisos_stock_fluidos(taller_id);
-  ON public.avisos_stock_fluidos(usuario_id, taller_id, created_at DESC);
 
 ALTER TABLE public.stock_envases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.stock_qr_accesos ENABLE ROW LEVEL SECURITY;
