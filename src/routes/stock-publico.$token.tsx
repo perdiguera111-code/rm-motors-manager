@@ -85,7 +85,7 @@ function StockPublicoPage() {
           <option value="">Seleccionar empleado…</option>{info.empleados.map((e) => <option key={e.id} value={e.id}>{e.nombre} · {e.sucursal}</option>)}
         </select>
       </label>
-      {!info.empleados.length && <p className="text-xs text-muted-foreground">La sucursal todavía no tiene empleados de plataforma habilitados para este registro.</p>}
+      {!info.empleados.length && <p className="text-xs text-muted-foreground">No hay empleados internos activos registrados en la organización.</p>}
       <Button className="w-full" size="lg" onClick={() => registrar.mutate()} disabled={registrar.isPending || !info.envases.length || !info.empleados.length}>
         {registrar.isPending ? <><LoaderCircle className="mr-2 size-4 animate-spin" />Guardando extracción…</> : "Guardar y enviar"}
       </Button>
