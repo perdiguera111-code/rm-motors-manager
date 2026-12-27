@@ -268,7 +268,7 @@ function EmpleadosPage() {
       <section className="space-y-4 rounded-xl border bg-card p-4">
         <div>
           <h2 className="font-semibold">Personal interno del taller</h2>
-          <p className="text-sm text-muted-foreground">Registrá mecánicos y empleados que trabajan en el taller sin pedirles correo, contraseña ni cuenta de R&M Motors. Estos nombres se usan en órdenes, revisiones y despachos de fluidos.</p>
+          <p className="text-sm text-muted-foreground">Registrá a todo el personal, incluido el dueño del taller, sin pedir correo, contraseña ni cuenta de R&M Motors. Estos nombres se usan en órdenes, revisiones, despachos de fluidos y liquidación de sueldos.</p>
         </div>
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => { event.preventDefault(); guardarEmpleadoInterno.mutate(); }}>
           <label className="space-y-1 text-sm">Nombre *<Input value={empleadoNombre} onChange={(event) => setEmpleadoNombre(event.target.value)} placeholder="Nombre" required /></label>
@@ -276,7 +276,7 @@ function EmpleadosPage() {
           <label className="space-y-1 text-sm">Especialidad / función<Input value={empleadoEspecialidad} onChange={(event) => setEmpleadoEspecialidad(event.target.value)} placeholder="Mecánico, electricista…" /></label>
           <label className="space-y-1 text-sm">Sueldo mensual de referencia (ARS)<Input type="number" min="0" step="0.01" value={empleadoSueldo} onChange={(event) => setEmpleadoSueldo(event.target.value)} placeholder="Ej. 1600000" /></label>
           <label className="space-y-1 text-sm">Forma de pago<select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={empleadoFrecuencia} onChange={(event) => setEmpleadoFrecuencia(event.target.value as typeof empleadoFrecuencia)}><option value="mensual">Mensual · 1 sueldo</option><option value="quincenal">Quincenal · sueldo ÷ 2</option><option value="semanal">Semanal · sueldo ÷ 4</option><option value="diario">Por día · sueldo ÷ 21</option></select>{pagoCalculado != null && <span className="block text-xs text-muted-foreground">Pago calculado: {pagoCalculado.toLocaleString("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2})}</span>}</label>
-          <label className="space-y-1 text-sm">Fecha de ingreso<Input type="date" value={empleadoFechaIngreso} onChange={(event) => setEmpleadoFechaIngreso(event.target.value)} /></label>
+          <label className="space-y-1 text-sm">Fecha de ingreso<Input type="date" value={empleadoFechaIngreso} onChange={(event) => setEmpleadoFechaIngreso(event.target.value)} /><span className="block text-xs text-muted-foreground">Se usa para prorratear el aguinaldo. Si la dejás vacía, se considera el semestre completo.</span></label>
           <div className="flex items-end gap-2">
             <Button type="submit" disabled={guardarEmpleadoInterno.isPending || taller?.rol !== "dueno"}>{guardarEmpleadoInterno.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <UserPlus className="size-4" />}{empleadoEditando ? "Guardar cambios" : "Agregar empleado"}</Button>
             {empleadoEditando && <Button type="button" variant="outline" onClick={() => { setEmpleadoEditando(null); setEmpleadoNombre(""); setEmpleadoApellido(""); setEmpleadoEspecialidad(""); setEmpleadoSueldo(""); setEmpleadoFrecuencia("mensual"); setEmpleadoFechaIngreso(""); }}>Cancelar</Button>}
