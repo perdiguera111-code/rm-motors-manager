@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
-    const empleadoSolicitado = typeof body.empleado_taller_id === "string" ? body.empleado_taller_id : revision.empleado_taller_id;
+    const empleadoSolicitado = Object.prototype.hasOwnProperty.call(body, "empleado_taller_id") ? body.empleado_taller_id : revision.empleado_taller_id;
     const empleadoId = typeof empleadoSolicitado === "string" && /^[0-9a-f-]{36}$/i.test(empleadoSolicitado) ? empleadoSolicitado : null;
     let mecanicoNombre = typeof body.mecanico_nombre === "string" ? body.mecanico_nombre.trim() : "";
     if (empleadoId) {
