@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(token);
     const { data: revision, error } = await db
       .from("revisiones_mecanico")
-      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso")
+      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso,datos_cedula")
       .eq("token_hash", tokenHash)
       .maybeSingle();
     if (error) throw error;
@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
       return json({
         estado: "pendiente", vehiculo, taller: taller.nombre,
         cliente: { nombre: revision.cliente_nombre, telefono: revision.cliente_telefono },
+        datos_cedula: revision.datos_cedula ?? {},
         empleados: empleados ?? [],
       });
     }
