@@ -44,11 +44,9 @@ function Index() {
         <p className="mt-5 max-w-xl text-lg">
           Órdenes, clientes, autos, turnos, caja y stock. Desde el celular en el box o desde la compu en la oficina.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg"><Link to="/auth">Crear cuenta gratis</Link></Button>
-          <Button asChild size="lg" variant="outline" className="border-sidebar-border bg-transparent text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-            <Link to="/auth">Ya tengo cuenta</Link>
-          </Button>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <Button asChild size="lg"><Link to="/auth">Ingresar al taller</Link></Button>
+          <span className="text-sm text-sidebar-foreground/70">Acceso privado para personal autorizado.</span>
         </div>
         <div className="mt-16 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {FEATURES.map((f) => (
