@@ -30,7 +30,9 @@ function parsearRenglonPegado(texto: string) {
  const limpio=texto.trim();
  const cantidadAlFinal=limpio.match(/\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(?:litros?|unidades?|uds?|u|l)?\s*$/i);
  if(!cantidadAlFinal)return {descripcion:limpio,cantidad:1};
- const cantidad=Number(cantidadAlFinal[1].replace(",","."));
+ const cantidadTexto=cantidadAlFinal[1];
+ if(!cantidadTexto)return {descripcion:limpio,cantidad:1};
+ const cantidad=Number(cantidadTexto.replace(",","."));
  const descripcion=limpio.slice(0,cantidadAlFinal.index ?? limpio.length).trim().replace(/[–—,:;.]+$/,"");
  return Number.isFinite(cantidad)&&cantidad>0
   ? {descripcion:descripcion||limpio,cantidad}
