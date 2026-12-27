@@ -14,11 +14,39 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
   component: CajaPage,
 });
 
-type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; fecha: string; sesion_id: string | null; anulado_en: string | null; anulado_por: string | null; anulado_motivo: string | null };
+type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; empleado_id: string | null; categoria_egreso: "sueldo" | "aguinaldo" | "otro" | null; fecha: string; sesion_id: string | null; anulado_en: string | null; anulado_por: string | null; anulado_motivo: string | null };
+type EmpleadoNomina = { id: string; nombre: string; apellido: string | null; sueldo_mensual: number | null; frecuencia_pago: "mensual" | "quincenal" | "semanal" | "diario"; fecha_ingreso: string | null };
+type HistorialSueldo = { empleado_id: string; sueldo_mensual: number; vigente_desde: string };
 type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
 type Orden = { id: string; numero: number; total: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 const fechaHoy = () => new Date().toLocaleDateString("en-CA");
+const divisorPago = (frecuencia: EmpleadoNomina["frecuencia_pago"]) => frecuencia === "quincenal" ? 2 : frecuencia === "semanal" ? 4 : frecuencia === "diario" ? 21 : 1;
+const fechaISO = (d: Date) => d.toLocaleDateString("en-CA");
+function calcularMedioAguinaldo(empleado: EmpleadoNomina, historial: HistorialSueldo[], fechaReferencia: string, completo = false) {
+  const fecha = new Date(`${fechaReferencia}T12:00:00`);
+  const anio = fecha.getFullYear();
+  const segundoSemestre = fecha.getMonth() >= 6;
+  const inicio = new Date(anio, segundoSemestre ? 6 : 0, 1, 12);
+  const fin = new Date(anio, segundoSemestre ? 11 : 5, segundoSemestre ? 31 : 30, 12);
+  const inicioISO = fechaISO(inicio), finISO = fechaISO(fin);
+  const delEmpleado = historial.filter(h => h.empleado_id === empleado.id && h.vigente_desde <= finISO);
+  const anteriores = delEmpleado.filter(h => h.vigente_desde < inicioISO).sort((a,b) => b.vigente_desde.localeCompare(a.vigente_desde));
+  const delSemestre = delEmpleado.filter(h => h.vigente_desde >= inicioISO);
+  const remuneracionMayor = Math.max(
+    Number(empleado.sueldo_mensual ?? 0),
+    ...delSemestre.map(h => Number(h.sueldo_mensual)),
+    ...(anteriores.length ? [Number(anteriores[0].sueldo_mensual)] : [])
+  );
+  if (!remuneracionMayor) return 0;
+  const ingreso = empleado.fecha_ingreso ? new Date(`${empleado.fecha_ingreso}T12:00:00`) : inicio;
+  const desde = ingreso > inicio ? ingreso : inicio;
+  if (desde > fin) return 0;
+  const diasSemestre = Math.round((fin.getTime() - inicio.getTime()) / 86400000) + 1;
+  const diasTrabajados = Math.round((fin.getTime() - desde.getTime()) / 86400000) + 1;
+  const proporcional = remuneracionMayor * 0.5 * Math.min(1, diasTrabajados / diasSemestre);
+  return Math.round(proporcional * (completo ? 2 : 1) * 100) / 100;
+}
 
 function CajaPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
@@ -37,6 +65,9 @@ function CajaPage() {
   const [notaCierre, setNotaCierre] = useState("");
   const [movimientoEditando, setMovimientoEditando] = useState<string | null>(null);
   const [montoEdicion, setMontoEdicion] = useState("");
+  const [categoriaEgresoManual, setCategoriaEgresoManual] = useState<"sueldo" | "aguinaldo" | "otro" | null>(null);
+  const [empleadoId, setEmpleadoId] = useState("");
+  const [tipoAguinaldo, setTipoAguinaldo] = useState<"medio" | "completo">("medio");
 
   const sesion = useQuery({
     queryKey: ["caja-sesion-abierta", taller?.id], enabled: !!taller?.id,
@@ -52,7 +83,7 @@ function CajaPage() {
     queryKey: ["movimientos-caja", taller?.id],
     enabled: !!taller?.id,
     queryFn: async (): Promise<Movimiento[]> => {
-      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,fecha,sesion_id,anulado_en,anulado_por,anulado_motivo").eq("taller_id", taller!.id).order("fecha", { ascending: false });
+      const { data, error } = await supabase.from("movimientos_caja").select("id,tipo,concepto,monto,medio_pago,orden_id,empleado_id,categoria_egreso,fecha,sesion_id,anulado_en,anulado_por,anulado_motivo").eq("taller_id", taller!.id).order("fecha", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Movimiento[];
     },
@@ -66,6 +97,54 @@ function CajaPage() {
       return (data ?? []) as Orden[];
     },
   });
+  const personal = useQuery({
+    queryKey: ["nomina-empleados", taller?.id],
+    enabled: !!taller?.id,
+    queryFn: async (): Promise<EmpleadoNomina[]> => {
+      const { data, error } = await (supabase as any).from("empleados_taller")
+        .select("id,nombre,apellido,sueldo_mensual,frecuencia_pago,fecha_ingreso")
+        .eq("taller_id", taller!.id).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return (data ?? []) as EmpleadoNomina[];
+    },
+  });
+  const historialSueldos = useQuery({
+    queryKey: ["nomina-historial-sueldos", taller?.id],
+    enabled: !!taller?.id,
+    queryFn: async (): Promise<HistorialSueldo[]> => {
+      const { data, error } = await (supabase as any).from("empleados_sueldos_historial")
+        .select("empleado_id,sueldo_mensual,vigente_desde")
+        .eq("taller_id", taller!.id).order("vigente_desde");
+      if (error) throw error;
+      return (data ?? []) as HistorialSueldo[];
+    },
+  });
+  const categoriaDetectada = tipo === "egreso"
+    ? (/aguinaldo|sac|s\.a\.c\./i.test(concepto) ? "aguinaldo" : /sueldo|salario|haberes|pago\s+emplead/i.test(concepto) ? "sueldo" : null)
+    : null;
+  const categoriaEgreso = tipo === "egreso" ? (categoriaEgresoManual ?? categoriaDetectada ?? "otro") : null;
+  const candidatosNomina = useMemo(() => {
+    if (tipo !== "egreso" || !categoriaEgreso || categoriaEgreso === "otro") return [];
+    const lista = (personal.data ?? []).filter(e => e.sueldo_mensual != null && Number(e.sueldo_mensual) > 0).map(e => {
+      const esperado = categoriaEgreso === "sueldo"
+        ? Number(e.sueldo_mensual) / divisorPago(e.frecuencia_pago)
+        : calcularMedioAguinaldo(e, historialSueldos.data ?? [], fecha, tipoAguinaldo === "completo");
+      return { empleado: e, esperado: Math.round(esperado * 100) / 100 };
+    });
+    const valor = Number(monto.replace(",", "."));
+    return Number.isFinite(valor) && valor > 0
+      ? lista.filter(x => Math.abs(x.esperado - valor) <= 1)
+      : lista;
+  }, [tipo, categoriaEgreso, personal.data, historialSueldos.data, fecha, tipoAguinaldo, monto]);
+  useEffect(() => {
+    if (tipo !== "egreso" || (categoriaEgreso !== "sueldo" && categoriaEgreso !== "aguinaldo")) {
+      setEmpleadoId("");
+      return;
+    }
+    const valor = Number(monto.replace(",", "."));
+    if (!Number.isFinite(valor) || valor <= 0) { setEmpleadoId(""); return; }
+    setEmpleadoId(candidatosNomina.length === 1 ? candidatosNomina[0].empleado.id : "");
+  }, [tipo, categoriaEgreso, monto, candidatosNomina]);
   const ordenSeleccionada = (ordenes.data ?? []).find((item) => item.id === ordenId) ?? null;
   const pagadoSeleccionado = ordenId ? (movimientos.data ?? []).filter((item) => item.orden_id === ordenId && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0) : 0;
   const saldoSeleccionado = ordenSeleccionada ? Math.max(0, Number(ordenSeleccionada.total || 0) - pagadoSeleccionado) : 0;
@@ -124,6 +203,7 @@ function CajaPage() {
       if (!concepto.trim()) throw new Error("Ingresá el concepto del movimiento.");
       if (!Number.isFinite(valor) || valor <= 0) throw new Error("El monto debe ser mayor a cero.");
       if (!fecha) throw new Error("Elegí la fecha del movimiento.");
+      if (tipo === "egreso" && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo") && !empleadoId) throw new Error("Elegí el empleado al que corresponde este pago. Si hay importes repetidos, seleccioná el correcto.");
       if (!sesion.data) throw new Error("Primero tenés que abrir la caja para registrar movimientos.");
       if (ordenId && tipo === "ingreso") {
         const orden = (ordenes.data ?? []).find((item) => item.id === ordenId);
@@ -135,6 +215,8 @@ function CajaPage() {
       const { error } = await supabase.from("movimientos_caja").insert({
         taller_id: taller!.id, tipo, concepto: concepto.trim(), monto: valor,
         medio_pago: medio || null, orden_id: ordenId || null, sesion_id: sesion.data.id,
+        empleado_id: tipo === "egreso" && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo") ? empleadoId : null,
+        categoria_egreso: tipo === "egreso" ? categoriaEgreso : null,
         fecha: new Date(fecha + "T12:00:00").toISOString(),
       });
       if (error) throw error;
@@ -149,7 +231,7 @@ function CajaPage() {
         qc.invalidateQueries({ queryKey: ["asistente-resumen", taller?.id] }),
       ]);
       toast.success("Movimiento registrado");
-      setConcepto(""); setMonto(""); setOrdenId(""); setTipo("ingreso");
+      setConcepto(""); setMonto(""); setOrdenId(""); setTipo("ingreso"); setCategoriaEgresoManual(null); setEmpleadoId(""); setTipoAguinaldo("medio");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo registrar el movimiento"),
   });
@@ -261,12 +343,18 @@ function CajaPage() {
         <Button type="button" variant={tipo === "egreso" ? "default" : "outline"} onClick={() => setTipo("egreso")}><ArrowUpCircle className="size-4"/> Egreso</Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-1">Concepto<Input value={concepto} onChange={e => setConcepto(e.target.value)} placeholder="Ej. Seña, repuesto, alquiler"/></label>
+        <label className="space-y-1 text-sm sm:col-span-2 lg:col-span-1">Concepto<Input value={concepto} onChange={e => { setConcepto(e.target.value); setCategoriaEgresoManual(null); }} placeholder="Ej. Seña, repuesto, alquiler o sueldo"/></label>
         <label className="space-y-1 text-sm">Monto (ARS)<Input inputMode="decimal" type="number" min="0.01" step="0.01" value={monto} onChange={e => setMonto(e.target.value)} placeholder="0,00"/></label>
         <label className="space-y-1 text-sm">Fecha<Input type="date" value={fecha} onChange={e => setFecha(e.target.value)}/></label>
         <label className="space-y-1 text-sm">Medio de pago<select className="h-10 w-full rounded-md border bg-background px-3" value={medio} onChange={e => setMedio(e.target.value)}><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="debito">Débito</option><option value="credito">Crédito</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></label>
-        <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso"&&!m.anulado_en).reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>
+        {tipo === "egreso" && <label className="space-y-1 text-sm">Tipo de egreso<select className="h-10 w-full rounded-md border bg-background px-3" value={categoriaEgreso ?? "otro"} onChange={e => { setCategoriaEgresoManual(e.target.value as "sueldo" | "aguinaldo" | "otro"); setEmpleadoId(""); setOrdenId(""); }}><option value="otro">Otro egreso</option><option value="sueldo">Sueldo de empleado</option><option value="aguinaldo">Aguinaldo / SAC</option></select></label>}
+        {tipo === "egreso" && (categoriaEgreso === "sueldo" || categoriaEgreso === "aguinaldo") && <>
+          {categoriaEgreso === "aguinaldo" && <label className="space-y-1 text-sm">Liquidación<select className="h-10 w-full rounded-md border bg-background px-3" value={tipoAguinaldo} onChange={e => { setTipoAguinaldo(e.target.value as "medio" | "completo"); setEmpleadoId(""); }}><option value="medio">Medio aguinaldo · 50 %</option><option value="completo">Aguinaldo completo · 100 %</option></select></label>}
+          <label className="space-y-1 text-sm sm:col-span-2">Empleado que cobra<select className="h-10 w-full rounded-md border bg-background px-3" value={empleadoId} onChange={e => setEmpleadoId(e.target.value)}><option value="">Seleccionar empleado…</option>{(personal.data ?? []).filter(e => e.sueldo_mensual != null).map(e => { const item=candidatosNomina.find(x=>x.empleado.id===e.id); const esperado=categoriaEgreso === "sueldo" ? Number(e.sueldo_mensual)/divisorPago(e.frecuencia_pago) : calcularMedioAguinaldo(e,historialSueldos.data ?? [],fecha,tipoAguinaldo === "completo"); return <option key={e.id} value={e.id}>{[e.nombre,e.apellido].filter(Boolean).join(" ")} · {money(esperado)}{item && candidatosNomina.length === 1 ? " · Coincidencia exacta" : ""}</option>; })}</select>{empleadoId && <span className="block text-xs text-muted-foreground">Empleado seleccionado: {(personal.data ?? []).find(e=>e.id===empleadoId)?.nombre}. El importe se guarda como egreso asociado a su ficha.</span>}{candidatosNomina.length > 1 && <span className="block text-xs text-amber-700">Hay varios empleados con este importe. Elegí manualmente quién cobra.</span>}{candidatosNomina.length === 1 && <span className="block text-xs text-emerald-700">Coincidencia automática: {candidatosNomina[0].empleado.nombre}.</span>}</label>
+        </>}
+        {(tipo !== "egreso" || categoriaEgreso === "otro") && <label className="space-y-1 text-sm sm:col-span-2">Orden vinculada (opcional)<select className="h-10 w-full rounded-md border bg-background px-3" value={ordenId} onChange={e => { const id=e.target.value; setOrdenId(id); const selected=(ordenes.data ?? []).find(o=>o.id===id); if(selected){ const paid=(movimientos.data ?? []).filter(m=>m.orden_id===id&&m.tipo==="ingreso"&&!m.anulado_en).reduce((sum,m)=>sum+Number(m.monto||0),0); setMonto(String(Math.max(0,Number(selected.total||0)-paid))); setConcepto(`Cobro de orden #${selected.numero}`); setTipo("ingreso"); } }}><option value="">Sin vincular</option>{(ordenes.data ?? []).map(o => <option key={o.id} value={o.id}>Orden #{o.numero}</option>)}</select></label>}
       </div>
+      {categoriaEgreso === "aguinaldo" && tipo === "egreso" && empleadoId && <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"><p className="font-medium">Cálculo estimado del aguinaldo</p><p className="mt-1">{money(candidatosNomina.find(x => x.empleado.id === empleadoId)?.esperado ?? calcularMedioAguinaldo((personal.data ?? []).find(e => e.id === empleadoId)!, historialSueldos.data ?? [], fecha, tipoAguinaldo === "completo"))}</p><p className="text-xs text-muted-foreground">Se calcula sobre el 50 % de la mayor remuneración mensual registrada en el semestre y se prorratea según la fecha de ingreso. Para el aguinaldo completo se suman las dos cuotas semestrales.</p></div>}
       {ordenSeleccionada && tipo === "ingreso" && <div className="grid gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm sm:grid-cols-3"><div><p className="text-muted-foreground">Total de la orden</p><p className="font-semibold tabular-nums">{money(Number(ordenSeleccionada.total || 0))}</p></div><div><p className="text-muted-foreground">Ya abonado</p><p className="font-semibold tabular-nums">{money(pagadoSeleccionado)}</p></div><div><p className="text-muted-foreground">Saldo pendiente</p><p className="font-bold tabular-nums">{money(saldoSeleccionado)}</p></div><div className="flex flex-wrap gap-2 sm:col-span-3"><Button type="button" size="sm" variant="outline" disabled={saldoSeleccionado <= 0} onClick={() => { setMonto(String(saldoSeleccionado)); setConcepto(`Cobro de orden #${ordenSeleccionada.numero}`); }}>Cobrar saldo completo</Button><span className="self-center text-xs text-muted-foreground">Para un pago parcial, ingresá un importe menor al saldo pendiente.</span></div></div>}
       <Button disabled={guardar.isPending || !sesion.data || sesion.isLoading} onClick={() => guardar.mutate()}><Plus className="size-4"/>{guardar.isPending ? "Guardando…" : "Guardar movimiento"}</Button>
     </section>
