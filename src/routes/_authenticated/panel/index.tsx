@@ -51,14 +51,14 @@ function Inicio() {
     refetchInterval: 15000,
     queryFn: async () => {
       const [movimientosRes, ordenesRes, sesionRes] = await Promise.all([
-        supabase.from("movimientos_caja").select("tipo,monto,orden_id,medio_pago,sesion_id").eq("taller_id", taller!.id),
+        supabase.from("movimientos_caja").select("tipo,monto,orden_id,medio_pago,sesion_id,anulado_en").eq("taller_id", taller!.id),
         supabase.from("ordenes_trabajo").select("id,total,estado").eq("taller_id", taller!.id),
         supabase.from("caja_sesiones").select("id,saldo_inicial").eq("taller_id", taller!.id).eq("estado", "abierta").maybeSingle(),
       ]);
       if (movimientosRes.error) throw movimientosRes.error;
       if (ordenesRes.error) throw ordenesRes.error;
       if (sesionRes.error) throw sesionRes.error;
-      const movimientos = movimientosRes.data ?? [];
+      const movimientos = (movimientosRes.data ?? []).filter((m) => !m.anulado_en);
       const ordenes = ordenesRes.data ?? [];
       const ingresos = movimientos.filter((m) => m.tipo === "ingreso").reduce((s, m) => s + Number(m.monto || 0), 0);
       const pendientes = ordenes.filter((o) => o.estado !== "cancelado").reduce((s, o) => {
@@ -78,7 +78,7 @@ function Inicio() {
     queryFn: async () => {
       const [ordenesRes, movimientosRes, clientesRes, vehiculosRes] = await Promise.all([
         supabase.from("ordenes_trabajo").select("id,numero,total,estado,cliente_id,vehiculo_id").eq("taller_id", taller!.id).neq("estado", "cancelado"),
-        supabase.from("movimientos_caja").select("orden_id,tipo,monto").eq("taller_id", taller!.id).eq("tipo", "ingreso"),
+        supabase.from("movimientos_caja").select("orden_id,tipo,monto,anulado_en").eq("taller_id", taller!.id).eq("tipo", "ingreso").is("anulado_en", null),
         supabase.from("clientes").select("id,nombre").eq("taller_id", taller!.id),
         supabase.from("vehiculos").select("id,patente,marca,modelo").eq("taller_id", taller!.id),
       ]);
