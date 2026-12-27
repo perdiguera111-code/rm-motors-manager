@@ -7,7 +7,6 @@ import { usePreferencias } from "@/components/PreferenciasProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/auth")({
  head:()=>({meta:[{title:"Ingresar · R&M Motors"},{name:"description",content:"Ingresá o creá la cuenta de tu taller en R&M Motors."}]}),
@@ -16,7 +15,6 @@ export const Route = createFileRoute("/auth")({
 function AuthPage(){
  const navigate=useNavigate();const {traducir,idioma,setIdioma}=usePreferencias();
  const [email,setEmail]=useState("");const [password,setPassword]=useState("");
- const [nombre,setNombre]=useState("");const [apellido,setApellido]=useState("");const [dni,setDni]=useState("");const [telefonoRegistro,setTelefonoRegistro]=useState("");
  const [cargando,setCargando]=useState(false);const [enviado,setEnviado]=useState(false);
  const [recuperar,setRecuperar]=useState(false);const [telefono,setTelefono]=useState("");
  const [codigo,setCodigo]=useState("");const [smsEnviado,setSmsEnviado]=useState(false);
@@ -27,16 +25,6 @@ function AuthPage(){
   e.preventDefault();if(cargando)return;setCargando(true);
   try{const {error}=await conTiempo(supabase.auth.signInWithPassword({email:email.trim(),password}));if(error)throw error;await navigate({to:"/panel"});}
   catch(err){toast.error(err instanceof Error?err.message:"No se pudo iniciar sesión.");}
-  finally{setCargando(false);}
- }
- async function registrar(e:React.FormEvent){
-  e.preventDefault();if(cargando)return;
-  if(!nombre.trim()||!apellido.trim()){toast.error("Ingresá tu nombre y apellido.");return;}
-  const dniLimpio=dni.replace(/\\D/g,"");if(!/^\\d{7,8}$/.test(dniLimpio)){toast.error("Ingresá un DNI válido de 7 u 8 números.");return;}
-  const telefonoLimpio=telefonoRegistro.trim();if(telefonoLimpio.replace(/\\D/g,"").length<8){toast.error("Ingresá un número de teléfono válido.");return;}
-  if(password.length<8){toast.error("Usá una contraseña de al menos 8 caracteres.");return;}setCargando(true);
-  try{const {error}=await conTiempo(supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+"/panel",data:{nombre:nombre.trim(),apellido:apellido.trim(),nombre_completo:`${nombre.trim()} ${apellido.trim()}`,dni:dniLimpio,telefono:telefonoLimpio}}}));if(error)throw error;setEnviado(true);}
-  catch(err){toast.error(err instanceof Error?err.message:"No se pudo crear la cuenta.");}
   finally{setCargando(false);}
  }
  async function google(){
@@ -79,11 +67,13 @@ function AuthPage(){
   <div className="flex items-center justify-center px-4 py-10"><div className="w-full max-w-sm">
    <Link to="/" className="mb-8 flex items-center gap-2 font-display text-xl font-bold lg:hidden"><Wrench className="size-5 text-primary"/> R&M Motors</Link>
    {recuperar?<div className="space-y-4"><h1 className="font-display text-2xl font-bold">Recuperar acceso</h1><p className="text-sm text-muted-foreground">Podés recuperar la contraseña por correo o volver a entrar con un teléfono que hayas verificado previamente.</p><form className="space-y-3" onSubmit={pedirRecuperacion}><Label htmlFor="rec-email">Email de la cuenta</Label><Input id="rec-email" type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@email.com"/><Button className="w-full" type="submit" disabled={cargando}>{cargando&&<Loader2 className="size-4 animate-spin"/>}Enviar enlace de recuperación</Button></form><div className="rounded-xl border p-4"><h2 className="flex items-center gap-2 font-semibold"><Smartphone className="size-4"/> ¿Olvidaste también el correo?</h2><p className="my-2 text-xs text-muted-foreground">Ingresá con el número que vinculaste y verificaste en Configuración. Una vez dentro podrás consultar tu email de cuenta.</p><form className="space-y-2" onSubmit={pedirSms}><Input type="tel" required placeholder="+5493815555555" value={telefono} onChange={e=>setTelefono(e.target.value)}/><Button className="w-full" type="submit" variant="outline" disabled={cargando}>Enviar código SMS</Button></form>{smsEnviado&&<form className="mt-3 space-y-2" onSubmit={verificarSms}><Input inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos" value={codigo} onChange={e=>setCodigo(e.target.value)}/><Button className="w-full" type="submit" disabled={cargando}>Verificar e ingresar</Button></form>}</div><Button variant="ghost" className="w-full" onClick={()=>setRecuperar(false)}>Volver a ingresar</Button></div>
-   :<><h1 className="font-display text-2xl font-bold">{traducir("Bienvenido a R&M Motors")}</h1><p className="mb-6 mt-1 text-sm text-muted-foreground">Ingresá a tu taller o creá una cuenta nueva.</p><Button type="button" variant="outline" className="mb-4 w-full" size="lg" disabled={cargando} onClick={()=>void google()}><Mail className="size-4"/> {traducir("Continuar con Google")}</Button><div className="mb-5 flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border"/><span>o con tu correo</span><div className="h-px flex-1 bg-border"/></div>
-    <Tabs defaultValue="ingresar"><TabsList className="mb-6 grid w-full grid-cols-2"><TabsTrigger value="ingresar">{traducir("Ingresar")}</TabsTrigger><TabsTrigger value="registro">{traducir("Crear cuenta")}</TabsTrigger></TabsList>
-     <TabsContent value="ingresar"><form onSubmit={ingresar} className="space-y-4"><div className="space-y-2"><Label htmlFor="login-email">{traducir("Email")}</Label><Input id="login-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div><div className="space-y-2"><Label htmlFor="login-pass">{traducir("Contraseña")}</Label><Input id="login-pass" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div><button type="button" onClick={()=>setRecuperar(true)} className="text-sm text-primary underline">{traducir("¿Olvidaste tu contraseña o correo?")}</button><Button type="submit" className="w-full" size="lg" disabled={cargando}>{cargando&&<Loader2 className="size-4 animate-spin"/>}Ingresar</Button></form></TabsContent>
-     <TabsContent value="registro"><form onSubmit={registrar} className="space-y-4"><div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="signup-nombre">Nombre</Label><Input id="signup-nombre" required autoComplete="given-name" value={nombre} onChange={e=>setNombre(e.target.value)} placeholder="Tu nombre"/></div><div className="space-y-2"><Label htmlFor="signup-apellido">Apellido</Label><Input id="signup-apellido" required autoComplete="family-name" value={apellido} onChange={e=>setApellido(e.target.value)} placeholder="Tu apellido"/></div></div><div className="space-y-2"><Label htmlFor="signup-dni">DNI</Label><Input id="signup-dni" required inputMode="numeric" autoComplete="off" value={dni} onChange={e=>setDni(e.target.value.replace(/[^0-9.\\-]/g,""))} placeholder="Sin puntos"/></div><div className="space-y-2"><Label htmlFor="signup-telefono">Número de teléfono</Label><Input id="signup-telefono" type="tel" required autoComplete="tel" value={telefonoRegistro} onChange={e=>setTelefonoRegistro(e.target.value)} placeholder="+54 9 381..."/></div><div className="space-y-2"><Label htmlFor="signup-email">{traducir("Email")}</Label><Input id="signup-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div><div className="space-y-2"><Label htmlFor="signup-pass">{traducir("Contraseña")}</Label><Input id="signup-pass" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/><p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p></div><div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm"><p className="font-medium">Prueba gratuita · Sin pago obligatorio</p><p className="mt-1 text-muted-foreground">No necesitás tarjeta ni pagar para crear tu cuenta. Podés elegir un plan más adelante.</p></div><Button type="submit" className="w-full" size="lg" disabled={cargando}>{cargando&&<Loader2 className="size-4 animate-spin"/>}Crear cuenta</Button></form></TabsContent>
-    </Tabs><p className="mt-5 text-center text-xs text-muted-foreground">Al continuar aceptás usar tus datos sólo para gestionar el acceso y el taller.</p></>}
+   :<><h1 className="font-display text-2xl font-bold">{traducir("Bienvenido a R&M Motors")}</h1><p className="mb-6 mt-1 text-sm text-muted-foreground">Ingresá a tu taller. El acceso se habilita únicamente para personal autorizado.</p><Button type="button" variant="outline" className="mb-4 w-full" size="lg" disabled={cargando} onClick={()=>void google()}><Mail className="size-4"/> {traducir("Continuar con Google")}</Button><div className="mb-5 flex items-center gap-3 text-xs text-muted-foreground"><div className="h-px flex-1 bg-border"/><span>o con tu correo</span><div className="h-px flex-1 bg-border"/></div>
+    <form onSubmit={ingresar} className="space-y-4">
+      <div className="space-y-2"><Label htmlFor="login-email">{traducir("Email")}</Label><Input id="login-email" type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></div>
+      <div className="space-y-2"><Label htmlFor="login-pass">{traducir("Contraseña")}</Label><Input id="login-pass" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div>
+      <button type="button" onClick={()=>setRecuperar(true)} className="text-sm text-primary underline">{traducir("¿Olvidaste tu contraseña o correo?")}</button>
+      <Button type="submit" className="w-full" size="lg" disabled={cargando}>{cargando&&<Loader2 className="size-4 animate-spin"/>}Ingresar</Button>
+    </form>abs><p className="mt-5 text-center text-xs text-muted-foreground">Al continuar aceptás usar tus datos sólo para gestionar el acceso y el taller.</p></>}
   </div></div>
  </div>;
 }
