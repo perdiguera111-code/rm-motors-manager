@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const tokenHash = await hashToken(token);
     const { data: revision, error } = await db
       .from("revisiones_mecanico")
-      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos")
+      .select("id,estado,vence_en,vehiculo_id,orden_id,taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso,datos_cedula")
       .eq("token_hash", tokenHash)
       .maybeSingle();
     if (error) throw error;
@@ -69,17 +69,40 @@ Deno.serve(async (req) => {
     }
 
     if (action === "obtener") {
-      const [{ data: vehiculo, error: eVehiculo }, { data: taller, error: eTaller }] = await Promise.all([
-        db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single(),
+      const [{ data: vehiculoRegistrado, error: eVehiculo }, { data: taller, error: eTaller }, { data: empleados, error: eEmpleados }] = await Promise.all([
+        revision.vehiculo_id
+          ? db.from("vehiculos").select("patente,marca,modelo,anio,km").eq("id", revision.vehiculo_id).single()
+          : Promise.resolve({ data: null, error: null }),
         db.from("talleres").select("nombre").eq("id", revision.taller_id).single(),
+        db.from("empleados_taller").select("id,nombre,apellido,especialidad").eq("taller_id", revision.taller_id).eq("activo", true).order("nombre"),
       ]);
-      if (eVehiculo || eTaller) throw eVehiculo ?? eTaller;
-      return json({ estado: "pendiente", vehiculo, taller: taller.nombre });
+      if (eVehiculo || eTaller || eEmpleados) throw eVehiculo ?? eTaller ?? eEmpleados;
+      const vehiculo = vehiculoRegistrado ?? {
+        patente: revision.patente_ingresada,
+        marca: revision.marca_ingresada,
+        modelo: revision.modelo_ingresado,
+        anio: revision.anio_ingresado,
+        km: revision.km_ingreso,
+      };
+      return json({
+        estado: "pendiente", vehiculo, taller: taller.nombre,
+        cliente: { nombre: revision.cliente_nombre, telefono: revision.cliente_telefono },
+        datos_cedula: revision.datos_cedula ?? {},
+        empleados: empleados ?? [],
+      });
     }
 
     if (action !== "enviar") return json({ error: "Acción inválida" }, 400);
-    const mecanicoNombre = typeof body.mecanico_nombre === "string" ? body.mecanico_nombre.trim() : "";
-    if (mecanicoNombre.length < 2 || mecanicoNombre.length > 100) return json({ error: "Ingresá tu nombre o identificación de trabajo" }, 400);
+    const empleadoId = typeof body.empleado_taller_id === "string" && /^[0-9a-f-]{36}$/i.test(body.empleado_taller_id) ? body.empleado_taller_id : null;
+    let mecanicoNombre = typeof body.mecanico_nombre === "string" ? body.mecanico_nombre.trim() : "";
+    if (empleadoId) {
+      const { data: empleado, error: empleadoError } = await db.from("empleados_taller")
+        .select("id,nombre,apellido").eq("id", empleadoId).eq("taller_id", revision.taller_id).eq("activo", true).maybeSingle();
+      if (empleadoError) throw empleadoError;
+      if (!empleado) return json({ error: "El empleado seleccionado ya no está activo en este taller." }, 400);
+      mecanicoNombre = [empleado.nombre, empleado.apellido].filter(Boolean).join(" ");
+    }
+    if (mecanicoNombre.length < 2 || mecanicoNombre.length > 100) return json({ error: "Seleccioná un empleado o ingresá tu nombre de trabajo" }, 400);
     const observaciones = validarObservaciones(body.observaciones);
     const comentario = typeof body.comentario_general === "string" ? body.comentario_general.trim() : "";
     if (!observaciones || comentario.length > 5000) return json({ error: "Revisá las observaciones ingresadas" }, 400);
@@ -112,6 +135,7 @@ Deno.serve(async (req) => {
       .update({
         estado: "enviada",
         mecanico_nombre: mecanicoNombre,
+        empleado_taller_id: empleadoId,
         observaciones,
         comentario_general: comentario || null,
         fotos,
