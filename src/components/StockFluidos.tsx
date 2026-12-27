@@ -178,6 +178,7 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["avisos-stock-fluidos", tallerId] }),
+    onError: (error) => toast.error(error instanceof Error ? error.message : "No se pudo marcar el aviso como leído."),
   });
   const lista = useMemo(() => envases.data ?? [], [envases.data]);
   const sinLeer = (avisos.data ?? []).filter((a) => !a.leido_en).length;
