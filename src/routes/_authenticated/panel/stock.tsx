@@ -44,6 +44,7 @@ function StockPage() {
   const empleados = useQuery({
     queryKey: ["empleados-stock-manual", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<EmpleadoStock[]> => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any).from("empleados_taller").select("id,nombre,apellido,activo").eq("taller_id", taller!.id).eq("activo", true).order("nombre");
       if (error) throw error;
       return data ?? [];
