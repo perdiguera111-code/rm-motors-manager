@@ -38,8 +38,9 @@ type Orden = {
   id: string; numero: number; estado: string; descripcion: string | null;
   fecha_ingreso: string; fecha_entrega: string | null; fecha_estimada_entrega: string | null;
   estado_actualizado_en: string; km_ingreso: number | null; total: number;
-  vehiculo_id: string | null; cliente_id: string | null;
+  vehiculo_id: string | null; cliente_id: string | null; empleado_taller_id: string | null;
 };
+type EmpleadoInternoOrden = { id: string; nombre: string; apellido: string | null; especialidad: string | null; activo: boolean };
 type Reparacion = {
   id: string; orden_id: string; descripcion: string; descripcion_publica: string;
   notas_internas: string | null; estado: EstadoReparacion; posicion: number;
@@ -85,6 +86,7 @@ function OrdenesPage() {
   const [busquedaOrden, setBusquedaOrden] = useState("");
   const [estadoFiltro, setEstadoFiltro] = useState("todas");
   const [vehiculoId, setVehiculoId] = useState("");
+  const [empleadoTallerId, setEmpleadoTallerId] = useState("");
   const [km, setKm] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [etaPorOrden, setEtaPorOrden] = useState<Record<string, string>>({});
@@ -126,6 +128,17 @@ function OrdenesPage() {
       return (data ?? []) as Vehiculo[];
     },
   });
+  const empleadosOrdenQuery = useQuery({
+    queryKey: ["empleados-internos-ordenes", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<EmpleadoInternoOrden[]> => {
+      const { data, error } = await (supabase as any).from("empleados_taller")
+        .select("id,nombre,apellido,especialidad,activo").eq("taller_id", taller!.id).order("nombre");
+      if (error) throw error;
+      return (data ?? []) as EmpleadoInternoOrden[];
+    },
+  });
+  const empleadoPorId = useMemo(() => new Map((empleadosOrdenQuery.data ?? []).map((empleado) => [empleado.id, empleado])), [empleadosOrdenQuery.data]);
   const rutasFotosOrdenes = useMemo(
     () => [...new Set((vehiculosQuery.data ?? []).map((v) => v.foto_path).filter((path): path is string => Boolean(path)))].sort(),
     [vehiculosQuery.data],
@@ -255,6 +268,7 @@ function OrdenesPage() {
       if (kilometraje !== null && (!Number.isFinite(kilometraje) || kilometraje < 0)) throw new Error("Kilometraje inválido");
       const { error } = await supabase.from("ordenes_trabajo").insert({
         taller_id: taller!.id, cliente_id: v.cliente_id, vehiculo_id: v.id,
+        empleado_taller_id: empleadoTallerId || null,
         km_ingreso: kilometraje, descripcion: descripcion.trim() || null, estado: "recibido",
       });
       if (error) throw error;
@@ -263,7 +277,7 @@ function OrdenesPage() {
       await qc.invalidateQueries({ queryKey: ["ordenes-trabajo", taller?.id] });
       await qc.invalidateQueries({ queryKey: ["historial-estados-orden", taller?.id] });
       toast.success("Orden de trabajo creada");
-      setCrearAbierto(false); setVehiculoId(""); setKm(""); setDescripcion("");
+      setCrearAbierto(false); setVehiculoId(""); setEmpleadoTallerId(""); setKm(""); setDescripcion("");
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "No se pudo crear la orden"),
   });
