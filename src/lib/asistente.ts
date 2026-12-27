@@ -27,7 +27,7 @@ type Orden = {
   estado_actualizado_en: string | null; total: number | string; vehiculo_id: string | null; cliente_id: string | null;
 };
 type Producto = { id: string; nombre: string; cantidad: number | string; stock_minimo: number | string };
-type Movimiento = { id: string; orden_id: string | null; tipo: string; monto: number | string; fecha: string };
+type Movimiento = { id: string; orden_id: string | null; tipo: string; monto: number | string; fecha: string; anulado_en: string | null };
 type Turno = { id: string; fecha_hora: string; estado: string; motivo: string | null };
 type Certificado = { id: string; fecha_vencimiento: string | null; aplica: boolean; descripcion_publica: string; trabajo_id: string };
 type Recordatorio = { id: string; titulo: string; programado_para: string; estado: string };
@@ -54,7 +54,7 @@ export function calcularResumenAsistente(datos: {
   const vehiculos = new Map(datos.vehiculos.map((v) => [v.id, v]));
   const ingresosPorOrden = new Map<string, number>();
   for (const movimiento of datos.movimientos) {
-    if (!movimiento.orden_id || !["ingreso", "cobro"].includes(movimiento.tipo.toLowerCase())) continue;
+    if (movimiento.anulado_en || !movimiento.orden_id || !["ingreso", "cobro"].includes(movimiento.tipo.toLowerCase())) continue;
     ingresosPorOrden.set(movimiento.orden_id, (ingresosPorOrden.get(movimiento.orden_id) ?? 0) + Number(movimiento.monto || 0));
   }
 
@@ -208,7 +208,7 @@ export const asistenteResumenQuery = (tallerId: string) => queryOptions({
       supabase.from("vehiculos").select("id,patente,marca,modelo,cliente_id").eq("taller_id", tallerId),
       supabase.from("ordenes_trabajo").select("id,numero,estado,descripcion,fecha_ingreso,fecha_entrega,fecha_estimada_entrega,estado_actualizado_en,total,vehiculo_id,cliente_id").eq("taller_id", tallerId),
       supabase.from("stock_productos").select("id,nombre,cantidad,stock_minimo").eq("taller_id", tallerId),
-      supabase.from("movimientos_caja").select("id,orden_id,tipo,monto,fecha").eq("taller_id", tallerId),
+      supabase.from("movimientos_caja").select("id,orden_id,tipo,monto,fecha,anulado_en").eq("taller_id", tallerId),
       supabase.from("turnos").select("id,fecha_hora,estado,motivo").eq("taller_id", tallerId),
       supabase.from("certificados_garantia").select("id,fecha_vencimiento,aplica,descripcion_publica,trabajo_id").eq("taller_id", tallerId),
       supabase.from("recordatorios").select("id,titulo,programado_para,estado").eq("taller_id", tallerId).eq("estado", "pendiente"),
