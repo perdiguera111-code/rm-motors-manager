@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated/panel/stock")({
 });
 
 type Producto = { id: string; codigo: string | null; nombre: string; cantidad: number; stock_minimo: number; precio_costo: number; precio_venta: number };
+type EmpleadoStock = { id: string; nombre: string; apellido: string | null; activo: boolean };
 type Formulario = { codigo: string; nombre: string; cantidad: string; stock_minimo: string; precio_costo: string; precio_venta: string };
 const vacio: Formulario = { codigo: "", nombre: "", cantidad: "0", stock_minimo: "0", precio_costo: "0", precio_venta: "0" };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
@@ -31,12 +32,21 @@ function StockPage() {
   const [movimientoTipo, setMovimientoTipo] = useState<"entrada" | "salida" | "ajuste">("entrada");
   const [movimientoCantidad, setMovimientoCantidad] = useState("");
   const [movimientoMotivo, setMovimientoMotivo] = useState("");
+  const [movimientoEmpleadoId, setMovimientoEmpleadoId] = useState("");
   const productos = useQuery({
     queryKey: ["stock-productos", taller?.id], enabled: !!taller?.id,
     queryFn: async (): Promise<Producto[]> => {
       const { data, error } = await supabase.from("stock_productos").select("*").eq("taller_id", taller!.id).order("nombre");
       if (error) throw error;
       return (data ?? []) as Producto[];
+    },
+  });
+  const empleados = useQuery({
+    queryKey: ["empleados-stock-manual", taller?.id], enabled: !!taller?.id,
+    queryFn: async (): Promise<EmpleadoStock[]> => {
+      const { data, error } = await (supabase as any).from("empleados_taller").select("id,nombre,apellido,activo").eq("taller_id", taller!.id).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return data ?? [];
     },
   });
   const movimientos = useQuery({
@@ -87,9 +97,13 @@ function StockPage() {
       if (!movimientoProductoId) throw new Error("Elegí un producto.");
       if (!Number.isFinite(cantidad) || cantidad < 0 || (movimientoTipo !== "ajuste" && cantidad <= 0)) throw new Error("Ingresá una cantidad válida.");
       if (movimientoMotivo.trim().length < 3) throw new Error("Indicá un motivo de al menos 3 caracteres.");
+      if (!movimientoEmpleadoId) throw new Error("Seleccioná el empleado responsable del movimiento.");
+      const empleado = (empleados.data ?? []).find((item) => item.id === movimientoEmpleadoId);
+      if (!empleado) throw new Error("El empleado seleccionado ya no está activo.");
       const { error } = await supabase.from("stock_movimientos").insert({
         taller_id: taller!.id, producto_id: movimientoProductoId, tipo: movimientoTipo,
-        cantidad, motivo: movimientoMotivo.trim(),
+        cantidad, motivo: movimientoMotivo.trim(), empleado_taller_id: empleado.id,
+        empleado_nombre: [empleado.nombre, empleado.apellido].filter(Boolean).join(" "),
       });
       if (error?.code === "23514") throw new Error("Stock insuficiente para registrar esa salida.");
       if (error) throw error;
@@ -100,7 +114,7 @@ function StockPage() {
         qc.invalidateQueries({ queryKey: ["stock-movimientos", taller?.id] }),
       ]);
       toast.success("Movimiento de stock registrado");
-      setMovimientoCantidad(""); setMovimientoMotivo(""); setMovimientoTipo("entrada");
+      setMovimientoCantidad(""); setMovimientoMotivo(""); setMovimientoTipo("entrada"); setMovimientoEmpleadoId("");
     },
     onError: error => toast.error(error instanceof Error ? error.message : "No se pudo registrar el movimiento"),
   });
