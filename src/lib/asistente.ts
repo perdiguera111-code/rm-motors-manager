@@ -27,7 +27,7 @@ type Orden = {
   estado_actualizado_en: string | null; total: number | string; vehiculo_id: string | null; cliente_id: string | null;
 };
 type Producto = { id: string; nombre: string; cantidad: number | string; stock_minimo: number | string };
-type Movimiento = { id: string; orden_id: string | null; tipo: string; monto: number | string; fecha: string; anulado_en: string | null };
+type Movimiento = { id: string; orden_id: string | null; tipo: string; monto: number | string; fecha: string; anulado_en?: string | null };
 type Turno = { id: string; fecha_hora: string; estado: string; motivo: string | null };
 type Certificado = { id: string; fecha_vencimiento: string | null; aplica: boolean; descripcion_publica: string; trabajo_id: string };
 type Recordatorio = { id: string; titulo: string; programado_para: string; estado: string };
