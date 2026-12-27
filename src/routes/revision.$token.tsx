@@ -19,6 +19,7 @@ type Sector = typeof sectores[number][0];
 type Nivel = "requiere_reparacion" | "recomendacion" | "informativo";
 type Foto = { nombre: string; tipo: string; base64: string };
 type EmpleadoInternoRevision = { id: string; nombre: string; apellido: string | null; especialidad: string | null };
+type DatosCedulaRevision = { numero?: string | null; titular?: string | null };
 type EstadoChecklist = "correcto" | "requiere_atencion" | "no_aplica";
 const checklistGeneral = [
   ["niveles", "Niveles de aceite y fluidos"], ["refrigeracion", "Sistema de refrigeración y mangueras"],
@@ -59,6 +60,8 @@ function HojaRevision() {
   const [cargando, setCargando] = useState(true);
   const [vehiculo, setVehiculo] = useState<{ patente: string; marca: string | null; modelo: string | null; anio: number | null; km: number | null } | null>(null);
   const [taller, setTaller] = useState("");
+  const [clienteRevision, setClienteRevision] = useState<{ nombre: string | null; telefono: string | null } | null>(null);
+  const [datosCedula, setDatosCedula] = useState<DatosCedulaRevision>({});
   const [error, setError] = useState("");
   const [observaciones, setObservaciones] = useState<Partial<Record<Sector, string>>>({});
   const [niveles, setNiveles] = useState<Partial<Record<Sector, Nivel>>>({});
@@ -80,6 +83,8 @@ function HojaRevision() {
       } else {
         setVehiculo(data.vehiculo);
         setTaller(data.taller);
+        setClienteRevision(data.cliente ?? null);
+        setDatosCedula(data.datos_cedula ?? {});
         const empleados = Array.isArray(data.empleados) ? data.empleados as EmpleadoInternoRevision[] : [];
         setEmpleadosInternos(empleados);
         if (empleados.length > 0) {
@@ -169,6 +174,8 @@ function HojaRevision() {
           <p className="mt-2 inline-block rounded-md border-2 border-foreground px-3 py-1 font-mono text-xl font-bold tracking-widest">{vehiculo.patente}</p>
           <p className="mt-2 font-semibold">{[vehiculo.marca,vehiculo.modelo,vehiculo.anio].filter(Boolean).join(" ")}</p>
           {vehiculo.km != null && <p className="text-sm text-muted-foreground">Kilometraje registrado: {vehiculo.km.toLocaleString("es-AR")} km</p>}
+          {clienteRevision?.nombre && <p className="mt-2 text-sm"><b>Cliente:</b> {clienteRevision.nombre}{clienteRevision.telefono ? " · " + clienteRevision.telefono : ""}</p>}
+          {(datosCedula.numero || datosCedula.titular) && <p className="mt-1 text-xs text-muted-foreground"><b>Cédula:</b> {[datosCedula.numero, datosCedula.titular].filter(Boolean).join(" · ")}</p>}
         </section>
 
         <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
@@ -184,7 +191,7 @@ function HojaRevision() {
           </div>)}
           <section className="space-y-3 rounded-xl border bg-card p-3"><div><h2 className="font-semibold">Checklist de revisiones generales</h2><p className="text-xs text-muted-foreground">Marcá el resultado de cada punto que revises. Los que dejes sin seleccionar no se registran.</p></div><div className="grid gap-2 sm:grid-cols-2">{checklistGeneral.map(([key, label]) => <label key={key} className="space-y-1 rounded-lg border p-2 text-sm"><span className="font-medium">{label}</span><select aria-label={label} value={checklist[key] ?? ""} onChange={(e) => setChecklist((actual) => { const next = { ...actual }; if (e.target.value) next[key] = e.target.value as EstadoChecklist; else delete next[key]; return next; })} className="h-10 w-full rounded-md border bg-background px-2 text-sm"><option value="">Sin revisar</option><option value="correcto">Correcto</option><option value="requiere_atencion">Requiere atención</option><option value="no_aplica">No aplica</option></select></label>)}</div></section>
           <div className="space-y-2"><label htmlFor="comentario-general" className="font-semibold">Observación general</label><Textarea id="comentario-general" rows={3} placeholder="Comentarios adicionales sobre el estado general del vehículo…" value={comentario} onChange={(e) => setComentario(e.target.value)} /></div>
-          <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
+          <div className="space-y-2"><label htmlFor="fotos-revision" className="flex items-center gap-2 font-semibold"><Camera className="size-4" />Fotos del vehículo o cédula (opcional)</label><input id="fotos-revision" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onChange={(e) => actualizarFoto(e.target.files)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" />{archivos.length > 0 && <ul className="space-y-1 text-xs text-muted-foreground">{archivos.map((f,i) => <li key={i} className="flex justify-between gap-2"><span className="truncate">{f.name}</span><button type="button" onClick={() => setArchivos((a) => a.filter((_,n) => n !== i))} className="text-destructive">Quitar</button></li>)}</ul>}</div>
         </section>
 
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
