@@ -217,11 +217,13 @@ function RevisionesPage() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-bold">Historial de revisiones</h2><Button variant="ghost" size="sm" onClick={() => void revisiones.refetch()}><RefreshCw className="mr-2 size-4" />Actualizar</Button></div>
         {revisiones.isLoading ? <p className="text-sm text-muted-foreground">Cargando revisiones…</p> : revisiones.data?.length ? revisiones.data.map((r: RevisionRow) => {
-          const v = vehiculoPorId.get(r.vehiculo_id);
+          const v = r.vehiculo_id ? vehiculoPorId.get(r.vehiculo_id) : undefined;
+          const patenteRevision = v?.patente ?? r.patente_ingresada ?? "Vehículo";
+          const descripcionVehiculo = [v?.marca ?? r.marca_ingresada, v?.modelo ?? r.modelo_ingresado, v?.anio ?? r.anio_ingresado].filter(Boolean).join(" ");
           const obs = (r.observaciones ?? []) as Observacion[];
           return <article key={r.id} className="space-y-3 rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><p className="font-semibold">{v?.patente ?? "Vehículo"} · {[v?.marca,v?.modelo].filter(Boolean).join(" ")}</p><p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}{r.mecanico_nombre ? ` · Mecánico: ${r.mecanico_nombre}` : ""}</p></div>
+              <div><p className="font-semibold">{patenteRevision} · {descripcionVehiculo}</p>{r.cliente_nombre && <p className="text-xs text-muted-foreground">Cliente: {r.cliente_nombre}{r.cliente_telefono ? " · " + r.cliente_telefono : ""}</p>}<p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}{r.mecanico_nombre ? ` · Mecánico: ${r.mecanico_nombre}` : ""}</p></div>
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{estados[r.estado] ?? r.estado}</span>
             </div>
             {r.estado === "pendiente" && <p className="text-xs text-muted-foreground">Enlace vence: {r.vence_en ? fecha(r.vence_en) : "Sin vencimiento"}</p>}
