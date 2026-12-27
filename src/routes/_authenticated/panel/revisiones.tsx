@@ -16,9 +16,10 @@ export const Route = createFileRoute("/_authenticated/panel/revisiones")({
 
 type Vehiculo = { id: string; patente: string; marca: string | null; modelo: string | null; anio: number | null };
 type Orden = { id: string; numero: number; vehiculo_id: string | null };
+type EmpleadoInterno = { id: string; nombre: string; apellido: string | null; especialidad: string | null; activo: boolean };
 type Observacion = { sector: string; descripcion: string; estado: string };
 type Foto = { nombre: string; path: string; tipo: string; url?: string };
-type RevisionRow = { id: string; vehiculo_id: string | null; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; mecanico_nombre: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[]; cliente_nombre: string | null; cliente_telefono: string | null; patente_ingresada: string | null; marca_ingresada: string | null; modelo_ingresado: string | null; anio_ingresado: number | null; km_ingreso: number | null };
+type RevisionRow = { id: string; vehiculo_id: string | null; orden_id: string | null; estado: string; creada_en: string; vence_en: string | null; enviada_en: string | null; mecanico_nombre: string | null; empleado_taller_id: string | null; observaciones: Observacion[]; comentario_general: string | null; fotos: Foto[]; cliente_nombre: string | null; cliente_telefono: string | null; patente_ingresada: string | null; marca_ingresada: string | null; modelo_ingresado: string | null; anio_ingresado: number | null; km_ingreso: number | null };
 
 const sectores: Record<string, string> = {
   motor: "Motor", transmision: "Transmisión", tren_delantero: "Tren delantero",
@@ -47,6 +48,7 @@ function RevisionesPage() {
   const db = supabase as any;
   const [vehiculoId, setVehiculoId] = useState("");
   const [ordenId, setOrdenId] = useState("");
+  const [empleadoAsignadoId, setEmpleadoAsignadoId] = useState("");
   const [modoHojaBlanca, setModoHojaBlanca] = useState(false);
   const [clienteManual, setClienteManual] = useState("");
   const [telefonoManual, setTelefonoManual] = useState("");
@@ -78,11 +80,20 @@ function RevisionesPage() {
       return data ?? [];
     },
   });
+  const empleados = useQuery({
+    queryKey: ["empleados-internos-revisiones", taller?.id],
+    enabled: Boolean(taller?.id),
+    queryFn: async (): Promise<EmpleadoInterno[]> => {
+      const { data, error } = await db.from("empleados_taller").select("id,nombre,apellido,especialidad,activo").eq("taller_id", taller!.id).eq("activo", true).order("nombre");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const revisiones = useQuery({
     queryKey: ["revisiones-mecanico", taller?.id],
     enabled: Boolean(taller?.id),
     queryFn: async () => {
-      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,mecanico_nombre,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
+      const { data, error } = await db.from("revisiones_mecanico").select("id,vehiculo_id,orden_id,estado,creada_en,vence_en,enviada_en,mecanico_nombre,empleado_taller_id,observaciones,comentario_general,fotos,cliente_nombre,cliente_telefono,patente_ingresada,marca_ingresada,modelo_ingresado,anio_ingresado,km_ingreso").eq("taller_id", taller!.id).order("creada_en", { ascending: false });
       if (error) throw error;
       const fotosFirmadas = await Promise.all((data ?? []).map(async (r: RevisionRow) => {
         const fotos = await Promise.all(((r.fotos ?? []) as Foto[]).map(async (foto) => {
@@ -111,6 +122,7 @@ function RevisionesPage() {
         taller_id: taller!.id,
         vehiculo_id: modoHojaBlanca ? null : vehiculoId,
         orden_id: modoHojaBlanca ? null : ordenId || null,
+        empleado_taller_id: empleadoAsignadoId || null,
         cliente_nombre: modoHojaBlanca ? clienteManual.trim() : null,
         cliente_telefono: modoHojaBlanca ? telefonoManual.trim() || null : null,
         patente_ingresada: modoHojaBlanca ? patenteManual.trim().toUpperCase() : null,
@@ -202,6 +214,14 @@ function RevisionesPage() {
             <div className="space-y-2"><Label htmlFor="revision-cedula-titular">Titular de cédula (opcional)</Label><input id="revision-cedula-titular" value={titularCedulaManual} onChange={(e) => setTitularCedulaManual(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm" /></div>
           </>}
           <div className="space-y-2">
+            <Label htmlFor="revision-empleado">Empleado responsable de la revisión</Label>
+            <select id="revision-empleado" value={empleadoAsignadoId} onChange={(e) => setEmpleadoAsignadoId(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
+              <option value="">Sin asignar (lo elige quien complete la hoja)</option>
+              {(empleados.data ?? []).map((empleado) => <option key={empleado.id} value={empleado.id}>{[empleado.nombre, empleado.apellido].filter(Boolean).join(" ")}{empleado.especialidad ? " · " + empleado.especialidad : ""}</option>)}
+            </select>
+            <p className="text-xs text-muted-foreground">El mecánico recibirá el enlace con este responsable preseleccionado y podrá confirmarlo o cambiarlo.</p>
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="revision-duracion">El enlace vence después de</Label>
             <select id="revision-duracion" value={duracion} onChange={(e) => setDuracion(e.target.value)} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
               <option value="24">24 horas</option><option value="48">48 horas</option><option value="72">3 días</option><option value="168">7 días</option>
@@ -228,7 +248,7 @@ function RevisionesPage() {
           const obs = (r.observaciones ?? []) as Observacion[];
           return <article key={r.id} className="space-y-3 rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div><p className="font-semibold">{patenteRevision} · {descripcionVehiculo}</p>{r.cliente_nombre && <p className="text-xs text-muted-foreground">Cliente: {r.cliente_nombre}{r.cliente_telefono ? " · " + r.cliente_telefono : ""}</p>}<p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}{r.mecanico_nombre ? ` · Mecánico: ${r.mecanico_nombre}` : ""}</p></div>
+              <div><p className="font-semibold">{patenteRevision} · {descripcionVehiculo}</p>{r.cliente_nombre && <p className="text-xs text-muted-foreground">Cliente: {r.cliente_nombre}{r.cliente_telefono ? " · " + r.cliente_telefono : ""}</p>}<p className="text-xs text-muted-foreground">Creada: {fecha(r.creada_en)}{r.enviada_en ? ` · Enviada: ${fecha(r.enviada_en)}` : ""}{r.mecanico_nombre ? ` · Mecánico: ${r.mecanico_nombre}` : r.empleado_taller_id ? ` · Responsable asignado: ${(empleados.data ?? []).find((e) => e.id === r.empleado_taller_id)?.nombre ?? "Empleado del taller"}` : ""}</p></div>
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{estados[r.estado] ?? r.estado}</span>
             </div>
             {r.estado === "pendiente" && <p className="text-xs text-muted-foreground">Enlace vence: {r.vence_en ? fecha(r.vence_en) : "Sin vencimiento"}</p>}
