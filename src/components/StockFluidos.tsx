@@ -191,12 +191,12 @@ export function StockFluidos({ tallerId }: { tallerId: string }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" onClick={() => generarQr.mutate()} disabled={generarQr.isPending}>
-          <QrCode className="mr-2 size-4" />{generarQr.isPending ? "Generando…" : estadoQr.data ? "Renovar QR" : "Generar QR"}
+          <QrCode className="mr-2 size-4" />{generarQr.isPending ? "Generando…" : estadoQr.data ? "Mostrar QR" : "Generar QR"}
         </Button>
         {estadoQr.data && <Button variant="ghost" onClick={() => revocarQr.mutate()} disabled={revocarQr.isPending}>Revocar QR</Button>}
       </div>
     </div>
-    {estadoQr.data && !qrUrl && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">Esta sucursal ya tiene un QR activo, pero el enlace anterior no se puede recuperar por seguridad. Si necesitás imprimirlo, renovalo; el código anterior dejará de funcionar.</p>}
+    {estadoQr.data && !qrUrl && <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">Esta sucursal ya tiene un QR permanente. Tocá “Mostrar QR” para volver a verlo o imprimirlo: se conserva el mismo enlace y las copias anteriores siguen funcionando.</p>}
     {qrUrl && <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-4 sm:flex-row">
       <div className="rounded-lg bg-white p-3"><QRCodeSVG value={qrUrl} size={148} level="H" includeMargin /></div>
       <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
