@@ -50,7 +50,7 @@ function PegatinasPage() {
   return <div className="space-y-5">
     <style>{`
       .pegatina-sheet { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7mm; align-content:start; }
-      .pegatina-card { break-inside:avoid; min-height:78mm; border:1.5px solid var(--pegatina-color); border-radius:9px; padding:5mm; color:#171717; background:#fff; }
+      .pegatina-card { break-inside:avoid; min-height:78mm; border:1.5px solid #b91c1c; border-radius:9px; padding:5mm; color:#171717; background:#fff; }
       @page { size:A4; margin:9mm; }
       @media print {
         body * { visibility:hidden !important; }
@@ -66,11 +66,11 @@ function PegatinasPage() {
       <div className="space-y-1"><Label htmlFor="tipo-pegatina">Modelo de pegatina</Label><select id="tipo-pegatina" className="h-10 w-full rounded-md border bg-background px-3" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPegatina)}><option value="aceite">Cambio de aceite y filtros</option><option value="distribucion">Distribución</option><option value="service">Service / mantenimiento</option></select></div>
       <div className="space-y-1"><Label htmlFor="cantidad-pegatinas">Cantidad de copias</Label><input id="cantidad-pegatinas" type="number" min="1" max="120" value={cantidad} onChange={(e) => setCantidad(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3"/></div>
       <div className="space-y-1"><Label htmlFor="color-pegatina">Color de la plantilla</Label><select id="color-pegatina" className="h-10 w-full rounded-md border bg-background px-3" value={color} onChange={(e) => setColor(e.target.value)}><option value="#b91c1c">Rojo</option><option value="#111827">Grafito</option><option value="#1d4ed8">Azul</option><option value="#047857">Verde</option></select></div>
-      <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3"><p className="text-xs text-muted-foreground">Se imprimirán {copias} etiquetas vacías en hojas A4. El nombre, logo y teléfono salen de Configuración del taller.</p><Button onClick={() => window.print()}><Printer className="size-4"/> Imprimir {copias} pegatillas</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3"><p className="text-xs text-muted-foreground">Se imprimirán {copias} etiquetas vacías en hojas A4. El nombre, logo y teléfono salen de Configuración del taller.</p><Button onClick={() => window.print()}><Printer className="size-4"/> Imprimir {copias} pegatinas</Button></div>
     </section>
-    <section className="pegatinas-print mx-auto max-w-4xl space-y-5" style={{ ["--pegatina-color" as string]: color }}>
+    <section className="pegatinas-print mx-auto max-w-4xl space-y-5">
       {Array.from({ length: paginas }, (_, page) => <div key={page} className="pegatina-sheet" style={{ breakAfter: page < paginas - 1 ? "page" : "auto" }}>
-        {etiquetas.slice(page * 6, page * 6 + 6).map((i) => <article key={i} className="pegatina-card shadow-sm">
+        {etiquetas.slice(page * 6, page * 6 + 6).map((i) => <article key={i} className="pegatina-card shadow-sm" style={{ borderColor: color }}>
           <div className="flex items-center gap-2 border-b pb-2" style={{ borderColor: color }}>
             {taller?.logoUrl ? <img src={taller.logoUrl} alt="Logo del taller" className="size-11 shrink-0 object-contain"/> : <div className="grid size-11 shrink-0 place-items-center rounded-md text-white" style={{ backgroundColor: color }}><Tags className="size-6"/></div>}
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-black uppercase leading-tight">{taller?.nombre || "Nombre del taller"}</p><p className="text-[9px] font-semibold uppercase tracking-wider" style={{ color }}>Servicio y mantenimiento</p></div>
