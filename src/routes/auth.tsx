@@ -73,7 +73,7 @@ function AuthPage(){
       <div className="space-y-2"><Label htmlFor="login-pass">{traducir("Contraseña")}</Label><Input id="login-pass" type="password" required autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></div>
       <button type="button" onClick={()=>setRecuperar(true)} className="text-sm text-primary underline">{traducir("¿Olvidaste tu contraseña o correo?")}</button>
       <Button type="submit" className="w-full" size="lg" disabled={cargando}>{cargando&&<Loader2 className="size-4 animate-spin"/>}Ingresar</Button>
-    </form>abs><p className="mt-5 text-center text-xs text-muted-foreground">Al continuar aceptás usar tus datos sólo para gestionar el acceso y el taller.</p></>}
+    </form><p className="mt-5 text-center text-xs text-muted-foreground">Al continuar aceptás usar tus datos sólo para gestionar el acceso y el taller.</p></>}
   </div></div>
  </div>;
 }
