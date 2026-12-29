@@ -32,9 +32,9 @@ export function BuscadorGlobal({ tallerId }: { tallerId: string }) {
       const patron = `%${termino}%`;
       const [vehiculosRes, clientesRes, ordenesRes, presupuestosRes] = await Promise.all([
         supabase.from("vehiculos").select("id,patente,marca,modelo,cliente:clientes(nombre)").eq("taller_id", tallerId).ilike("patente", patron).limit(6),
-        supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).ilike("nombre", patron).limit(6),
+        supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).or(`nombre.ilike.${patron},telefono.ilike.${patron}`).limit(6),
         digitos ? supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).eq("numero", Number(digitos)).limit(4) : supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).ilike("descripcion", patron).limit(4),
-        digitos ? supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).eq("numero", Number(digitos)).limit(4) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("patente", patron).limit(4),
+        digitos ? supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).eq("numero", Number(digitos)).limit(4) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).or(`patente.ilike.${patron},cliente_nombre.ilike.${patron}`).limit(4),
       ]);
       const error = vehiculosRes.error ?? clientesRes.error ?? ordenesRes.error ?? presupuestosRes.error;
       if (error) throw error;
@@ -58,7 +58,7 @@ export function BuscadorGlobal({ tallerId }: { tallerId: string }) {
     <button type="button" onClick={() => setAbierto(true)} aria-label="Buscar" className="grid size-10 place-items-center rounded-lg border sm:hidden"><Search className="size-4" /></button>
     <Dialog open={abierto} onOpenChange={(next) => { setAbierto(next); if (!next) setTexto(""); }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader><DialogTitle>Buscar en todo el taller</DialogTitle><DialogDescription>Buscá por patente, cliente, teléfono, número de OT o presupuesto.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Buscar en todo el taller</DialogTitle><DialogDescription>Buscá por patente, nombre, teléfono, número de OT o presupuesto.</DialogDescription></DialogHeader>
         <Input autoFocus value={texto} onChange={(event) => setTexto(event.target.value)} placeholder="Ej.: ATS053, Cristian o 14…" />
         {termino.length < 2 ? <p className="py-5 text-center text-sm text-muted-foreground">Escribí al menos 2 caracteres para comenzar.</p>
           : busqueda.isFetching ? <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" /> Buscando…</div>
