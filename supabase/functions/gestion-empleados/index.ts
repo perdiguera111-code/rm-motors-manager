@@ -16,6 +16,7 @@ function json(data: unknown, status = 200) {
 }
 
 type Branch = { id: string; nombre: string };
+type AdminContext = { empresaId: string; branches: Branch[]; allBranchIds: string[]; isOwner: boolean };
 type Role = "propietario" | "encargado" | "empleado";
 
 async function listUsers(admin: ReturnType<typeof createClient>) {
@@ -115,7 +116,7 @@ async function updateMemberAccess(
   }
 }
 
-async function getAdminContext(admin: ReturnType<typeof createClient>, userId: string) {
+async function getAdminContext(admin: ReturnType<typeof createClient>, userId: string): Promise<AdminContext> {
   const { data: profile, error: profileError } = await admin
     .from("perfiles_usuarios")
     .select("taller_id,taller_activo_id")
@@ -127,10 +128,11 @@ async function getAdminContext(admin: ReturnType<typeof createClient>, userId: s
 
   const { data: workshop, error: workshopError } = await admin
     .from("talleres")
-    .select("id,empresa_id")
+    .select("id,empresa_id,activa")
     .eq("id", activeBranch)
     .single();
   if (workshopError) throw workshopError;
+  if (workshop.activa === false) throw new Error("La sucursal seleccionada está archivada o inactiva.");
   if (!workshop.empresa_id) throw new Error("El taller todavía no tiene una empresa asociada.");
 
   const { data: membership, error: membershipError } = await admin
@@ -144,16 +146,34 @@ async function getAdminContext(admin: ReturnType<typeof createClient>, userId: s
     throw new Error("Sólo un propietario o encargado con acceso completo puede administrar integrantes.");
   }
 
+  if (membership.rol === "encargado") {
+    const { data: access, error: accessError } = await admin
+      .from("empresa_sucursal_accesos")
+      .select("puede_administrar")
+      .eq("empresa_id", workshop.empresa_id)
+      .eq("taller_id", activeBranch)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (accessError) throw accessError;
+    if (!access?.puede_administrar) {
+      throw new Error("No tenés permisos de administración en la sucursal activa.");
+    }
+  }
+
   const { data: branches, error: branchesError } = await admin
     .from("talleres")
-    .select("id,nombre")
+    .select("id,nombre,activa")
     .eq("empresa_id", workshop.empresa_id)
     .order("nombre");
   if (branchesError) throw branchesError;
 
+  const allBranches = branches ?? [];
   return {
     empresaId: workshop.empresa_id as string,
-    branches: (branches ?? []) as Branch[],
+    branches: allBranches
+      .filter((branch: { activa: boolean | null }) => branch.activa !== false)
+      .map((branch: { id: string; nombre: string }) => ({ id: branch.id, nombre: branch.nombre })),
+    allBranchIds: allBranches.map((branch: { id: string }) => branch.id),
     isOwner: membership.rol === "propietario",
   };
 }
@@ -193,13 +213,14 @@ Deno.serve(async (req: Request) => {
       if (accessesError) throw accessesError;
 
       const userMap = new Map(users.map((user: any) => [user.id, user]));
+      const branchMap = new Map(context.branches.map((branch) => [branch.id, branch.nombre]));
       const accessMap = new Map<string, any[]>();
       for (const access of accesses ?? []) {
+        if (!branchMap.has(access.taller_id)) continue;
         const current = accessMap.get(access.user_id) ?? [];
         current.push(access);
         accessMap.set(access.user_id, current);
       }
-      const branchMap = new Map(context.branches.map((branch) => [branch.id, branch.nombre]));
       const result = (members ?? []).map((member: any) => {
         const user = userMap.get(member.user_id) as any;
         const branchAccess = member.rol === "propietario"
@@ -389,7 +410,7 @@ Deno.serve(async (req: Request) => {
         if ((owners ?? []).length <= 1) return json({ error: "La empresa debe conservar al menos un propietario." }, 400);
       }
 
-      const { error: rolesError } = await admin.from("user_roles").delete().eq("user_id", userId).in("taller_id", branchIdsAll);
+      const { error: rolesError } = await admin.from("user_roles").delete().eq("user_id", userId).in("taller_id", context.allBranchIds);
       if (rolesError) throw rolesError;
       const { error: accessError } = await admin.from("empresa_sucursal_accesos").delete().eq("empresa_id", context.empresaId).eq("user_id", userId);
       if (accessError) throw accessError;
@@ -409,16 +430,27 @@ Deno.serve(async (req: Request) => {
         const { data: otherBranches, error: otherBranchesError } = await admin
           .from("talleres")
           .select("id,empresa_id")
-          .in("empresa_id", remaining.map((x: any) => x.empresa_id));
+          .in("empresa_id", remaining.map((x: any) => x.empresa_id))
+          .eq("activa", true);
         if (otherBranchesError) throw otherBranchesError;
         const { data: otherAccess, error: otherAccessError } = await admin
           .from("empresa_sucursal_accesos")
           .select("taller_id")
           .eq("user_id", userId);
         if (otherAccessError) throw otherAccessError;
+        let activeAccessIds: string[] = [];
+        if ((otherAccess ?? []).length) {
+          const { data: activeAccessBranches, error: activeAccessError } = await admin
+            .from("talleres")
+            .select("id")
+            .in("id", (otherAccess ?? []).map((access: { taller_id: string }) => access.taller_id))
+            .eq("activa", true);
+          if (activeAccessError) throw activeAccessError;
+          activeAccessIds = (activeAccessBranches ?? []).map((branch: { id: string }) => branch.id);
+        }
         const ownerCompanies = new Set(remaining.filter((x: any) => x.rol === "propietario").map((x: any) => x.empresa_id));
         const fallback = (otherBranches ?? []).find((branch: any) => ownerCompanies.has(branch.empresa_id))?.id
-          ?? (otherAccess ?? [])[0]?.taller_id;
+          ?? activeAccessIds[0];
         if (fallback) {
           const { error } = await admin.from("perfiles_usuarios").update({ taller_activo_id: fallback }).eq("user_id", userId);
           if (error) throw error;
