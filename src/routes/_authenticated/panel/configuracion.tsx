@@ -54,14 +54,19 @@ function ConfiguracionPage(){
   try{
    let logoPath:string|undefined;
    if(logo){
-    const ext=logo.name.split(".").pop()?.toLowerCase()||"png";
+    if(!["image/png","image/jpeg","image/webp"].includes(logo.type))throw new Error("El logo debe ser PNG, JPG o WebP.");
+    if(logo.size>5*1024*1024)throw new Error("El logo no puede superar los 5 MB.");
+    const ext=logo.type==="image/png"?"png":logo.type==="image/webp"?"webp":"jpg";
     logoPath=taller.id+"/logo-"+Date.now()+"."+ext;
     const {error}=await supabase.storage.from("logos").upload(logoPath,logo,{upsert:true,contentType:logo.type});
     if(error)throw error;
    }
    const update={nombre:nombre.trim(),telefono:telefono.trim()||null,direccion:direccion.trim()||null,...(logoPath?{logo_url:logoPath}:{})};
    const {error}=await supabase.from("talleres").update(update).eq("id",taller.id);
-   if(error)throw error;
+   if(error){
+    if(logoPath)await supabase.storage.from("logos").remove([logoPath]);
+    throw error;
+   }
    await qc.invalidateQueries({queryKey:miTallerQuery.queryKey});
    toast.success("Datos del taller actualizados.");
   }catch(err){toast.error(err instanceof Error?err.message:"No se pudo guardar la configuración.");}

@@ -68,11 +68,15 @@ export const miTallerQuery = queryOptions({
     if (rolesError) throw rolesError;
 
     let logoUrl: string | null = null;
-    if (taller.logo_url) {
-      const { data: signed } = await supabase.storage
-        .from("logos")
-        .createSignedUrl(taller.logo_url, 60 * 60 * 24);
-      logoUrl = signed?.signedUrl ?? null;
+    if (typeof taller.logo_url === "string" && taller.logo_url.trim()) {
+      if (/^https?:\/\//i.test(taller.logo_url)) {
+        logoUrl = taller.logo_url;
+      } else {
+        const { data: signed } = await supabase.storage
+          .from("logos")
+          .createSignedUrl(taller.logo_url, 60 * 60 * 24);
+        logoUrl = signed?.signedUrl ?? null;
+      }
     }
 
     const rol = roles?.some((r) => r.role === "dueno")
