@@ -5,6 +5,7 @@ import { ArrowDownCircle, ArrowUpCircle, Wallet, Plus, Search, LoaderCircle } fr
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { miTallerQuery } from "@/lib/taller";
+import { calcularAguinaldoCompleto, calcularMedioAguinaldo, type EmpleadoNomina, type HistorialSueldo } from "@/lib/nomina";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -15,54 +16,22 @@ export const Route = createFileRoute("/_authenticated/panel/caja")({
 });
 
 type Movimiento = { id: string; tipo: "ingreso" | "egreso"; concepto: string; monto: number; medio_pago: string | null; orden_id: string | null; empleado_id: string | null; categoria_egreso: "sueldo" | "aguinaldo" | "otro" | null; fecha: string; sesion_id: string | null; anulado_en: string | null; anulado_por: string | null; anulado_motivo: string | null };
-type EmpleadoNomina = { id: string; nombre: string; apellido: string | null; sueldo_mensual: number | null; frecuencia_pago: "mensual" | "quincenal" | "semanal" | "diario"; fecha_ingreso: string | null };
-type HistorialSueldo = { empleado_id: string; sueldo_mensual: number; vigente_desde: string };
 type CajaSesion = { id: string; estado: "abierta" | "cerrada"; saldo_inicial: number; abierta_en: string };
 type Orden = { id: string; numero: number; total: number };
 const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
 const fechaHoy = () => new Date().toLocaleDateString("en-CA");
 const divisorPago = (frecuencia: EmpleadoNomina["frecuencia_pago"]) => frecuencia === "quincenal" ? 2 : frecuencia === "semanal" ? 4 : frecuencia === "diario" ? 21 : 1;
-const fechaISO = (d: Date) => d.toLocaleDateString("en-CA");
-function calcularMedioAguinaldo(empleado: EmpleadoNomina, historial: HistorialSueldo[], fechaReferencia: string) {
-  const fecha = new Date(`${fechaReferencia}T12:00:00`);
-  const anio = fecha.getFullYear();
-  const segundoSemestre = fecha.getMonth() >= 6;
-  const inicio = new Date(anio, segundoSemestre ? 6 : 0, 1, 12);
-  const fin = new Date(anio, segundoSemestre ? 11 : 5, segundoSemestre ? 31 : 30, 12);
-  const inicioISO = fechaISO(inicio), finISO = fechaISO(fin);
-  const historialEmpleado = historial.filter(h => h.empleado_id === empleado.id);
-  const delEmpleado = historialEmpleado.filter(h => h.vigente_desde <= finISO);
-  const anteriores = delEmpleado.filter(h => h.vigente_desde < inicioISO).sort((a,b) => b.vigente_desde.localeCompare(a.vigente_desde));
-  const delSemestre = delEmpleado.filter(h => h.vigente_desde >= inicioISO);
-  const remuneracionMayor = Math.max(
-    ...(historialEmpleado.length ? [] : [Number(empleado.sueldo_mensual ?? 0)]),
-    ...delSemestre.map(h => Number(h.sueldo_mensual)),
-    ...(anteriores.length ? [Number(anteriores[0]?.sueldo_mensual ?? 0)] : [])
-  );
-  if (!remuneracionMayor) return 0;
-  const ingreso = empleado.fecha_ingreso ? new Date(`${empleado.fecha_ingreso}T12:00:00`) : inicio;
-  const desde = ingreso > inicio ? ingreso : inicio;
-  if (desde > fin) return 0;
-  const diasSemestre = Math.round((fin.getTime() - inicio.getTime()) / 86400000) + 1;
-  const diasTrabajados = Math.round((fin.getTime() - desde.getTime()) / 86400000) + 1;
-  const proporcional = remuneracionMayor * 0.5 * Math.min(1, diasTrabajados / diasSemestre);
-  return Math.round(proporcional * 100) / 100;
-}
-function calcularAguinaldoCompleto(empleado: EmpleadoNomina, historial: HistorialSueldo[], fechaReferencia: string) {
-  const anio = new Date(`${fechaReferencia}T12:00:00`).getFullYear();
-  return calcularMedioAguinaldo(empleado, historial, `${anio}-06-30`)
-    + calcularMedioAguinaldo(empleado, historial, `${anio}-12-31`);
-}
-
 function CajaPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
   const qc = useQueryClient();
+  const ordenParam = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("orden");
   const [tipo, setTipo] = useState<"ingreso" | "egreso">("ingreso");
   const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
   const [medio, setMedio] = useState("efectivo");
   const [fecha, setFecha] = useState(fechaHoy());
   const [ordenId, setOrdenId] = useState("");
+  const [ordenPrefillAplicada, setOrdenPrefillAplicada] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [saldoInicial, setSaldoInicial] = useState("0");
@@ -102,6 +71,19 @@ function CajaPage() {
       const { data, error } = await supabase.from("ordenes_trabajo").select("id,numero,total").eq("taller_id", taller!.id).order("fecha_ingreso", { ascending: false }).limit(200);
       if (error) throw error;
       return (data ?? []) as Orden[];
+    },
+  });
+  const ordenDesdeUrl = useQuery({
+    queryKey: ["orden-caja-prefill", taller?.id, ordenParam],
+    enabled: !!taller?.id && !!ordenParam,
+    queryFn: async (): Promise<Orden | null> => {
+      const { data, error } = await supabase.from("ordenes_trabajo")
+        .select("id,numero,total")
+        .eq("id", ordenParam!)
+        .eq("taller_id", taller!.id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as Orden | null;
     },
   });
   const personal = useQuery({
@@ -159,13 +141,16 @@ function CajaPage() {
   const saldoSeleccionado = ordenSeleccionada ? Math.max(0, Number(ordenSeleccionada.total || 0) - pagadoSeleccionado) : 0;
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("orden");
-    const orden = (ordenes.data ?? []).find((item) => item.id === id);
+    if (!ordenParam || ordenPrefillAplicada === ordenParam || !ordenDesdeUrl.isSuccess || !movimientos.isSuccess) return;
+    const orden = ordenDesdeUrl.data ?? (ordenes.data ?? []).find((item) => item.id === ordenParam);
     if (!orden) return;
     const pagado = (movimientos.data ?? []).filter((item) => item.orden_id === orden.id && item.tipo === "ingreso" && !item.anulado_en).reduce((sum, item) => sum + Number(item.monto || 0), 0);
-    setOrdenId(orden.id); setConcepto(`Cobro de orden #${orden.numero}`); setTipo("ingreso");
+    setOrdenId(orden.id);
+    setConcepto(`Cobro de orden #${orden.numero}`);
+    setTipo("ingreso");
     setMonto(String(Math.max(0, Number(orden.total || 0) - pagado)));
-  }, [ordenes.data, movimientos.data]);
+    setOrdenPrefillAplicada(ordenParam);
+  }, [ordenParam, ordenPrefillAplicada, ordenDesdeUrl.data, ordenDesdeUrl.isSuccess, movimientos.data, movimientos.isSuccess, ordenes.data]);
 
   const abrirSesion = useMutation({
     mutationFn: async () => {
