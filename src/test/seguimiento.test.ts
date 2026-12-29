@@ -17,6 +17,8 @@ describe("seguimiento individual de reparaciones", () => {
     expect(puedeCambiarEstadoReparacion("recibido", "diagnostico")).toBe(true);
     expect(puedeCambiarEstadoReparacion("diagnostico", "reparacion")).toBe(true);
     expect(puedeCambiarEstadoReparacion("reparacion", "pruebas")).toBe(true);
+    expect(puedeCambiarEstadoReparacion("reparacion", "listo_para_retirar")).toBe(true);
+    expect(puedeCambiarEstadoReparacion("esperando_repuestos", "listo_para_retirar")).toBe(false);
     expect(puedeCambiarEstadoReparacion("pruebas", "listo_para_retirar")).toBe(true);
   });
 

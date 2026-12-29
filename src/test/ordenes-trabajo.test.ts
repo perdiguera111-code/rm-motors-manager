@@ -16,6 +16,8 @@ describe("reglas de órdenes de trabajo", () => {
   it("permite avanzar desde recibido a diagnóstico y reparación", () => {
     expect(puedeCambiarEstadoOrden("recibido", "diagnostico")).toBe(true);
     expect(puedeCambiarEstadoOrden("diagnostico", "reparacion")).toBe(true);
+    expect(puedeCambiarEstadoOrden("reparacion", "listo_para_retirar")).toBe(true);
+    expect(puedeCambiarEstadoOrden("esperando_repuestos", "listo_para_retirar")).toBe(false);
   });
 
   it("no permite modificar una orden ya entregada", () => {
