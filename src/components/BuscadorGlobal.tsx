@@ -38,7 +38,7 @@ export function BuscadorGlobal({ tallerId }: { tallerId: string }) {
         supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).ilike("telefono", patron).limit(6),
         numeroSeguro ? supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).eq("numero", numero).limit(4) : supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).ilike("descripcion", patron).limit(4),
         numeroSeguro ? supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).eq("numero", numero).limit(4) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("patente", patron).limit(4),
-        numeroSeguro ? Promise.resolve({ data: [], error: null }) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("cliente_nombre", patron).limit(4),
+        supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("cliente_nombre", patron).limit(4),
       ]);
       const error = vehiculosRes.error ?? clientesNombreRes.error ?? clientesTelefonoRes.error ?? ordenesRes.error ?? presupuestosPatenteRes.error ?? presupuestosClienteRes.error;
       if (error) throw error;
