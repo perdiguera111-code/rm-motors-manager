@@ -141,13 +141,13 @@ function Inicio() {
     <div className="mx-auto w-full max-w-6xl">
       <p className="text-sm text-muted-foreground">{traducir("¡Hola!")}</p>
       <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-[28px]">{traducir("Bienvenido a")} {taller?.nombre || "R&M Motors"}</h1>
-      {taller && <div className="mt-6"><AsistenteResumen tallerId={taller.id} nombreTaller={taller.nombre} /></div>
+      {taller && <><div className="mt-6"><AsistenteResumen tallerId={taller.id} nombreTaller={taller.nombre} /></div>
       <section className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Acciones rápidas">
         <Link to="/panel/ordenes" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"><Plus className="size-4"/> Nueva OT</Link>
         <Link to="/panel/presupuestos" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold transition hover:border-primary/50 hover:bg-accent"><FilePlus2 className="size-4 text-primary"/> Presupuesto</Link>
         <Link to="/panel/turnos" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold transition hover:border-primary/50 hover:bg-accent"><CalendarDays className="size-4 text-primary"/> Nuevo turno</Link>
         <Link to="/panel/clientes" className="flex min-h-12 items-center justify-center gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-semibold transition hover:border-primary/50 hover:bg-accent"><UserRoundPlus className="size-4 text-primary"/> Cliente</Link>
-      </section>}
+      </section></>}
       {taller?.rol === "dueno" && <section className="mt-5 grid gap-3 sm:grid-cols-3" aria-label="Resumen de caja">
         <Link to="/panel/caja" className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><TrendingUp className="size-4" /> Ingresos registrados</p>
