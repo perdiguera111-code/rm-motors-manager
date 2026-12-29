@@ -313,10 +313,17 @@ function OrdenesPage() {
         if (trabajosError) throw trabajosError;
         return Number(data ?? 0);
       }
+      // Al pasar a "listo para entregar", primero se finalizan los trabajos.
+      // El trigger de la orden comprueba esos renglones antes de aceptar el nuevo estado.
+      if (estado === "listo_para_retirar") {
+        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
+          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
+        if (trabajosError) throw trabajosError;
+      }
       const { error } = await supabase.from("ordenes_trabajo").update({ estado })
         .eq("id", orden.id).eq("taller_id", taller!.id);
       if (error) throw error;
-      if (estado !== "completado" && estado !== "cancelado") {
+      if (estado !== "completado" && estado !== "cancelado" && estado !== "listo_para_retirar") {
         const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
           .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
         if (trabajosError) throw trabajosError;
