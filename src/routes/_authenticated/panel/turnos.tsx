@@ -111,6 +111,18 @@ function TurnosPage() {
       }
       if (coincidencias.size > 1) throw new Error("El DNI y el teléfono coinciden con clientes distintos. Revisá los datos antes de vincular el turno.");
       let clienteIdFinal = [...coincidencias.keys()][0];
+      const patente = datos.patente.replace(/[^a-z0-9]/gi, "").toUpperCase();
+      let vehiculoExistente: { id: string; patente: string; cliente_id: string | null } | undefined;
+      if (patente) {
+        const { data: vehiculosActuales, error: errorVehiculos } = await supabase.from("vehiculos").select("id,patente,cliente_id").eq("taller_id", taller!.id);
+        if (errorVehiculos) throw errorVehiculos;
+        vehiculoExistente = (vehiculosActuales ?? []).find((v) => v.patente.replace(/[^a-z0-9]/gi, "").toUpperCase() === patente);
+        if (vehiculoExistente?.cliente_id && vehiculoExistente.cliente_id !== clienteIdFinal) {
+          throw new Error("Esa patente ya está vinculada a otro cliente.");
+        }
+      }
+
+      // Validamos la patente antes de crear al cliente para no dejar registros huérfanos.
       if (!clienteIdFinal) {
         const { data: nuevoCliente, error } = await supabase.from("clientes").insert({
           taller_id: taller!.id, nombre, telefono: datos.telefono.trim() || null, dni_cuit: datos.dni.trim() || null,
@@ -120,18 +132,13 @@ function TurnosPage() {
       }
 
       let vehiculoIdFinal: string | null = null;
-      const patente = datos.patente.replace(/[^a-z0-9]/gi, "").toUpperCase();
       if (patente) {
-        const { data: vehiculosActuales, error: errorVehiculos } = await supabase.from("vehiculos").select("id,patente,cliente_id").eq("taller_id", taller!.id);
-        if (errorVehiculos) throw errorVehiculos;
-        const existente = (vehiculosActuales ?? []).find((v) => v.patente.replace(/[^a-z0-9]/gi, "").toUpperCase() === patente);
-        if (existente) {
-          if (existente.cliente_id && existente.cliente_id !== clienteIdFinal) throw new Error("Esa patente ya está vinculada a otro cliente.");
-          if (!existente.cliente_id) {
-            const { error } = await supabase.from("vehiculos").update({ cliente_id: clienteIdFinal }).eq("id", existente.id).eq("taller_id", taller!.id);
+        if (vehiculoExistente) {
+          if (!vehiculoExistente.cliente_id) {
+            const { error } = await supabase.from("vehiculos").update({ cliente_id: clienteIdFinal }).eq("id", vehiculoExistente.id).eq("taller_id", taller!.id);
             if (error) throw error;
           }
-          vehiculoIdFinal = existente.id;
+          vehiculoIdFinal = vehiculoExistente.id;
         } else {
           const { data: nuevoVehiculo, error } = await supabase.from("vehiculos").insert({
             taller_id: taller!.id, cliente_id: clienteIdFinal, patente,
