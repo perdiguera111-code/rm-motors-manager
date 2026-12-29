@@ -8,6 +8,7 @@ import { SECCIONES, SECCIONES_SOLO_DUENO } from "@/lib/secciones";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { GuiaInicial } from "@/components/GuiaInicial";
+import { BuscadorGlobal } from "@/components/BuscadorGlobal";
 import { AsistenteCampanita } from "@/components/AsistenteResumen";
 import { usePreferencias } from "@/components/PreferenciasProvider";
 import { toast } from "sonner";
@@ -154,6 +155,7 @@ function PanelLayout() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
+              <BuscadorGlobal tallerId={taller.id} />
               <AsistenteCampanita tallerId={taller.id} />
               <GuiaInicial tallerId={taller.id} nombreTaller={taller.nombre} />
               <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
