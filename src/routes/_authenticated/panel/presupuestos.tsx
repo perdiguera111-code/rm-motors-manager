@@ -104,7 +104,22 @@ function PresupuestosPage(){
  const calc=useMemo(()=>calcularPresupuesto(lineas.map(({id,tipo,descripcion,cantidad,precioUnitario,completado})=>({id,tipo,descripcion:descripcion||"—",cantidad,precioUnitario,completado:!!completado})),{ivaActivo:iva,ivaPorcentaje:Number(ivaPct)||0,descuentoManualActivo:desc,descuentoManualPorcentaje:Number(descPct)||0,ivaSobre}),[lineas,iva,ivaPct,desc,descPct,ivaSobre]);
  function reset(){setRevisionImportada(false);setActual(null);setLineas([]);setClienteId("");setCliente("");setTelefono("");setVehiculoId("");setPatente("");setMarca("");setModelo("");setAnio("");setObservaciones("");setIva(false);setIvaPct("21");setDesc(false);setDescPct("0");setIvaSobre("neto_con_descuentos");}
  function nuevo(){reset();setLineas([line()]);}
- async function editar(p:Presupuesto){setActual(p);setClienteId(p.cliente_id??"");setCliente(p.cliente_nombre??"");setTelefono(p.cliente_telefono??"");setVehiculoId(p.vehiculo_id??"");setPatente(p.patente??"");setMarca(p.marca??"");setModelo(p.modelo??"");setAnio(p.anio?String(p.anio):"");setObservaciones(p.observaciones??"");setIva(p.iva_activo);setIvaPct(String(p.iva_porcentaje));setDesc(p.descuento_manual_activo);setDescPct(String(p.descuento_manual_porcentaje));setIvaSobre(p.iva_sobre);const xs=(renglones.data??[]).filter((x)=>x.presupuesto_id===p.id);setLineas(xs.map((x)=>({id:x.id,tipo:x.tipo as TipoItemPresupuesto,descripcion:x.descripcion,cantidad:Number(x.cantidad),costoUnitario:Number(x.costo_unitario),precioUnitario:Number(x.precio_unitario),completado:!!x.completado})));if(!xs.length)setLineas([line()]);}
+ async function editar(p:Presupuesto){
+  try{
+   // Leer los renglones del presupuesto seleccionado en el momento de abrirlo.
+   // No depender de una consulta global que puede estar desactualizada o aún cargando.
+   const {data:items,error}=await supabase.from("presupuesto_items").select("id,presupuesto_id,tipo,descripcion,cantidad,costo_unitario,precio_unitario,completado,posicion").eq("taller_id",taller!.id).eq("presupuesto_id",p.id).order("posicion",{ascending:true});
+   if(error)throw error;
+   setActual(p);
+   setClienteId(p.cliente_id??"");setCliente(p.cliente_nombre??"");setTelefono(p.cliente_telefono??"");
+   setVehiculoId(p.vehiculo_id??"");setPatente(p.patente??"");setMarca(p.marca??"");setModelo(p.modelo??"");
+   setAnio(p.anio?String(p.anio):"");setObservaciones(p.observaciones??"");
+   setIva(p.iva_activo);setIvaPct(String(p.iva_porcentaje));setDesc(p.descuento_manual_activo);
+   setDescPct(String(p.descuento_manual_porcentaje));setIvaSobre(p.iva_sobre);
+   const xs=items??[];
+   setLineas(xs.length?xs.map((x)=>({id:x.id,tipo:x.tipo as TipoItemPresupuesto,descripcion:x.descripcion,cantidad:Number(x.cantidad),costoUnitario:Number(x.costo_unitario),precioUnitario:Number(x.precio_unitario),completado:!!x.completado})):[line()]);
+  }catch(error){toast.error(error instanceof Error?error.message:"No se pudieron cargar los renglones del presupuesto.");}
+ }
  const guardar=useMutation({mutationFn:async()=>{
   if(!cliente.trim())throw new Error("Ingresá el nombre del cliente.");if(!lineas.length||lineas.some(x=>!x.descripcion.trim()))throw new Error("Completá la descripción de cada renglón.");
   let cid=clienteId||null;if(!cid){const {data,error}=await supabase.from("clientes").insert({taller_id:taller!.id,nombre:cliente.trim(),telefono:telefono.trim()||null}).select("id").single();if(error)throw error;cid=data.id;}
