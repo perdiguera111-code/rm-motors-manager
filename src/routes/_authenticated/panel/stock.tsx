@@ -71,15 +71,15 @@ function StockPage() {
         const { error } = await supabase.from("stock_productos").update(datos).eq("id", editando).eq("taller_id", taller!.id);
         if (error) throw error;
       } else {
-        const { data, error } = await supabase.from("stock_productos").insert({ ...datos, cantidad: 0, taller_id: taller!.id }).select("id").single();
+        const { error } = await supabase.rpc("crear_producto_stock_con_inicial", {
+          _codigo: datos.codigo,
+          _nombre: datos.nombre,
+          _stock_minimo: minimo,
+          _precio_costo: costo,
+          _precio_venta: venta,
+          _cantidad_inicial: cantidadInicial,
+        });
         if (error) throw error;
-        if (cantidadInicial > 0) {
-          const { error: movimientoError } = await supabase.from("stock_movimientos").insert({
-            taller_id: taller!.id, producto_id: data.id, tipo: "ajuste",
-            cantidad: cantidadInicial, motivo: "Stock inicial del producto",
-          });
-          if (movimientoError) throw movimientoError;
-        }
       }
     },
     onSuccess: async () => {
