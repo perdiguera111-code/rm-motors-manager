@@ -305,28 +305,13 @@ function OrdenesPage() {
       if (estado === "entregado" && Number(orden.total || 0) > 0 && recibido <= 0) {
         throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
       }
-      if (estado === "entregado") {
-        const { data, error } = await supabase.rpc("finalizar_entrega_orden", { _orden_id: orden.id });
-        if (error) throw error;
-        // La función SQL entrega la orden y sus reparaciones en una sola transacción.
-        return Number(data ?? 0);
-      }
-      // Al pasar a "listo para entregar", primero se finalizan los trabajos.
-      // El trigger de la orden comprueba esos renglones antes de aceptar el nuevo estado.
-      if (estado === "listo_para_retirar") {
-        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
-          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
-        if (trabajosError) throw trabajosError;
-      }
-      const { error } = await supabase.from("ordenes_trabajo").update({ estado })
-        .eq("id", orden.id).eq("taller_id", taller!.id);
+      // La RPC actualiza las reparaciones y la orden dentro de una sola transacción.
+      const { data, error } = await supabase.rpc("cambiar_estado_orden", {
+        _orden_id: orden.id,
+        _nuevo_estado: estado,
+      });
       if (error) throw error;
-      if (estado !== "completado" && estado !== "cancelado" && estado !== "listo_para_retirar") {
-        const { error: trabajosError } = await supabase.from("trabajos_orden").update({ estado })
-          .eq("orden_id", orden.id).eq("taller_id", taller!.id).neq("estado", "no_realizado");
-        if (trabajosError) throw trabajosError;
-      }
-      return 0;
+      return Number(data ?? 0);
     },
     onSuccess: async (certificadosEmitidos, variables) => {
       await Promise.all([
