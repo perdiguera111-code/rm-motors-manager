@@ -30,22 +30,28 @@ export function BuscadorGlobal({ tallerId }: { tallerId: string }) {
     staleTime: 10_000,
     queryFn: async (): Promise<Resultado[]> => {
       const patron = `%${termino}%`;
-      const [vehiculosRes, clientesRes, ordenesRes, presupuestosRes] = await Promise.all([
+      const numero = Number(digitos);
+      const numeroSeguro = digitos.length > 0 && Number.isSafeInteger(numero);
+      const [vehiculosRes, clientesNombreRes, clientesTelefonoRes, ordenesRes, presupuestosPatenteRes, presupuestosClienteRes] = await Promise.all([
         supabase.from("vehiculos").select("id,patente,marca,modelo,cliente:clientes(nombre)").eq("taller_id", tallerId).ilike("patente", patron).limit(6),
-        supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).or(`nombre.ilike.${patron},telefono.ilike.${patron}`).limit(6),
-        digitos ? supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).eq("numero", Number(digitos)).limit(4) : supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).ilike("descripcion", patron).limit(4),
-        digitos ? supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).eq("numero", Number(digitos)).limit(4) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).or(`patente.ilike.${patron},cliente_nombre.ilike.${patron}`).limit(4),
+        supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).ilike("nombre", patron).limit(6),
+        supabase.from("clientes").select("id,nombre,telefono").eq("taller_id", tallerId).ilike("telefono", patron).limit(6),
+        numeroSeguro ? supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).eq("numero", numero).limit(4) : supabase.from("ordenes_trabajo").select("id,numero,descripcion,estado").eq("taller_id", tallerId).ilike("descripcion", patron).limit(4),
+        numeroSeguro ? supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).eq("numero", numero).limit(4) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("patente", patron).limit(4),
+        numeroSeguro ? Promise.resolve({ data: [], error: null }) : supabase.from("presupuestos").select("id,numero,cliente_nombre,patente,estado").eq("taller_id", tallerId).ilike("cliente_nombre", patron).limit(4),
       ]);
-      const error = vehiculosRes.error ?? clientesRes.error ?? ordenesRes.error ?? presupuestosRes.error;
+      const error = vehiculosRes.error ?? clientesNombreRes.error ?? clientesTelefonoRes.error ?? ordenesRes.error ?? presupuestosPatenteRes.error ?? presupuestosClienteRes.error;
       if (error) throw error;
       const resultados: Resultado[] = [];
       for (const v of vehiculosRes.data ?? []) {
         const cliente = Array.isArray(v.cliente) ? v.cliente[0]?.nombre : v.cliente?.nombre;
         resultados.push({ tipo: "vehiculo", titulo: [v.patente, v.marca, v.modelo].filter(Boolean).join(" · "), detalle: cliente ? `Cliente: ${cliente}` : "Vehículo registrado", to: `/panel/vehiculos/${v.id}`, icono: CarFront, clave: `v-${v.id}` });
       }
-      for (const c of clientesRes.data ?? []) resultados.push({ tipo: "cliente", titulo: c.nombre, detalle: c.telefono ? `Teléfono: ${c.telefono}` : "Cliente registrado", to: "/panel/clientes", icono: Users, clave: `c-${c.id}` });
+      const clientesUnicos = new Map([...(clientesNombreRes.data ?? []), ...(clientesTelefonoRes.data ?? [])].map((cliente) => [cliente.id, cliente]));
+      for (const cliente of clientesUnicos.values()) resultados.push({ tipo: "cliente", titulo: cliente.nombre, detalle: cliente.telefono ? `Teléfono: ${cliente.telefono}` : "Cliente registrado", to: "/panel/clientes", icono: Users, clave: `c-${cliente.id}` });
       for (const o of ordenesRes.data ?? []) resultados.push({ tipo: "orden", titulo: `Orden de trabajo #${o.numero}`, detalle: [o.estado, o.descripcion].filter(Boolean).join(" · "), to: "/panel/ordenes", icono: ClipboardList, clave: `o-${o.id}` });
-      for (const p of presupuestosRes.data ?? []) resultados.push({ tipo: "presupuesto", titulo: `Presupuesto #${p.numero}`, detalle: [p.cliente_nombre, p.patente, p.estado].filter(Boolean).join(" · "), to: "/panel/presupuestos", icono: FileText, clave: `p-${p.id}` });
+      const presupuestosUnicos = new Map([...(presupuestosPatenteRes.data ?? []), ...(presupuestosClienteRes.data ?? [])].map((presupuesto) => [presupuesto.id, presupuesto]));
+      for (const p of presupuestosUnicos.values()) resultados.push({ tipo: "presupuesto", titulo: `Presupuesto #${p.numero}`, detalle: [p.cliente_nombre, p.patente, p.estado].filter(Boolean).join(" · "), to: "/panel/presupuestos", icono: FileText, clave: `p-${p.id}` });
       return resultados;
     },
   });
