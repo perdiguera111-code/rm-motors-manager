@@ -79,9 +79,7 @@ function EmpleadosPage() {
     queryKey: ["empleados-internos", taller?.id],
     enabled: Boolean(taller?.id) && taller?.rol === "dueno",
     queryFn: async (): Promise<EmpleadoInterno[]> => {
-      const { data, error } = await db.from("empleados_taller")
-        .select("id,nombre,apellido,especialidad,activo,creado_en,sueldo_mensual,frecuencia_pago,fecha_ingreso")
-        .eq("taller_id", taller!.id).order("nombre");
+      const { data, error } = await db.rpc("listar_empleados_internos_admin");
       if (error) throw error;
       return (data ?? []) as EmpleadoInterno[];
     },
