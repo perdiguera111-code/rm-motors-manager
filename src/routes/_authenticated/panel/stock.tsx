@@ -23,6 +23,9 @@ const money = (n: number) => n.toLocaleString("es-AR", { style: "currency", curr
 
 function StockPage() {
   const { data: taller } = useSuspenseQuery(miTallerQuery);
+  // La RPC está versionada en SQL; los tipos generados aún no incluyen esta función.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
   const qc = useQueryClient();
   const [form, setForm] = useState<Formulario>(vacio);
   const [editando, setEditando] = useState<string | null>(null);
@@ -71,7 +74,7 @@ function StockPage() {
         const { error } = await supabase.from("stock_productos").update(datos).eq("id", editando).eq("taller_id", taller!.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.rpc("crear_producto_stock_con_inicial", {
+        const { error } = await db.rpc("crear_producto_stock_con_inicial", {
           _codigo: datos.codigo,
           _nombre: datos.nombre,
           _stock_minimo: minimo,
