@@ -306,7 +306,10 @@ function OrdenesPage() {
         throw new Error("Registrá primero un movimiento de cobro en Caja. Si queda saldo, seguirá figurando como pendiente.");
       }
       // La RPC actualiza las reparaciones y la orden dentro de una sola transacción.
-      const { data, error } = await supabase.rpc("cambiar_estado_orden", {
+      // La RPC está versionada en SQL; los tipos generados aún no incluyen esta función.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const db = supabase as any;
+      const { data, error } = await db.rpc("cambiar_estado_orden", {
         _orden_id: orden.id,
         _nuevo_estado: estado,
       });
