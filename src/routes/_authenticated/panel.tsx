@@ -135,7 +135,7 @@ function PanelLayout() {
               <div className="min-w-0">
                 <p className="truncate font-display font-bold leading-tight">{taller.nombre || "rym motors"}</p>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono || "3815431715"}</span>
+                  {taller.telefono && <span className="flex items-center gap-1"><Phone className="size-3" />{taller.telefono}</span>}
                   {taller.direccion && <span className="hidden items-center gap-1 truncate sm:flex"><MapPin className="size-3" />{taller.direccion}</span>}
                   {sucursales.length > 1 && (
                     <label className="flex items-center gap-1 font-medium text-foreground">
